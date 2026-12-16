@@ -459,6 +459,12 @@ body.map-open{overflow:hidden}
   body.map-open .map-hero{position:fixed;inset:0;width:100vw;height:100lvh !important;border-radius:0;z-index:60}
   body.map-open .map-stage{width:calc(100lvh * 16 / 9) !important;height:100% !important}
 }
+
+/* v45 手機地圖真固定全屏 */
+@media (max-width:700px) and (orientation:portrait){
+  body.map-open #mapPage{position:fixed !important;inset:0 !important;z-index:60;background:#87b5d6;transform:none !important;animation:none !important}
+  body.map-open .map-hero{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;transform:none !important}
+}
 </style>
 </head>
 <body>
