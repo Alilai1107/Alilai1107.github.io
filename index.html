@@ -380,6 +380,15 @@ button.hotspot .hotspot-label{font-size:9px !important;padding:1px 5px !importan
 .info-box.hide{display:none}
 html{background:#f3eee3}
 body{background-repeat:no-repeat !important;background-size:100% 100% !important;background-position:top center !important;min-height:100dvh}
+
+/* 全屏 */
+.wrap{max-width:none;padding:0 0 48px}
+.cloud-hero,.map-hero{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0;border:none;box-shadow:none;margin:0}
+.quote-box,.info-box{max-width:880px;margin-left:auto;margin-right:auto}
+@media (max-width:700px) and (orientation:portrait){
+  .map-hero{height:100dvh}
+  .map-stage{width:calc(100dvh * 16 / 9)}
+}
 </style>
 </head>
 <body>
