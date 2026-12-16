@@ -408,10 +408,9 @@ html,body{overflow-x:hidden}
 @keyframes detail-in{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes detail-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(18px) scale(.99)}}
 .detail-page.show{animation:detail-in .7s cubic-bezier(.22,.9,.3,1)}
-.detail-page.closing{display:block;animation:detail-out .5s ease forwards}
+.detail-page.closing{display:block;animation:detail-out .5s ease forwards;pointer-events:none}
 body.map-open{overflow:hidden}
 
-body.map-open .wrap{padding-top:0}
 @media (max-width:700px) and (orientation:portrait){
   body.map-open .wrap{padding:0}
   body.map-open .map-hero{height:100dvh !important;margin:0}
@@ -453,6 +452,12 @@ body.map-open .wrap{padding-top:0}
 }
 #backCloud{
   top:max(14px, env(safe-area-inset-top)) !important;
+}
+
+/* v44 手機地圖覆蓋成個螢幕，唔露下面網站 */
+@media (max-width:700px) and (orientation:portrait){
+  body.map-open .map-hero{position:fixed;inset:0;width:100vw;height:100lvh !important;border-radius:0;z-index:60}
+  body.map-open .map-stage{width:calc(100lvh * 16 / 9) !important;height:100% !important}
 }
 </style>
 </head>
