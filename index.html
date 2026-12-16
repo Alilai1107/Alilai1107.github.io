@@ -381,13 +381,27 @@ button.hotspot .hotspot-label{font-size:9px !important;padding:1px 5px !importan
 html{background:#f3eee3}
 body{background-repeat:no-repeat !important;background-size:100% 100% !important;background-position:top center !important;min-height:100dvh}
 
-/* 全屏 */
-.wrap{max-width:none;padding:0 0 48px}
-.cloud-hero,.map-hero{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0;border:none;box-shadow:none;margin:0}
-.quote-box,.info-box{max-width:880px;margin-left:auto;margin-right:auto}
+/* 全屏 v37：修正舊 !important 規則令手機地圖差 36px、100vw 橫向捲動、point 同底圖錯位 */
+html,body{overflow-x:hidden}
+.wrap{max-width:none;padding:0}
+.cloud-hero,.map-hero{width:100%;height:100dvh;aspect-ratio:auto;border-radius:0;border:none;box-shadow:none;margin:0}
+.map-hero{width:100% !important;max-width:100% !important;height:100dvh !important;aspect-ratio:auto !important}
+.map-stage{left:0 !important;right:auto !important;top:0 !important;bottom:auto !important;width:max(100%,calc(100dvh * 16 / 9)) !important;height:max(100%,calc(100vw * 9 / 16)) !important;aspect-ratio:auto !important}
+.quote-box,.info-box{max-width:min(880px,92%);margin-left:auto;margin-right:auto}
+#infoBox3{margin-bottom:48px}
+
+/* v38 Mac放大約90%留圓角邊界，手機keep細 */
+@media (min-width:701px){
+  .wrap{max-width:92vw;padding:24px 0 48px;margin:0 auto}
+  .cloud-hero{width:100%;height:88dvh;border-radius:24px}
+  .map-hero{width:100% !important;max-width:100% !important;height:88dvh !important;border-radius:24px}
+  .map-stage{width:max(100%,calc(88dvh * 16 / 9)) !important;height:max(100%,calc(92vw * 9 / 16)) !important}
+}
 @media (max-width:700px) and (orientation:portrait){
-  .map-hero{height:100dvh}
-  .map-stage{width:calc(100dvh * 16 / 9)}
+  .wrap{padding:10px 8px 48px}
+  .cloud-hero{height:auto;aspect-ratio:3/2;border-radius:24px}
+  .map-hero{height:calc(100dvh - 36px) !important;border-radius:24px}
+  .map-stage{width:calc((100dvh - 36px) * 16 / 9) !important;height:100% !important}
 }
 </style>
 </head>
