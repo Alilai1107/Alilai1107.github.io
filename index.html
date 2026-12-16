@@ -871,7 +871,7 @@ showQuote();
   if(!el)return;
   var range="",hum="";
   function render(){
-    el.textContent="🌦️ • "+(range||"--")+" °C • "+(hum||"--")+"%";
+    el.textContent="HKO • "+(range||"--")+" °C • "+(hum||"--")+"%";
   }
   fetch("https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=flw&lang=tc")
     .then(function(r){return r.json();})
