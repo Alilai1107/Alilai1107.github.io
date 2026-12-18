@@ -417,7 +417,8 @@ body.map-open{overflow:hidden}
   body.map-open .map-stage{width:calc(100dvh * 16 / 9) !important}
 }
 
-/* 大掃除修正：地圖頁真正全屏貼頂（唔再露上下空位／報紙底圖），並避開 iPhone 瀏海 */
+/* v46：全屏貼頂只限手機，Mac 保持約90%留圓角邊界 */
+@media (max-width:700px) and (orientation:portrait){
 #mapPage.show{
   position:fixed !important;
   inset:0 !important;
@@ -450,6 +451,7 @@ body.map-open{overflow:hidden}
   width:max(100%, calc(100dvh * 16 / 9)) !important;
   aspect-ratio:auto !important;
 }
+}
 #backCloud{
   top:max(14px, env(safe-area-inset-top)) !important;
 }
@@ -464,6 +466,7 @@ body.map-open{overflow:hidden}
 @media (max-width:700px) and (orientation:portrait){
   body.map-open #mapPage{position:fixed !important;inset:0 !important;z-index:60;background:#87b5d6;transform:none !important;animation:none !important}
   body.map-open .map-hero{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;transform:none !important}
+  body.map-open #mapPage .map-stage{height:100% !important;width:auto !important;aspect-ratio:16/9 !important}
 }
 </style>
 </head>
@@ -472,7 +475,7 @@ body.map-open{overflow:hidden}
 
 <!-- 雲端主頁 -->
 <div class="cloud-hero" id="cloudHero">
-<img class="cloud-bg" alt="雲端主頁：日落雲海下嘅香港同維多利亞港" src="images/bg-cloud.jpg">
+<img class="cloud-bg" alt="雲端主頁：日落雲海下嘅香港同維多利亞港" src="images/bg-cloud-long.jpg">
 <button type="button" class="ali-btn" id="aliBtn" aria-label="Alilai，撳入地圖"><img class="ali-paw-img" alt="" src="images/cat-paw.png"><span class="ali-btn-text">Alilai<small>撳入地圖</small></span></button>
 </div>
 
@@ -612,8 +615,8 @@ var mapPanels={
   cycling:{title:"🚴 踩單車",text:"道路嗰邊就係踩單車。之後可以喺呢度放單車路線、里數紀錄同裝備清單。",link:null},
   running:{title:"🏃 跑步",text:"中環海濱長廊就係跑步路線。之後可以喺呢度放跑步紀錄、配速同賽事目標。",link:null},
   computer:{title:"💻 電腦",text:"建築物入面就係電腦區。之後可以喺呢度放電腦工具、設定同心得。"},
-  tools:{title:"🧰 小工具",text:"摩天輪嗰邊就係小工具區，之後會放即用小程式。"},
-  study:{title:"📚 讀書",text:"建築物嗰邊就係讀書頁，資源下載喺呢度。",extra:"downloads"}
+  tools:{title:"🧰 小工具",text:"摩天輪嗰邊就係小工具區。Whisper 語音轉文字喺我部 Mac 本地運行，經 Tailscale 連入去用，錄音唔會上雲。",link:{href:"whisper.html",label:"🎙️ 開 Whisper 轉文字",note:"（喺 Mac 本地運行，經 Tailscale 連接；朋友版要加 ?key= 通行碼）"}},
+  study:{title:"📚 讀書",text:"建築物嗰邊就係讀書頁。B2→C1 熱身遊戲：配對、Collocation 填空、Hedging 替換、Nuance Quiz、2 分鐘造句抽卡。資源下載喺下面。",extra:"downloads",link:{href:"study.html",label:"🎮 開 B2→C1 熱身遊戲",note:""}}
 };
 var mapPanel=document.getElementById("mapPanel");
 var mapPanelTitle=document.getElementById("mapPanelTitle");
@@ -635,10 +638,24 @@ document.querySelectorAll(".hotspot").forEach(function(btn){
     });
     var extraBox=document.getElementById("mapPanelExtra");
     extraBox.innerHTML="";
+    if(data.link){
+      var a=document.createElement("a");
+      a.className="btn";a.href=data.link.href;a.textContent=data.link.label;
+      a.style.display="inline-block";a.style.margin="10px 0";
+      extraBox.appendChild(a);
+      if(data.link.note){
+        var n=document.createElement("p");
+        n.textContent=data.link.note;n.style.fontSize=".85rem";
+        extraBox.appendChild(n);
+      }
+    }
     if(data.extra){
       var extraNode=document.getElementById(data.extra);
       if(extraNode)extraBox.appendChild(extraNode);
     }
+    var bgMap={coffee:"coffee",emotion:"mood",mailstone:"milestone",swimming:"swimming",cycling:"cycling",running:"running",computer:"computer",tools:"tools",study:"study"};
+    mapPanel.style.backgroundImage="linear-gradient(rgba(255,250,245,.88),rgba(255,250,245,.92)),url(images/bg-"+(bgMap[btn.getAttribute("data-panel")]||"study")+".jpg)";
+    mapPanel.style.backgroundSize="cover";mapPanel.style.backgroundPosition="center";
     mapPanel.classList.add("show");
     mapPanel.scrollTop=0;
     mapPanel.classList.remove("boom");
@@ -855,7 +872,27 @@ var QUOTES=[
 {q:"Fall seven times, stand up eight.",a:"Japanese Proverb"},
 {q:"The oak fought the wind and was broken, the willow bent when it must and survived.",a:"Robert Jordan"},
 {q:"Hardships often prepare ordinary people for an extraordinary destiny.",a:"C.S. Lewis"},
-{q:"You never really understand a person until you consider things from his point of view.",a:"Harper Lee"}
+{q:"You never really understand a person until you consider things from his point of view.",a:"Harper Lee"},
+{q:"Between stimulus and response there is a space. In that space is our power to choose our response.",a:"Viktor E. Frankl"},
+{q:"What we achieve inwardly will change outer reality.",a:"Plutarch"},
+{q:"The curious paradox is that when I accept myself just as I am, then I can change.",a:"Carl Rogers"},
+{q:"Until you make the unconscious conscious, it will direct your life and you will call it fate.",a:"Carl Jung"},
+{q:"We don't see things as they are, we see them as we are.",a:"Anaïs Nin"},
+{q:"Attention is the rarest and purest form of generosity.",a:"Simone Weil"},
+{q:"He who has health has hope; and he who has hope has everything.",a:"Thomas Carlyle"},
+{q:"Learning never exhausts the mind.",a:"Leonardo da Vinci"},
+{q:"Education is the most powerful weapon which you can use to change the world.",a:"Nelson Mandela"},
+{q:"The mind is not a vessel to be filled, but a fire to be kindled.",a:"Plutarch"},
+{q:"Courage is resistance to fear, mastery of fear — not absence of fear.",a:"Mark Twain"},
+{q:"Small deeds done are better than great deeds planned.",a:"Peter Marshall"},
+{q:"The secret of getting ahead is getting started.",a:"Mark Twain"},
+{q:"It is never too late to be what you might have been.",a:"George Eliot"},
+{q:"Happiness depends upon ourselves.",a:"Aristotle"},
+{q:"Knowing yourself is the beginning of all wisdom.",a:"Aristotle"},
+{q:"Man is the measure of all things.",a:"Protagoras"},
+{q:"The wound is the place where the Light enters you.",a:"Rumi"},
+{q:"Wherever you go, go with all your heart.",a:"Confucius"},
+{q:"Healing takes time, and asking for help is a courageous step.",a:"Mariska Hargitay"}
 ];
 function randomQuote(){return QUOTES[Math.floor(Math.random()*QUOTES.length)];}
 function showQuote(){
@@ -871,7 +908,7 @@ showQuote();
   if(!el)return;
   var range="",hum="";
   function render(){
-    el.textContent="HKO • "+(range||"--")+" °C • "+(hum||"--")+"%";
+    el.textContent="🌦️ • "+(range||"--")+" °C • "+(hum||"--")+"%";
   }
   fetch("https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=flw&lang=tc")
     .then(function(r){return r.json();})
