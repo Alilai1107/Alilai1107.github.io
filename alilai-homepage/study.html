@@ -1,0 +1,2375 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>B2→C1 熱身遊戲 Warm-up Games</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        --page-bg: #cfded6;
+        --stage-bg: #f2f6f3;
+        --ink: #17302b;
+        --muted: #5d726b;
+        --tile: #ffffff;
+        --tile-border: #d3e0d9;
+        --tile-shadow: rgba(23, 48, 43, 0.10);
+        --accent: #0e7c66;
+        --accent-ink: #ffffff;
+        --accent-bg: #d9efe9;
+        --syn: #178a4c;
+        --syn-bg: #dcf3e4;
+        --ant: #c4530d;
+        --ant-bg: #fde8d7;
+        --gold: #b9820a;
+        --gold-bg: #f7ead0;
+        --wrong: #c93a3a;
+        --wrong-bg: #fbe0e0;
+        --track: #dce7e0;
+        --panel: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page-bg: #081110;
+          --stage-bg: #12201c;
+          --ink: #e9f2ee;
+          --muted: #9db4ab;
+          --tile: #1d2f29;
+          --tile-border: #2e453c;
+          --tile-shadow: rgba(0, 0, 0, 0.35);
+          --accent: #2bb596;
+          --accent-ink: #06231c;
+          --accent-bg: #173d35;
+          --syn: #4ed08a;
+          --syn-bg: #173d2a;
+          --ant: #ffa25e;
+          --ant-bg: #45301d;
+          --gold: #ffd166;
+          --gold-bg: #453a1d;
+          --wrong: #ff8a8a;
+          --wrong-bg: #4a2226;
+          --track: #243a33;
+          --panel: #1a2b25;
+        }
+      }
+
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      [hidden] { display: none !important; }
+      body {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding-bottom: var(--bottom);
+        background:
+          radial-gradient(circle at 18% 12%, rgba(14, 124, 102, 0.20), transparent 42%),
+          radial-gradient(circle at 85% 88%, rgba(217, 95, 20, 0.16), transparent 40%),
+          var(--page-bg);
+        font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+        color: var(--ink);
+      }
+      button { font: inherit; cursor: pointer; min-height: 2rem; }
+
+      /* ---------- 9:16 stage + screens ---------- */
+      .stage {
+        container-type: inline-size;
+        position: relative;
+        width: 100vw;
+        height: calc(100dvh - var(--bottom));
+        max-height: calc(100dvh - var(--bottom));
+        background: var(--stage-bg);
+        overflow: hidden;
+        box-shadow: 0 18px 50px rgba(10, 30, 25, 0.28);
+      }
+      @media (min-width: 560px) {
+        .stage { border-radius: 22px; }
+      }
+      .screen {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        padding: 3.2cqw 3.4cqw 2.8cqw;
+      }
+      .screen.active {
+        display: flex;
+        z-index: 2;
+        animation: screenIn 0.28s ease;
+      }
+      .screen.leaving {
+        display: flex;
+        z-index: 1;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+      }
+      @keyframes screenIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      #screen-match { padding-left: 4.2cqw; padding-right: 4.2cqw; }
+
+      /* ---------- shared chrome ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 3cqw;
+        margin-bottom: 1cqw;
+      }
+      .back-btn {
+        flex: none;
+        border: 1px solid var(--tile-border);
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 0.9cqw 3cqw;
+        font-size: 3.5cqw;
+        font-weight: 700;
+        line-height: 1.3;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        transition: transform 0.12s ease;
+        touch-action: manipulation;
+      }
+      .back-btn:active { transform: scale(0.95); }
+      .back-btn:focus-visible, .hub-btn:focus-visible, .opt:focus-visible,
+      .next-btn:focus-visible, .card-actions button:focus-visible,
+      .timer-btns button:focus-visible, .summary-actions button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .screen-title {
+        margin: 0;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 4.9cqw;
+        font-weight: 900;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      .progress {
+        height: 1.6cqw;
+        min-height: 6px;
+        border-radius: 999px;
+        background: var(--track);
+        overflow: hidden;
+      }
+      .progress > div {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--syn), var(--accent));
+        transition: width 0.45s ease;
+      }
+      .progress.ant > div { background: linear-gradient(90deg, var(--gold), var(--ant)); }
+      .stat {
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 3cqw;
+        padding: 0.9cqw 1cqw 0.7cqw;
+        text-align: center;
+      }
+      .stat .label { font-size: 2.7cqw; color: var(--muted); letter-spacing: 0.14em; line-height: 1.3; }
+      .stat .value { font-size: 4.1cqw; font-weight: 900; line-height: 1.25; font-variant-numeric: tabular-nums; }
+      .stat .value.combo-hot { color: var(--ant); }
+      .score-chip {
+        flex: none;
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 999px;
+        padding: 1cqw 3.2cqw;
+        font-size: 3.7cqw;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+      }
+      .next-btn {
+        width: 100%;
+        border: none;
+        border-radius: 3.4cqw;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 4.5cqw;
+        font-weight: 900;
+        padding: 3.2cqw 1cqw;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        transition: transform 0.12s ease, opacity 0.2s ease, background 0.2s ease, color 0.2s ease;
+        touch-action: manipulation;
+      }
+      .next-btn:active:not(:disabled) { transform: scale(0.97); }
+      .next-btn:disabled {
+        background: var(--track);
+        color: var(--muted);
+        box-shadow: none;
+        cursor: default;
+      }
+
+      /* ---------- hub ---------- */
+      .hub-head { padding: 2.5cqw 1cqw 0; }
+      .hub-head h1 {
+        margin: 0;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 8.4cqw;
+        font-weight: 900;
+        line-height: 1.15;
+        letter-spacing: 0.01em;
+      }
+      .hub-head h1 .hl { color: var(--accent); }
+      .hub-sub {
+        margin: 1.4cqw 0 0;
+        font-size: 3.7cqw;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .hub-list {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2.6cqw;
+        margin-top: 4cqw;
+        min-height: 0;
+      }
+      .hub-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 3.6cqw;
+        width: 100%;
+        text-align: left;
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 4.2cqw;
+        padding: 2.5cqw 4cqw;
+        color: var(--ink);
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        transition: transform 0.12s ease, border-color 0.2s ease;
+        touch-action: manipulation;
+      }
+      .hub-btn:active { transform: scale(0.98); }
+      .hub-chip {
+        flex: none;
+        width: 12.5cqw;
+        height: 12.5cqw;
+        border-radius: 3.6cqw;
+        display: grid;
+        place-items: center;
+        font-family: "Noto Serif TC", serif;
+        font-size: 6.4cqw;
+        font-weight: 900;
+        line-height: 1;
+      }
+      .hub-chip.small { font-size: 4.1cqw; letter-spacing: -0.02em; }
+      .hub-chip.c1 { background: var(--syn-bg); color: var(--syn); }
+      .hub-chip.c2 { background: var(--accent-bg); color: var(--accent); }
+      .hub-chip.c3 { background: var(--gold-bg); color: var(--gold); }
+      .hub-chip.c4 { background: var(--ant-bg); color: var(--ant); }
+      .hub-chip.c5 { background: var(--ink); color: var(--stage-bg); }
+      .hub-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5cqw; }
+      .hub-name { font-size: 5.1cqw; font-weight: 900; line-height: 1.2; }
+      .hub-desc { font-size: 3.5cqw; color: var(--muted); line-height: 1.35; }
+      .hub-ex {
+        font-family: "Noto Serif TC", serif;
+        font-size: 3.7cqw;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hub-arrow { flex: none; font-size: 6cqw; color: var(--muted); line-height: 1; }
+      .hub-btn.featured {
+        flex: 1.32;
+        border: 1.5px solid var(--accent);
+        background: var(--accent-bg);
+      }
+      .hub-badge {
+        align-self: flex-start;
+        font-size: 2.8cqw;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border-radius: 999px;
+        padding: 0.6cqw 2.2cqw;
+        line-height: 1.3;
+      }
+      .strength-scale {
+        margin-top: 3.4cqw;
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 4.2cqw;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        padding: 3.8cqw 4.2cqw;
+        text-align: left;
+      }
+      .strength-scale h4 {
+        margin: 0 0 2cqw;
+        font-family: "Noto Serif TC", serif;
+        font-size: 4.4cqw;
+        font-weight: 900;
+      }
+      .strength-scale ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1.5cqw; }
+      .strength-scale li { display: flex; align-items: baseline; gap: 2.6cqw; font-size: 3.8cqw; line-height: 1.4; }
+      .strength-scale .term {
+        flex: none; min-width: 30cqw;
+        font-family: "Noto Serif TC", serif; font-weight: 900; color: var(--accent);
+      }
+      .strength-scale .bar { flex: 1; height: 1.5cqw; min-height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; align-self: center; }
+      .strength-scale .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+      .strength-scale .note { flex: none; color: var(--muted); font-weight: 700; }
+      /* Hedging 總結加咗語氣尺之後壓縮間距，令按鈕唔使碌 */
+      #hedgeSummary .summary-card { padding: 0 1cqw; }
+      #hedgeSummary .star { font-size: 6.5cqw; }
+      #hedgeSummary h3 { font-size: 5.8cqw; margin: 1cqw 0 0.6cqw; }
+      #hedgeSummary .rewritten { margin-top: 2.6cqw; padding: 3.6cqw 4.2cqw; }
+      #hedgeSummary .rewritten .paragraph { font-size: 3.65cqw; line-height: 1.48; }
+      #hedgeSummary .may-note { margin-top: 2cqw; }
+      #hedgeSummary .strength-scale { margin-top: 2.4cqw; padding: 3cqw 4.2cqw; }
+      #hedgeSummary .strength-scale h4 { margin-bottom: 1.4cqw; font-size: 4cqw; }
+      #hedgeSummary .strength-scale ul { gap: 1.1cqw; }
+      #hedgeSummary .summary-actions { margin-top: 3cqw; }
+
+      /* ---------- match game header ---------- */
+      .match-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 3cqw;
+      }
+      .match-header h1 {
+        margin: 0;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 5.4cqw;
+        font-weight: 900;
+        line-height: 1.08;
+        letter-spacing: 0.01em;
+      }
+      .match-header h1 .match { color: var(--accent); }
+      .subtitle {
+        margin: 0.5cqw 0 0;
+        font-size: 3.1cqw;
+        color: var(--muted);
+        line-height: 1.35;
+        white-space: nowrap;
+      }
+      .timer {
+        flex: none;
+        margin-top: 0.6cqw;
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 999px;
+        padding: 1.1cqw 3.2cqw;
+        font-size: 4cqw;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+      }
+      .timer small { display: block; font-size: 2.4cqw; font-weight: 500; color: var(--muted); text-align: center; letter-spacing: 0.18em; }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 2cqw;
+        margin-top: 1.7cqw;
+      }
+      #progressTrack { margin-top: 1.4cqw; }
+
+      /* ---------- mode switch (above the board) ---------- */
+      .mode-btn {
+        margin-top: 1.7cqw;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3cqw;
+        border-radius: 3.6cqw;
+        border: 1.5px solid var(--syn);
+        background: var(--syn-bg);
+        color: var(--syn);
+        padding: 1.5cqw 4cqw;
+        text-align: left;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        touch-action: manipulation;
+      }
+      .mode-btn.ant { border-color: var(--ant); background: var(--ant-bg); color: var(--ant); }
+      .mode-btn:active { transform: scale(0.98); }
+      .mode-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .mode-main { font-size: 4.4cqw; font-weight: 900; line-height: 1.15; white-space: nowrap; }
+      .mode-main .symbol { font-size: 4.9cqw; }
+      .mode-side { text-align: right; flex: none; }
+      .mode-side .level { display: block; font-size: 3.7cqw; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
+      .mode-side small { display: block; font-size: 2.6cqw; font-weight: 700; opacity: 0.85; margin-top: 0.3cqw; white-space: nowrap; line-height: 1.3; }
+
+      /* ---------- board: 4 x 4 ---------- */
+      .board {
+        margin-top: 1.7cqw;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        gap: 1.8cqw;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+      }
+      .tile {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        border: 1px solid var(--tile-border);
+        background: var(--tile);
+        color: var(--ink);
+        border-radius: 3.6cqw;
+        padding: 0 0.5cqw;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 4.9cqw;
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        white-space: normal;
+        overflow-wrap: break-word;
+        box-shadow: 0 1px 3px var(--tile-shadow);
+        transition: transform 0.13s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.13s ease;
+        touch-action: manipulation;
+        user-select: none;
+      }
+      .tile.mid { font-size: 3.7cqw; }
+      .tile.long { font-size: 3.25cqw; }
+      .tile.xlong { font-size: 2.95cqw; }
+      .tile.xxlong { font-size: 2.32cqw; }
+      .tile:active { transform: scale(0.94); }
+      .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .tile.selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent), 0 5px 12px var(--tile-shadow);
+        transform: translateY(-0.7cqw) scale(1.05);
+        z-index: 2;
+      }
+      .tile .badge {
+        position: absolute;
+        top: 1.2cqw;
+        right: 1.7cqw;
+        font-family: "Noto Sans TC", sans-serif;
+        font-size: 4cqw;
+        font-weight: 900;
+        line-height: 1;
+      }
+      .tile.matched { cursor: default; box-shadow: none; }
+      .tile.matched:active { transform: none; }
+      .tile.matched.syn { background: var(--syn-bg); border-color: var(--syn); color: var(--syn); }
+      .tile.matched.ant { background: var(--ant-bg); border-color: var(--ant); color: var(--ant); }
+      .tile.wrong {
+        background: var(--wrong-bg);
+        border-color: var(--wrong);
+        color: var(--wrong);
+        animation: shake 0.42s ease;
+      }
+      .tile.just-matched { animation: pop 0.45s ease; }
+
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-1.1cqw); }
+        40% { transform: translateX(1.1cqw); }
+        60% { transform: translateX(-0.8cqw); }
+        80% { transform: translateX(0.8cqw); }
+      }
+      @keyframes pop {
+        0% { transform: scale(1); }
+        45% { transform: scale(1.14); }
+        100% { transform: scale(1); }
+      }
+
+      /* ---------- match feedback ---------- */
+      .feedback {
+        margin: 1.3cqw 0 0;
+        min-height: 10.4cqw;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        font-size: 3.85cqw;
+        font-weight: 700;
+        line-height: 1.35;
+        padding: 0 1cqw;
+      }
+      .feedback .syn { color: var(--syn); }
+      .feedback .ant { color: var(--ant); }
+      .feedback .bad { color: var(--wrong); }
+      .feedback .dim { color: var(--muted); font-weight: 500; }
+
+      /* ---------- match controls: 上一個 | 重玩 | 下一個 ---------- */
+      .controls {
+        margin-top: auto;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr 1fr;
+        gap: 2.4cqw;
+        padding-top: 1.4cqw;
+      }
+      .controls button {
+        border-radius: 3.4cqw;
+        border: 1px solid var(--tile-border);
+        background: var(--panel);
+        color: var(--ink);
+        font-size: 4cqw;
+        font-weight: 700;
+        line-height: 1.3;
+        padding: 2.1cqw 1cqw;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        transition: transform 0.12s ease, opacity 0.2s ease;
+        touch-action: manipulation;
+      }
+      .controls button:active { transform: scale(0.96); }
+      .controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .controls .primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      .controls button small { display: block; font-size: 2.7cqw; font-weight: 500; opacity: 0.75; margin-top: 0.4cqw; line-height: 1.3; }
+
+      /* ---------- completion modal ---------- */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: none;
+        place-items: center;
+        padding: 7cqw;
+        background: rgba(10, 26, 22, 0.55);
+        backdrop-filter: blur(3px);
+        z-index: 10;
+      }
+      .overlay.show { display: grid; }
+      .card {
+        width: 100%;
+        background: var(--stage-bg);
+        border-radius: 5cqw;
+        padding: 7cqw 6cqw 6cqw;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        animation: cardIn 0.35s ease;
+      }
+      @keyframes cardIn {
+        from { transform: translateY(4cqw) scale(0.96); opacity: 0; }
+        to { transform: none; opacity: 1; }
+      }
+      .card .star, .summary-card .star { font-size: 11cqw; color: var(--gold); line-height: 1; }
+      .card h2, .summary-card h3 {
+        margin: 2cqw 0 1cqw;
+        font-family: "Noto Serif TC", serif;
+        font-size: 7.2cqw;
+        font-weight: 900;
+        line-height: 1.2;
+      }
+      .card p, .summary-card p { margin: 0; color: var(--muted); font-size: 3.8cqw; line-height: 1.45; }
+      .card .results, .summary-card .results {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2.4cqw;
+        margin: 5.5cqw 0;
+      }
+      .card .results .stat, .summary-card .results .stat { padding: 2.6cqw 1cqw; }
+      .card .actions, .summary-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 2.4cqw;
+      }
+      .card .actions button, .summary-actions button {
+        border-radius: 3.6cqw;
+        font-size: 4.4cqw;
+        font-weight: 900;
+        padding: 3.6cqw 1cqw;
+        touch-action: manipulation;
+        transition: transform 0.12s ease;
+      }
+      .card .actions button:active, .summary-actions button:active { transform: scale(0.97); }
+      .card .again, .summary-actions .again {
+        border: 1px solid var(--tile-border);
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .card .next, .summary-actions .next {
+        border: none;
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .card .home-link {
+        margin-top: 3cqw;
+        border: none;
+        background: none;
+        color: var(--muted);
+        font-size: 3.8cqw;
+        font-weight: 700;
+        padding: 1cqw 3cqw;
+        touch-action: manipulation;
+      }
+
+      .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 11; }
+      .confetti i {
+        position: absolute;
+        top: -4cqw;
+        width: 2.2cqw;
+        height: 3.4cqw;
+        border-radius: 0.6cqw;
+        animation: fall linear forwards;
+      }
+      @keyframes fall {
+        to { transform: translateY(190cqw) rotate(720deg); opacity: 0.15; }
+      }
+
+      /* ---------- quiz screens (填空 / 辨析 / Hedging) ---------- */
+      .quiz-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .quiz-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3cqw;
+        margin-top: 1.6cqw;
+      }
+      .quiz-meta .q-progress-text { font-size: 3.9cqw; font-weight: 700; color: var(--muted); }
+      .quiz-body .progress { margin-top: 1.6cqw; }
+      .sentence-card, .paragraph-card {
+        flex: 1;
+        min-height: 0;
+        margin-top: 2.6cqw;
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 4.2cqw;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        padding: 5.5cqw 5cqw;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .paragraph-card { place-items: start center; padding: 4.2cqw; }
+      .sentence {
+        margin: 0;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 5.4cqw;
+        font-weight: 700;
+        line-height: 1.55;
+        text-align: center;
+      }
+      .sentence .blank {
+        display: inline-block;
+        min-width: 17cqw;
+        text-align: center;
+        border-bottom: 0.55cqw dashed var(--accent);
+        color: transparent;
+        user-select: none;
+      }
+      .sentence .blank.filled {
+        color: var(--syn);
+        font-weight: 900;
+        border-bottom: 0.55cqw solid var(--syn);
+      }
+      .paragraph {
+        margin: 0;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 3.9cqw;
+        font-weight: 700;
+        line-height: 1.58;
+      }
+      .paragraph .blank-current {
+        background: var(--gold-bg);
+        color: var(--gold);
+        font-weight: 900;
+        border-radius: 1.2cqw;
+        padding: 0 1cqw;
+        box-shadow: inset 0 -0.55cqw 0 var(--gold);
+        animation: blankPulse 1.2s ease-in-out infinite;
+      }
+      @keyframes blankPulse {
+        0%, 100% { filter: brightness(1); }
+        50% { filter: brightness(1.13); }
+      }
+      .paragraph .blank-future {
+        color: var(--muted);
+        border-bottom: 0.45cqw dashed var(--muted);
+        padding: 0 0.6cqw;
+      }
+      .paragraph .fill { color: var(--syn); font-weight: 900; }
+      .paragraph .fill.corrected {
+        color: var(--gold);
+        box-shadow: inset 0 -0.5cqw 0 var(--gold);
+      }
+      .paragraph .fill-may {
+        background: var(--gold-bg);
+        color: var(--ink);
+        font-weight: 900;
+        border-radius: 1.2cqw;
+        padding: 0 1cqw;
+      }
+      .options {
+        display: grid;
+        gap: 2.6cqw;
+        margin-top: 2.6cqw;
+      }
+      .options.cols-1 { grid-template-columns: 1fr; }
+      .options.cols-2 { grid-template-columns: 1fr 1fr; }
+      .opt {
+        border: 1.5px solid var(--tile-border);
+        background: var(--tile);
+        color: var(--ink);
+        border-radius: 3.6cqw;
+        padding: 3.4cqw 2cqw;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 4.8cqw;
+        font-weight: 700;
+        line-height: 1.25;
+        box-shadow: 0 1px 3px var(--tile-shadow);
+        transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+        touch-action: manipulation;
+      }
+      .options.cols-2 .opt { padding: 3.2cqw 1.5cqw; }
+      .opt:active:not(:disabled) { transform: scale(0.97); }
+      .opt:disabled { cursor: default; }
+      .opt.correct { background: var(--syn-bg); border-color: var(--syn); color: var(--syn); }
+      .opt.wrong-pick { background: var(--wrong-bg); border-color: var(--wrong); color: var(--wrong); }
+      .opt.dimmed { opacity: 0.5; }
+      .explain {
+        margin-top: 2.6cqw;
+        min-height: 16cqw;
+        border-radius: 3.6cqw;
+        padding: 3cqw 3.8cqw;
+        font-size: 3.9cqw;
+        line-height: 1.52;
+        display: flex;
+        align-items: center;
+      }
+      .explain.hint { background: var(--panel); border: 1px dashed var(--tile-border); color: var(--muted); }
+      .explain.ok { background: var(--syn-bg); color: var(--ink); }
+      .explain.bad { background: var(--wrong-bg); color: var(--ink); }
+      .explain strong.ok { color: var(--syn); }
+      .explain strong.bad { color: var(--wrong); }
+      .quiz-body .next-btn { margin-top: 2.6cqw; }
+      #screen-collocation, #screen-nuance, #screen-hedging, #screen-cards { overflow-y: auto; }
+
+      /* ---------- summary views ---------- */
+      .quiz-summary {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .summary-card {
+        width: 100%;
+        text-align: center;
+        padding: 2cqw 1cqw;
+      }
+      .summary-card .rewritten {
+        margin-top: 4.5cqw;
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 4.2cqw;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        padding: 5cqw;
+        text-align: left;
+      }
+      .summary-card .may-note {
+        margin-top: 3cqw;
+        font-size: 4cqw;
+        font-weight: 900;
+        color: var(--syn);
+      }
+      .summary-card .summary-actions { margin-top: 5.5cqw; }
+
+      /* ---------- card machine ---------- */
+      .draw-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2.6cqw;
+        margin-top: 2.6cqw;
+      }
+      .draw-card {
+        position: relative;
+        min-height: 19.5cqw;
+        background: var(--panel);
+        border: 1.5px solid var(--tile-border);
+        border-radius: 4.2cqw;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        padding: 2.6cqw 3.4cqw;
+        display: flex;
+        flex-direction: column;
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+      .draw-card.wide { grid-column: 1 / -1; min-height: 14.5cqw; }
+      .draw-card .card-tag {
+        align-self: flex-start;
+        font-size: 2.8cqw;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        background: var(--accent-bg);
+        border-radius: 999px;
+        padding: 0.7cqw 2.4cqw;
+      }
+      .draw-card.wide .card-tag { color: var(--ant); background: var(--ant-bg); }
+      .draw-card .card-text {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        font-family: "Noto Serif TC", "PingFang HK", serif;
+        font-size: 4.8cqw;
+        font-weight: 900;
+        line-height: 1.25;
+        padding-top: 1.2cqw;
+      }
+      .draw-card.wide .card-text { font-size: 5.4cqw; }
+      .draw-card .card-check {
+        position: absolute;
+        top: 2.6cqw;
+        right: 2.6cqw;
+        width: 6.4cqw;
+        height: 6.4cqw;
+        border-radius: 50%;
+        background: var(--syn);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        font-size: 4cqw;
+        font-weight: 900;
+        line-height: 1;
+        opacity: 0;
+        transform: scale(0.5);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .draw-card.used { background: var(--syn-bg); border-color: var(--syn); }
+      .draw-card.used .card-check { opacity: 1; transform: scale(1); }
+      .timer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3cqw;
+        margin-top: 3.4cqw;
+      }
+      .big-timer {
+        font-size: 10cqw;
+        font-weight: 900;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+      }
+      .big-timer.danger { color: var(--wrong); animation: timerPulse 1s ease-in-out infinite; }
+      @keyframes timerPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.06); }
+      }
+      .timer-btns { display: flex; gap: 2.4cqw; }
+      .timer-btns button {
+        border: 1px solid var(--tile-border);
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 2.2cqw 5cqw;
+        font-size: 4.1cqw;
+        font-weight: 900;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        transition: transform 0.12s ease, opacity 0.2s ease;
+        touch-action: manipulation;
+      }
+      .timer-btns button:active:not(:disabled) { transform: scale(0.95); }
+      .timer-btns button:disabled { opacity: 0.45; cursor: default; }
+      .timer-btns .toggle { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      #writeBox {
+        flex: 1;
+        min-height: 24cqw;
+        margin-top: 3.4cqw;
+        width: 100%;
+        resize: none;
+        border: 1.5px solid var(--tile-border);
+        border-radius: 4.2cqw;
+        background: var(--panel);
+        color: var(--ink);
+        padding: 4.2cqw;
+        font: inherit;
+        font-size: 4.7cqw;
+        line-height: 1.55;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+      }
+      #writeBox:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      #writeBox:disabled { opacity: 0.75; }
+      .write-stats {
+        margin-top: 2.4cqw;
+        text-align: center;
+        font-size: 3.8cqw;
+        font-weight: 700;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .write-stats strong { color: var(--ink); }
+      .card-results {
+        margin-top: 3cqw;
+        background: var(--panel);
+        border: 1px solid var(--tile-border);
+        border-radius: 4.2cqw;
+        box-shadow: 0 2px 8px var(--tile-shadow);
+        padding: 3.4cqw 4.2cqw;
+      }
+      .card-results h3 {
+        margin: 0 0 1cqw;
+        font-family: "Noto Serif TC", serif;
+        font-size: 4.9cqw;
+        font-weight: 900;
+      }
+      .card-results .result-line { font-size: 4cqw; font-weight: 700; line-height: 1.45; }
+      .card-results ul {
+        margin: 2.4cqw 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 1.4cqw;
+        font-size: 3.8cqw;
+        line-height: 1.42;
+      }
+      /* 完成後：輸入框縮細、即時統計收起，等結果面板入得晒 */
+      #screen-cards.finished #writeBox { flex: 0 1 20cqw; min-height: 15cqw; }
+      #screen-cards.finished .write-stats { display: none; }
+      .card-results li { display: flex; gap: 2.4cqw; align-items: flex-start; }
+      .card-results .mark { flex: none; font-weight: 900; }
+      .card-results .mark.ok { color: var(--syn); }
+      .card-results .mark.bad { color: var(--wrong); }
+      .card-results .mark.ask { color: var(--gold); }
+      .card-actions {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 2.6cqw;
+        margin-top: 3.2cqw;
+      }
+      .card-actions button {
+        border-radius: 3.6cqw;
+        font-size: 4.5cqw;
+        font-weight: 900;
+        padding: 3cqw 1cqw;
+        touch-action: manipulation;
+        transition: transform 0.12s ease;
+      }
+      .card-actions button:active { transform: scale(0.97); }
+      .card-actions .primary { border: none; background: var(--accent); color: var(--accent-ink); }
+      .card-actions .secondary {
+        border: 1px solid var(--tile-border);
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .card-actions.single { grid-template-columns: 1fr; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .screen.leaving, .tile, .progress > div, .controls button, .mode-btn,
+        .hub-btn, .opt, .next-btn, .draw-card, .draw-card .card-check { transition: none; }
+        .screen.active, .tile.wrong, .tile.just-matched, .card,
+        .paragraph .blank-current, .big-timer.danger { animation: none; }
+        .confetti { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+
+      <!-- ================= 入口 hub ================= -->
+      <section class="screen active" id="screen-hub" aria-label="入口">
+        <div class="hub-head">
+          <a href="index.html" style="display:inline-block;margin:10px 0 2px;padding:8px 16px;border-radius:999px;background:var(--accent-bg);color:var(--accent);font-weight:700;text-decoration:none">← 返回主頁</a>
+            <h1>B2→C1 <span class="hl">熱身遊戲</span></h1>
+          <p class="hub-sub">Warm-up Games · 先做今日重點，再熱身</p>
+        </div>
+        <div class="hub-list">
+          <button type="button" class="hub-btn featured" data-go="hedging">
+            <span class="hub-chip c3 small" aria-hidden="true">may</span>
+            <span class="hub-text">
+              <span class="hub-badge">今日重點 · 緩衝語氣</span>
+              <span class="hub-name">Hedging 替換挑戰</span>
+              <span class="hub-desc">換走段落入面嘅 may · 4 回合（含 Academic Phrasebank 句式），分清語氣強弱</span>
+              <span class="hub-ex">may → tend to / arguably</span>
+            </span>
+            <span class="hub-arrow" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="hub-btn featured" data-go="cards">
+            <span class="hub-chip c5 small" aria-hidden="true">2:00</span>
+            <span class="hub-text">
+              <span class="hub-badge">今日重點 · 主動輸出</span>
+              <span class="hub-name">2 分鐘強制造句抽卡機</span>
+              <span class="hub-desc">抽 3 張 C1 卡，2 分鐘寫 3 句</span>
+              <span class="hub-ex">corroborate findings + moreover</span>
+            </span>
+            <span class="hub-arrow" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="hub-btn" data-go="match">
+            <span class="hub-chip c1" aria-hidden="true">≈</span>
+            <span class="hub-text">
+              <span class="hub-name">熱身遊戲配對</span>
+              <span class="hub-desc">4×4 配對 · 同義／學術反義各 10 關</span>
+              <span class="hub-ex">explicit ↔ implicit</span>
+            </span>
+            <span class="hub-arrow" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="hub-btn" data-go="collocation">
+            <span class="hub-chip c2" aria-hidden="true">✎</span>
+            <span class="hub-text">
+              <span class="hub-name">Collocation 精準填空</span>
+              <span class="hub-desc">心理學題庫 30 題，每次抽 10 題</span>
+              <span class="hub-ex">conduct / execute / administer</span>
+            </span>
+            <span class="hub-arrow" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="hub-btn" data-go="nuance">
+            <span class="hub-chip c4" aria-hidden="true">⇄</span>
+            <span class="hub-text">
+              <span class="hub-name">近義詞辨析 Nuance Quiz</span>
+              <span class="hub-desc">心理學題庫 28 題，每次抽 12 題</span>
+              <span class="hub-ex">imply / infer · therapy / treatment</span>
+            </span>
+            <span class="hub-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 遊戲 1：配對 ================= -->
+      <section class="screen" id="screen-match" aria-label="熱身遊戲配對">
+        <div class="topbar">
+          <button type="button" class="back-btn" data-go="hub">← 入口</button>
+        </div>
+        <header class="match-header">
+          <div>
+            <h1>Synonyms &amp;<br />Antonyms <span class="match">Match</span></h1>
+            <p class="subtitle" id="subtitle">主題：語域升級 · B2 詞換 C1 詞</p>
+          </div>
+          <div class="timer" aria-label="計時"><small>時間</small><span id="timer">00:00</span></div>
+        </header>
+
+        <section class="stats" aria-label="成績">
+          <div class="stat"><div class="label">分數</div><div class="value" id="score">0</div></div>
+          <div class="stat"><div class="label">連對</div><div class="value" id="combo">×0</div></div>
+          <div class="stat"><div class="label">進度</div><div class="value" id="progressText">0/8</div></div>
+          <div class="stat"><div class="label">失誤</div><div class="value" id="mistakes">0</div></div>
+        </section>
+        <div class="progress" id="progressTrack" aria-hidden="true"><div id="progressBar"></div></div>
+
+        <button type="button" class="mode-btn" id="modeBtn">
+          <span class="mode-main" id="modeMain"><span class="symbol">≈</span> 同義詞 Synonyms</span>
+          <span class="mode-side">
+            <span class="level" id="modeLevel">Level 1/10</span>
+            <small id="modeSwitch">撳切換反義詞 ⇄</small>
+          </span>
+        </button>
+
+        <section class="board" id="board" aria-label="4 乘 4 配對方格"></section>
+
+        <p class="feedback" id="feedback" aria-live="polite"><span class="dim">撳第一個格開始配對</span></p>
+
+        <nav class="controls">
+          <button type="button" id="prevBtn">‹ 上一個<small id="prevSmall">Level 10</small></button>
+          <button type="button" class="primary" id="restartBtn">重玩<small>同一關重新洗牌</small></button>
+          <button type="button" id="nextBtn">下一個 ›<small id="nextSmall">Level 2</small></button>
+        </nav>
+
+        <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+          <div class="card">
+            <div class="star" aria-hidden="true">★</div>
+            <h2 id="doneTitle">全部配對完成！</h2>
+            <p id="doneText">語域升級 Level 1，8 對全部搵晒。</p>
+            <div class="results">
+              <div class="stat"><div class="label">總分</div><div class="value" id="finalScore">0</div></div>
+              <div class="stat"><div class="label">時間</div><div class="value" id="finalTime">00:00</div></div>
+              <div class="stat"><div class="label">失誤</div><div class="value" id="finalMistakes">0</div></div>
+              <div class="stat"><div class="label">準確率</div><div class="value" id="finalAccuracy">100%</div></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="again" id="againBtn">再玩一次</button>
+              <button type="button" class="next" id="nextLevelBtn">下一關 ›</button>
+            </div>
+            <button type="button" class="home-link" data-go="hub">← 返入口</button>
+          </div>
+        </div>
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+      </section>
+
+      <!-- ================= 遊戲 2：Collocation 精準填空 ================= -->
+      <section class="screen" id="screen-collocation" aria-label="Collocation 精準填空">
+        <div class="topbar">
+          <button type="button" class="back-btn" data-go="hub">← 入口</button>
+          <h2 class="screen-title">Collocation 精準填空</h2>
+        </div>
+        <div class="quiz-body">
+          <div class="quiz-meta">
+            <span class="q-progress-text">第 1/10 題</span>
+            <span class="score-chip">得分 0</span>
+          </div>
+          <div class="progress" aria-hidden="true"><div class="q-progress-bar"></div></div>
+          <div class="sentence-card"><p class="sentence"></p></div>
+          <div class="options cols-1"></div>
+          <div class="explain hint" aria-live="polite"></div>
+          <button type="button" class="next-btn" disabled>下一題 ›</button>
+        </div>
+        <div class="quiz-summary" hidden>
+          <div class="summary-card">
+            <div class="star" aria-hidden="true">★</div>
+            <h3>填空完成！</h3>
+            <p class="summary-praise"></p>
+            <div class="results">
+              <div class="stat"><div class="label">總分</div><div class="value sum-score">0</div></div>
+              <div class="stat"><div class="label">答啱</div><div class="value sum-correct">0/10</div></div>
+              <div class="stat"><div class="label">準確率</div><div class="value sum-accuracy">0%</div></div>
+              <div class="stat"><div class="label">題數</div><div class="value">10</div></div>
+            </div>
+            <div class="summary-actions">
+              <button type="button" class="again replay-btn">重玩</button>
+              <button type="button" class="next" data-go="hub">返入口</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 遊戲 3：Hedging 替換挑戰 ================= -->
+      <section class="screen" id="screen-hedging" aria-label="Hedging 替換挑戰">
+        <div class="topbar">
+          <button type="button" class="back-btn" data-go="hub">← 入口</button>
+          <h2 class="screen-title">Hedging 替換挑戰</h2>
+        </div>
+        <div class="quiz-body" id="hedgeBody">
+          <div class="quiz-meta">
+            <span class="q-progress-text" id="hedgeProgressText">回合 1/4 · 第 1/5 個 may</span>
+            <span class="score-chip" id="hedgeScore">答啱 0</span>
+          </div>
+          <div class="progress" aria-hidden="true"><div class="q-progress-bar" id="hedgeProgressBar"></div></div>
+          <div class="paragraph-card"><p class="paragraph" id="hedgeParagraph"></p></div>
+          <div class="options cols-2" id="hedgeOptions"></div>
+          <div class="explain hint" id="hedgeExplain" aria-live="polite"></div>
+          <button type="button" class="next-btn" id="hedgeNext" disabled>下一個 may ›</button>
+        </div>
+        <div class="quiz-summary" id="hedgeSummary" hidden>
+          <div class="summary-card">
+            <div class="star" aria-hidden="true">★</div>
+            <h3 id="hedgeSummaryTitle">回合 1 改寫完成</h3>
+            <p id="hedgeSummaryText"></p>
+            <div class="rewritten"><p class="paragraph" id="hedgeRewritten"></p></div>
+            <p class="may-note">may 只剩 1 次 ✓</p>
+            <div class="strength-scale" aria-label="語氣強弱尺">
+              <h4>語氣強弱尺</h4>
+              <ul>
+                <li><span class="term">may</span><span class="bar"><i style="width:24%"></i></span><span class="note">可能性低</span></li>
+                <li><span class="term">arguably</span><span class="bar"><i style="width:38%"></i></span><span class="note">觀點</span></li>
+                <li><span class="term">appears to</span><span class="bar"><i style="width:52%"></i></span><span class="note">證據顯示</span></li>
+                <li><span class="term">tends to</span><span class="bar"><i style="width:68%"></i></span><span class="note">一般規律</span></li>
+                <li><span class="term">is likely to</span><span class="bar"><i style="width:88%"></i></span><span class="note">可能性高</span></li>
+              </ul>
+            </div>
+            <div class="summary-actions">
+              <button type="button" class="again" id="hedgeAgain">重玩呢回合</button>
+              <button type="button" class="next" id="hedgeNextRound">去回合 2 ›</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 遊戲 4：近義詞辨析 Nuance Quiz ================= -->
+      <section class="screen" id="screen-nuance" aria-label="近義詞辨析 Nuance Quiz">
+        <div class="topbar">
+          <button type="button" class="back-btn" data-go="hub">← 入口</button>
+          <h2 class="screen-title">近義詞辨析 Nuance Quiz</h2>
+        </div>
+        <div class="quiz-body">
+          <div class="quiz-meta">
+            <span class="q-progress-text">第 1/12 題</span>
+            <span class="score-chip">得分 0</span>
+          </div>
+          <div class="progress" aria-hidden="true"><div class="q-progress-bar"></div></div>
+          <div class="sentence-card"><p class="sentence"></p></div>
+          <div class="options cols-2"></div>
+          <div class="explain hint" aria-live="polite"></div>
+          <button type="button" class="next-btn" disabled>下一題 ›</button>
+        </div>
+        <div class="quiz-summary" hidden>
+          <div class="summary-card">
+            <div class="star" aria-hidden="true">★</div>
+            <h3>辨析完成！</h3>
+            <p class="summary-praise"></p>
+            <div class="results">
+              <div class="stat"><div class="label">總分</div><div class="value sum-score">0</div></div>
+              <div class="stat"><div class="label">答啱</div><div class="value sum-correct">0/12</div></div>
+              <div class="stat"><div class="label">準確率</div><div class="value sum-accuracy">0%</div></div>
+              <div class="stat"><div class="label">題數</div><div class="value">12</div></div>
+            </div>
+            <div class="summary-actions">
+              <button type="button" class="again replay-btn">重玩</button>
+              <button type="button" class="next" data-go="hub">返入口</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 遊戲 5：2 分鐘強制造句抽卡機 ================= -->
+      <section class="screen" id="screen-cards" aria-label="2 分鐘強制造句抽卡機">
+        <div class="topbar">
+          <button type="button" class="back-btn" data-go="hub">← 入口</button>
+          <h2 class="screen-title">2 分鐘強制造句抽卡機</h2>
+        </div>
+        <div class="draw-cards">
+          <div class="draw-card" id="drawCard0">
+            <span class="card-tag">配搭</span>
+            <span class="card-text"></span>
+            <span class="card-check" aria-hidden="true">✓</span>
+          </div>
+          <div class="draw-card" id="drawCard1">
+            <span class="card-tag">配搭</span>
+            <span class="card-text"></span>
+            <span class="card-check" aria-hidden="true">✓</span>
+          </div>
+          <div class="draw-card wide" id="drawCard2">
+            <span class="card-tag">轉折／緩衝</span>
+            <span class="card-text"></span>
+            <span class="card-check" aria-hidden="true">✓</span>
+          </div>
+        </div>
+        <div class="timer-row">
+          <div class="big-timer" id="cardTimer" aria-label="倒數計時">2:00</div>
+          <div class="timer-btns">
+            <button type="button" class="toggle" id="timerToggle">開始</button>
+            <button type="button" id="timerReset">重置</button>
+          </div>
+        </div>
+        <textarea id="writeBox" placeholder="用晒上面 3 張卡，寫 3 句短文…" aria-label="造句輸入"></textarea>
+        <div class="write-stats" id="writeStats" aria-live="polite"></div>
+        <div class="card-results" id="cardResults" hidden></div>
+        <div class="card-actions" id="cardActions">
+          <button type="button" class="primary" id="finishWrite">完成</button>
+          <button type="button" class="secondary" id="redraw">再抽一組</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      /* ================= 共用工具 ================= */
+      function shuffle(arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      }
+      function fmtTime(ms) {
+        var s = Math.max(0, Math.floor(ms / 1000));
+        var m = Math.floor(s / 60);
+        s = s % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      /* ================= 遊戲 1：配對 =================
+         同義模式 10 關主題制（L4–L6 係動詞＋名詞配搭），反義模式 10 關。
+         每關 8 對，4x4 = 16 格。 */
+      var SYN_LEVELS = [
+        { theme: "語域升級", tag: "B2 詞換 C1 詞", pairs: [
+          ["show", "demonstrate"], ["get rid of", "eliminate"], ["help", "facilitate"], ["important", "crucial"],
+          ["need", "require"], ["ask", "inquire"], ["choose", "select"], ["change", "modify"]] },
+        { theme: "語域升級", tag: "B2 詞換 C1 詞", pairs: [
+          ["argue", "contend"], ["examine", "investigate"], ["suggest", "imply"], ["obtain", "acquire"],
+          ["require", "necessitate"], ["allow", "permit"], ["improve", "enhance"], ["reduce", "diminish"]] },
+        { theme: "語域升級", tag: "B2 詞換 C1 詞", pairs: [
+          ["clear", "evident"], ["difficult", "challenging"], ["often", "frequently"], ["maybe", "perhaps"],
+          ["enough", "sufficient"], ["main", "primary"], ["strong", "robust"], ["significant", "considerable"]] },
+        { theme: "動詞＋名詞配搭", tag: "配對動詞同名詞", collocation: true, pairs: [
+          ["conduct", "an experiment"], ["deliver", "psychoeducation"], ["complete", "a questionnaire"],
+          ["recruit", "participants"], ["obtain", "informed consent"], ["make", "a diagnosis"],
+          ["prevent", "a relapse"], ["promote", "recovery"]] },
+        { theme: "動詞＋名詞配搭", tag: "研究配搭", collocation: true, pairs: [
+          ["formulate", "a hypothesis"], ["establish", "a framework"], ["implement", "a programme"],
+          ["disseminate", "findings"], ["conduct", "an interview"], ["collect", "evidence"],
+          ["draw", "inferences"], ["evaluate", "effectiveness"]] },
+        { theme: "動詞＋名詞配搭", tag: "臨床配搭", collocation: true, pairs: [
+          ["challenge", "negative thoughts"], ["identify", "triggers"], ["develop", "coping strategies"],
+          ["regulate", "emotions"], ["build", "resilience"], ["foster", "autonomy"],
+          ["reinforce", "behaviour"], ["alleviate", "symptoms"]] },
+        { theme: "緩衝語氣與程度副詞", tag: "減少單一用字", pairs: [
+          ["completely", "utterly"], ["certainly", "definitely"], ["especially", "particularly"],
+          ["almost", "nearly"], ["slightly", "somewhat"], ["probably", "presumably"],
+          ["generally", "typically"], ["recently", "lately"]] },
+        { theme: "緩衝語氣與程度副詞", tag: "減少單一用字", pairs: [
+          ["may", "tend to"], ["causing", "making"], ["strong pain", "excruciating pain"],
+          ["big problem", "major issue"], ["good result", "positive outcome"], ["bad effect", "adverse effect"],
+          ["very tired", "exhausted"], ["very happy", "delighted"]] },
+        { theme: "學術轉折詞", tag: "改善段落銜接", pairs: [
+          ["however", "nevertheless"], ["because of this", "consequently"], ["also", "moreover"],
+          ["in fact", "indeed"], ["for example", "for instance"], ["finally", "ultimately"],
+          ["first", "initially"], ["then", "subsequently"]] },
+        { theme: "學術轉折詞", tag: "改善段落銜接", pairs: [
+          ["on the other hand", "conversely"], ["in contrast", "by comparison"], ["as a result", "therefore"],
+          ["in addition", "furthermore"], ["in conclusion", "in summary"], ["despite this", "nonetheless"],
+          ["in other words", "that is to say"], ["overall", "on the whole"]] }
+      ];
+      var ANT_LEVELS = [
+        [["explicit", "implicit"], ["objective", "subjective"], ["quantitative", "qualitative"], ["valid", "invalid"],
+         ["general", "specific"], ["permanent", "temporary"], ["formal", "informal"], ["major", "minor"]],
+        [["transient", "persistent"], ["internal", "external"], ["conscious", "unconscious"], ["voluntary", "compulsory"],
+         ["deliberate", "accidental"], ["reversible", "irreversible"], ["adaptive", "maladaptive"], ["proximal", "distal"]],
+        [["corroborate", "refute"], ["amplify", "attenuate"], ["facilitate", "hinder"], ["expand", "contract"],
+         ["emerge", "vanish"], ["precede", "follow"], ["admit", "deny"], ["retain", "discard"]],
+        [["acute", "chronic"], ["intrinsic", "extrinsic"], ["overt", "covert"], ["stable", "unstable"],
+         ["transparent", "opaque"], ["sufficient", "insufficient"], ["accurate", "inaccurate"], ["scarce", "abundant"]],
+        [["enhance", "diminish"], ["encourage", "discourage"], ["permit", "prohibit"], ["reveal", "conceal"],
+         ["acquire", "lose"], ["construct", "dismantle"], ["integrate", "segregate"], ["advance", "retreat"]],
+        [["comprehensive", "partial"], ["precise", "vague"], ["rigorous", "lax"], ["coherent", "incoherent"],
+         ["plausible", "implausible"], ["relevant", "irrelevant"], ["feasible", "infeasible"], ["beneficial", "detrimental"]],
+        [["descriptive", "prescriptive"], ["inductive", "deductive"], ["holistic", "reductionist"], ["innate", "learned"],
+         ["automatic", "controlled"], ["central", "peripheral"], ["convergent", "divergent"], ["nomothetic", "idiographic"]],
+        [["affirm", "negate"], ["distinguish", "conflate"], ["emphasise", "downplay"], ["illustrate", "obscure"],
+         ["validate", "invalidate"], ["initiate", "terminate"], ["clarify", "complicate"], ["consolidate", "fragment"]],
+        [["asset", "liability"], ["consensus", "dissent"], ["continuity", "disruption"], ["inclusion", "exclusion"],
+         ["autonomy", "dependence"], ["certainty", "uncertainty"], ["similarity", "difference"], ["input", "output"]],
+        [["manifest", "latent"], ["endogenous", "exogenous"], ["homogeneous", "heterogeneous"], ["synchronous", "asynchronous"],
+         ["linear", "nonlinear"], ["static", "dynamic"], ["finite", "infinite"], ["credible", "dubious"]]
+      ];
+      var LEVEL_COUNT = 10;
+      var TOTAL = 8;
+
+      var boardEl = document.getElementById("board");
+      var feedbackEl = document.getElementById("feedback");
+      var subtitleEl = document.getElementById("subtitle");
+      var scoreEl = document.getElementById("score");
+      var comboEl = document.getElementById("combo");
+      var progressTextEl = document.getElementById("progressText");
+      var progressBarEl = document.getElementById("progressBar");
+      var progressTrackEl = document.getElementById("progressTrack");
+      var mistakesEl = document.getElementById("mistakes");
+      var timerEl = document.getElementById("timer");
+      var modeBtn = document.getElementById("modeBtn");
+      var modeMainEl = document.getElementById("modeMain");
+      var modeLevelEl = document.getElementById("modeLevel");
+      var modeSwitchEl = document.getElementById("modeSwitch");
+      var prevSmallEl = document.getElementById("prevSmall");
+      var nextSmallEl = document.getElementById("nextSmall");
+      var overlayEl = document.getElementById("overlay");
+
+      var mode = "syn";      // "syn" 同義主題 10 關 / "ant" 反義 10 關
+      var level = 0;         // 0–9，即 Level 1–10
+      var cells = [];        // 16 格：{word, matched}
+      var selected = -1;
+      var score = 0, combo = 0, matchedCount = 0, mistakes = 0;
+      var locked = false;
+      var justMatched = [];  // 剛配啱嘅兩格 index（pop 動畫）
+      var startedAt = null, elapsedBefore = 0, timerId = null, finished = false;
+      var finishTimer = null;
+
+      function currentPairs() {
+        return mode === "syn" ? SYN_LEVELS[level].pairs : ANT_LEVELS[level];
+      }
+      function isCollocation() {
+        return mode === "syn" && !!SYN_LEVELS[level].collocation;
+      }
+      function modeName() {
+        if (mode === "ant") return "反義詞";
+        return isCollocation() ? "配搭" : "同義詞";
+      }
+      function modeSymbol() {
+        if (mode === "ant") return "↔";
+        return isCollocation() ? "+" : "≈";
+      }
+      function prevLevel() { return (level + LEVEL_COUNT - 1) % LEVEL_COUNT; }
+      function nextLevel() { return (level + 1) % LEVEL_COUNT; }
+      /* 用詞語組合判斷配對；每關 16 格互不重複 */
+      function findPairDef(w1, w2) {
+        var pairs = currentPairs();
+        for (var i = 0; i < pairs.length; i++) {
+          var p = pairs[i];
+          if ((p[0] === w1 && p[1] === w2) || (p[0] === w2 && p[1] === w1)) return p;
+        }
+        return null;
+      }
+
+      function elapsedMs() {
+        return elapsedBefore + (startedAt ? Date.now() - startedAt : 0);
+      }
+      function startTimer() {
+        if (startedAt || finished) return;
+        startedAt = Date.now();
+        timerId = setInterval(function () { timerEl.textContent = fmtTime(elapsedMs()); }, 250);
+      }
+      function stopTimer() {
+        elapsedBefore = elapsedMs();
+        startedAt = null;
+        if (timerId) clearInterval(timerId);
+        timerId = null;
+        timerEl.textContent = fmtTime(elapsedBefore);
+      }
+
+      function setFeedback(html) { feedbackEl.innerHTML = "<span>" + html + "</span>"; }
+
+      function render() {
+        boardEl.innerHTML = "";
+        cells.forEach(function (cell, i) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tile";
+          btn.textContent = cell.word;
+          var longest = Math.max.apply(null, cell.word.split(" ").map(function (w) { return w.length; }));
+          if (longest >= 14) btn.classList.add("xxlong");
+          else if (longest >= 12) btn.classList.add("xlong");
+          else if (longest >= 10) btn.classList.add("long");
+          else if (longest >= 7) btn.classList.add("mid");
+          btn.setAttribute("aria-label", cell.word + (cell.matched ? "，已配對" : ""));
+          btn.setAttribute("aria-pressed", i === selected ? "true" : "false");
+          if (cell.matched) {
+            btn.classList.add("matched", mode);
+            btn.disabled = true;
+            var badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = modeSymbol();
+            badge.setAttribute("aria-hidden", "true");
+            btn.appendChild(badge);
+            if (justMatched.indexOf(i) !== -1) btn.classList.add("just-matched");
+          }
+          if (i === selected) btn.classList.add("selected");
+          btn.addEventListener("click", function () { onTile(i); });
+          boardEl.appendChild(btn);
+        });
+
+        scoreEl.textContent = score;
+        comboEl.textContent = "×" + combo;
+        comboEl.classList.toggle("combo-hot", combo >= 3);
+        progressTextEl.textContent = matchedCount + "/" + TOTAL;
+        progressBarEl.style.width = (matchedCount / TOTAL * 100) + "%";
+        progressTrackEl.classList.toggle("ant", mode === "ant");
+        mistakesEl.textContent = mistakes;
+        if (startedAt) timerEl.textContent = fmtTime(elapsedMs());
+
+        // 模式掣：顯示而家模式 + Level x/10，撳一下切去另一模式同一關號
+        modeBtn.classList.toggle("ant", mode === "ant");
+        modeMainEl.innerHTML = '<span class="symbol">' + modeSymbol() + "</span> " +
+          modeName() + (mode === "ant" ? " Antonyms" : isCollocation() ? " Collocations" : " Synonyms");
+        modeLevelEl.textContent = "Level " + (level + 1) + "/" + LEVEL_COUNT;
+        modeSwitchEl.textContent = "撳切換" + (mode === "syn" ? "反義詞" : "同義詞") + " ⇄";
+        modeBtn.setAttribute("aria-label",
+          "而家係" + modeName() + "模式，Level " + (level + 1) + "，撳切換去" +
+          (mode === "syn" ? "反義詞" : "同義詞") + "同一關");
+        if (mode === "syn") {
+          subtitleEl.textContent = "主題：" + SYN_LEVELS[level].theme + " · " + SYN_LEVELS[level].tag;
+        } else {
+          subtitleEl.textContent = "學術概念對立，8 對全對就贏！";
+        }
+
+        prevSmallEl.textContent = "Level " + (prevLevel() + 1);
+        nextSmallEl.textContent = "Level " + (nextLevel() + 1);
+      }
+
+      function onTile(i) {
+        if (locked || finished) return;
+        var cell = cells[i];
+        if (!cell || cell.matched) return;
+        startTimer();
+
+        if (selected === i) {           // 再撳同一格 = 取消選擇
+          selected = -1;
+          setFeedback('<span class="dim">撳第一個格開始配對</span>');
+          render();
+          return;
+        }
+        if (selected === -1) {          // 選第一格
+          selected = i;
+          setFeedback('已選「' + esc(cell.word) + '」<span class="dim"> — 再撳一個格配對</span>');
+          render();
+          return;
+        }
+
+        // 選第二格：判斷配對
+        var first = cells[selected];
+        var firstIndex = selected;
+        selected = -1;
+        var def = findPairDef(first.word, cell.word);
+
+        if (def) {
+          first.matched = true;
+          cell.matched = true;
+          matchedCount++;
+          combo++;
+          var gained = 100 + (combo - 1) * 20;
+          score += gained;
+          justMatched = [firstIndex, i];
+          if (isCollocation()) {
+            // 配搭關：永遠動詞 + 名詞咁顯示
+            setFeedback(
+              esc(def[0]) + ' <span class="syn">+</span> ' + esc(def[1]) +
+              ' · <span class="syn">collocation</span> +' + gained +
+              (combo >= 2 ? ' <span class="dim">（連對 ×' + combo + '）</span>' : '')
+            );
+          } else {
+            setFeedback(
+              esc(first.word) + ' <span class="' + mode + '">' + modeSymbol() + '</span> ' + esc(cell.word) +
+              ' · <span class="' + mode + '">' + modeName() + '</span> +' + gained +
+              (combo >= 2 ? ' <span class="dim">（連對 ×' + combo + '）</span>' : '')
+            );
+          }
+          render();
+          setTimeout(function () { justMatched = []; }, 500);
+          if (matchedCount >= TOTAL) finish();
+        } else {
+          mistakes++;
+          combo = 0;
+          locked = true;
+          render();
+          var tiles = boardEl.children;
+          tiles[firstIndex].classList.add("wrong");
+          tiles[i].classList.add("wrong");
+          if (isCollocation()) {
+            setFeedback('<span class="bad">「' + esc(first.word) + '」＋「' + esc(cell.word) + '」唔係固定配搭，再試下</span>');
+          } else {
+            setFeedback('<span class="bad">「' + esc(first.word) + '」同「' + esc(cell.word) + '」唔係一對，再試下</span>');
+          }
+          if (navigator.vibrate) navigator.vibrate(120);
+          setTimeout(function () {
+            locked = false;
+            render();
+          }, 480);
+        }
+      }
+
+      function finish() {
+        finished = true;
+        stopTimer();
+        var attempts = TOTAL + mistakes;
+        var levelLabel = mode === "syn" ? SYN_LEVELS[level].theme : "反義詞";
+        document.getElementById("doneText").textContent =
+          levelLabel + " Level " + (level + 1) + "，8 對全部搵晒。";
+        document.getElementById("finalScore").textContent = score;
+        document.getElementById("finalTime").textContent = fmtTime(elapsedBefore);
+        document.getElementById("finalMistakes").textContent = mistakes;
+        document.getElementById("finalAccuracy").textContent = Math.round(TOTAL / attempts * 100) + "%";
+        document.getElementById("nextLevelBtn").textContent =
+          level === LEVEL_COUNT - 1 ? "返 Level 1 ›" : "下一關 Level " + (level + 2) + " ›";
+        setFeedback('<span class="' + mode + '">全部 8 對配對完成！</span>');
+        render();
+        launchConfetti();
+        finishTimer = setTimeout(function () { overlayEl.classList.add("show"); }, 650);
+      }
+
+      function launchConfetti() {
+        var box = document.getElementById("confetti");
+        box.innerHTML = "";
+        var colors = ["#178a4c", "#d95f14", "#0e7c66", "#e9b949", "#4ed08a", "#ffa25e"];
+        for (var i = 0; i < 42; i++) {
+          var piece = document.createElement("i");
+          piece.style.left = (Math.random() * 96) + "%";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+          piece.style.animationDelay = (Math.random() * 0.5) + "s";
+          box.appendChild(piece);
+        }
+        setTimeout(function () { box.innerHTML = ""; }, 4200);
+      }
+
+      function newGame() {
+        var pairs = currentPairs();
+        cells = [];
+        pairs.forEach(function (pair) {
+          cells.push({ word: pair[0], matched: false });
+          cells.push({ word: pair[1], matched: false });
+        });
+        shuffle(cells);
+
+        selected = -1;
+        score = 0; combo = 0; matchedCount = 0; mistakes = 0;
+        locked = false; justMatched = []; finished = false;
+        if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
+        stopTimer();
+        elapsedBefore = 0;
+        timerEl.textContent = "00:00";
+        overlayEl.classList.remove("show");
+        document.getElementById("confetti").innerHTML = "";
+        if (isCollocation()) {
+          setFeedback('<span class="dim">配對動詞同名詞，唔係同義詞 — 撳第一個格開始</span>');
+        } else if (mode === "syn") {
+          setFeedback('<span class="dim">' + SYN_LEVELS[level].theme + " Level " + (level + 1) + " — 撳第一個格開始配對</span>");
+        } else {
+          setFeedback('<span class="dim">反義詞 Level ' + (level + 1) + " — 撳第一個格開始配對</span>");
+        }
+        render();
+      }
+
+      modeBtn.addEventListener("click", function () {
+        mode = mode === "syn" ? "ant" : "syn";   // 切模式，保留同一關號
+        newGame();
+      });
+      document.getElementById("prevBtn").addEventListener("click", function () {
+        level = prevLevel();                     // Level 1 撳上一個去 Level 10
+        newGame();
+      });
+      document.getElementById("nextBtn").addEventListener("click", function () {
+        level = nextLevel();                     // Level 10 撳下一個返 Level 1
+        newGame();
+      });
+      document.getElementById("restartBtn").addEventListener("click", newGame);
+      document.getElementById("againBtn").addEventListener("click", newGame);
+      document.getElementById("nextLevelBtn").addEventListener("click", function () {
+        level = nextLevel();
+        newGame();
+      });
+
+      /* ================= 遊戲 2 + 4：選擇題引擎 ================= */
+      function createQuiz(cfg) {
+        var root = document.getElementById(cfg.rootId);
+        var bodyEl = root.querySelector(".quiz-body");
+        var summaryEl = root.querySelector(".quiz-summary");
+        var progressTextEl = root.querySelector(".q-progress-text");
+        var scoreChipEl = root.querySelector(".score-chip");
+        var progressBarEl2 = root.querySelector(".q-progress-bar");
+        var sentenceEl = root.querySelector(".sentence");
+        var optionsEl = root.querySelector(".options");
+        var explainEl = root.querySelector(".explain");
+        var nextBtn = root.querySelector(".next-btn");
+        var active = cfg.questions.slice();
+        var total = active.length;
+        var idx = 0, qScore = 0, correct = 0, answered = false;
+
+        function updateMeta() {
+          progressTextEl.textContent = "第 " + (idx + 1) + "/" + total + " 題";
+          scoreChipEl.textContent = "得分 " + qScore;
+          progressBarEl2.style.width = ((idx + (answered ? 1 : 0)) / total * 100) + "%";
+        }
+
+        function showQuestion() {
+          answered = false;
+          var q = active[idx];
+          var parts = q.s.split("___");
+          sentenceEl.innerHTML = esc(parts[0]) +
+            '<span class="blank" aria-label="空格">&nbsp;</span>' + esc(parts[1] || "");
+          optionsEl.innerHTML = "";
+          shuffle(q.opts.slice()).forEach(function (opt) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "opt";
+            btn.textContent = opt;
+            btn.addEventListener("click", function () { answer(opt, btn); });
+            optionsEl.appendChild(btn);
+          });
+          explainEl.className = "explain hint";
+          explainEl.textContent = cfg.hint;
+          nextBtn.disabled = true;
+          nextBtn.textContent = idx === total - 1 ? "睇結果 ›" : "下一題 ›";
+          updateMeta();
+        }
+
+        function answer(choice, btn) {
+          if (answered) return;
+          answered = true;
+          var q = active[idx];
+          var ok = choice === q.a;
+          if (ok) { qScore += 100; correct++; }
+          Array.prototype.forEach.call(optionsEl.children, function (b) {
+            b.disabled = true;
+            if (b.textContent === q.a) b.classList.add("correct");
+            else if (b === btn) b.classList.add("wrong-pick");
+            else b.classList.add("dimmed");
+          });
+          var blank = sentenceEl.querySelector(".blank");
+          blank.textContent = q.a;
+          blank.classList.add("filled");
+          explainEl.className = "explain " + (ok ? "ok" : "bad");
+          explainEl.innerHTML = "<span>" +
+            (ok
+              ? '<strong class="ok">✓ 答啱！</strong> '
+              : '<strong class="bad">✗ 唔啱，正確答案係 ' + esc(q.a) + "。</strong> ") +
+            esc(q.why) + "</span>";
+          nextBtn.disabled = false;
+          updateMeta();
+        }
+
+        function showSummary() {
+          bodyEl.hidden = true;
+          summaryEl.hidden = false;
+          root.querySelector(".sum-score").textContent = qScore;
+          root.querySelector(".sum-correct").textContent = correct + "/" + total;
+          root.querySelector(".sum-accuracy").textContent = Math.round(correct / total * 100) + "%";
+          var praise;
+          if (correct === total) praise = cfg.praise[0];
+          else if (correct >= Math.ceil(total * 0.8)) praise = cfg.praise[1];
+          else if (correct >= Math.ceil(total * 0.6)) praise = cfg.praise[2];
+          else praise = cfg.praise[3];
+          root.querySelector(".summary-praise").textContent = praise;
+        }
+
+        function start() {
+          active = shuffle(cfg.questions.slice()).slice(0, cfg.pick || cfg.questions.length);
+          total = active.length;
+          idx = 0; qScore = 0; correct = 0;
+          bodyEl.hidden = false;
+          summaryEl.hidden = true;
+          showQuestion();
+        }
+
+        nextBtn.addEventListener("click", function () {
+          if (!answered) return;
+          if (idx < total - 1) { idx++; showQuestion(); }
+          else showSummary();
+        });
+        root.querySelector(".replay-btn").addEventListener("click", start);
+
+        start();
+      }
+
+      createQuiz({
+        rootId: "screen-collocation",
+        pick: 10,
+        hint: "揀一個最自然嘅動詞，填入空格。",
+        praise: [
+          "完美！全部配搭都精準。",
+          "好勁，配搭感覺好穩。",
+          "唔錯，錯嗰啲記住佢。",
+          "再玩多次，逐個配搭記熟佢。"
+        ],
+        questions: [
+          { s: "Researchers ___ an experiment to test the theory.", a: "conduct",
+            opts: ["conduct", "execute", "administer", "implement"],
+            why: "conduct an experiment（亦可 carry out／perform an experiment）先係研究配搭；execute a plan（執行計劃）、administer a test／medication（施測／派藥）、implement a policy／programme（落實政策／計劃），都唔配 experiment。" },
+          { s: "The therapist will ___ psychoeducation in the first session.", a: "deliver",
+            opts: ["deliver", "administer", "conduct", "implement"],
+            why: "deliver psychoeducation（提供心理教育內容）最自然；administer 配 test／medication，conduct 配 session／interview／research，implement 配 programme／policy，唔係 deliver 內容嗰種意思。" },
+          { s: "The team ___ data from 200 participants.", a: "collected",
+            opts: ["collected", "assembled", "accumulated", "composed"],
+            why: "collect data from participants 係研究固定講法；assemble 係將部件／人手砌埋一齊，accumulate 係慢慢累積（例如證據、債務），compose 係創作／撰寫，唔係向參加者收集數據。" },
+          { s: "The study was designed to ___ a hypothesis.", a: "test",
+            opts: ["test", "prove", "confirm", "assume"],
+            why: "test a hypothesis（驗證假設）語氣啱；prove／confirm a hypothesis 講到已經證實，語氣太強、唔科學；assume 係假設為真，啱啱相反。" },
+          { s: "Clients learn practical ways to ___ with stress.", a: "cope",
+            opts: ["cope", "manage", "handle", "control"],
+            why: "cope with stress 係固定配搭，cope 一定跟 with；manage／handle／control 後面直接接 stress（manage stress），唔加 with，所以呢句只可以揀 cope。" },
+          { s: "CBT teaches clients to ___ negative thoughts.", a: "challenge",
+            opts: ["challenge", "argue", "fight", "debate"],
+            why: "challenge negative thoughts 係 CBT 術語（挑戰負面想法嘅證據）；argue／fight／debate thoughts 都唔自然，argue 要 argue against／with somebody。" },
+          { s: "Researchers must ___ informed consent before the interview.", a: "obtain",
+            opts: ["obtain", "acquire", "collect", "gather"],
+            why: "obtain informed consent（亦可 gain／secure consent）最自然；acquire 配 skills／knowledge／assets，collect／gather 配 data／information，唔配 consent 呢種正式許可。" },
+          { s: "The clinician ___ a diagnosis based on the assessment.", a: "made",
+            opts: ["made", "conducted", "performed", "executed"],
+            why: "make a diagnosis（作出診斷）；conduct an assessment／interview、perform a procedure／test、execute a plan 先啱，conducted／performed／executed a diagnosis 都唔自然。" },
+          { s: "From these findings, we can ___ a conclusion.", a: "draw",
+            opts: ["draw", "make", "sketch", "design"],
+            why: "draw a conclusion（由證據得出結論）先係學術固定配搭；make a conclusion 唔地道，sketch／design 係畫／設計，唔配 conclusion。" },
+          { s: "The campaign aims to ___ awareness of mental health.", a: "raise",
+            opts: ["raise", "lift", "hoist", "boost"],
+            why: "raise awareness 係最標準嘅配搭；boost awareness 其實亦講得通，但 raise 先係學術同宣傳文案最常用嗰個；lift／hoist 係物理上舉起重物，唔配 awareness。" },
+          { s: "Therapists often ___ a safe space before exploring trauma.", a: "establish",
+            opts: ["establish", "conduct", "execute", "administer"],
+            why: "establish a safe space（建立安全空間）；conduct 配 session／research，execute 配 plan，administer 配 test／medication。" },
+          { s: "Participants were asked to ___ a questionnaire after the session.", a: "complete",
+            opts: ["complete", "accomplish", "conclude", "fulfil"],
+            why: "complete a questionnaire（填妥問卷）最自然；accomplish 配 goal／task，conclude 配 meeting／argument，fulfil 配 promise／requirement。" },
+          { s: "The intervention significantly ___ symptoms of anxiety.", a: "reduced",
+            opts: ["reduced", "declined", "fell", "dropped"],
+            why: "reduce symptoms（減少症狀）係及物動詞；decline／fall／drop 講症狀自己下降，後面唔可以直接接 symptoms 做受詞。" },
+          { s: "She tends to ___ in rumination after setbacks.", a: "engage",
+            opts: ["engage", "involve", "participate", "commit"],
+            why: "engage in rumination（沉溺於反芻思考）固定配搭；involve 要 involve somebody in，participate in 多數配活動，commit 配 crime／oneself to。" },
+          { s: "Early attachment can ___ later relationship patterns.", a: "shape",
+            opts: ["shape", "mould up", "carve", "sculpt"],
+            why: "shape patterns（塑造模式）係學術常用；carve／sculpt 係物理雕刻，唔配抽象嘅 relationship patterns。" },
+          { s: "These findings ___ previous research on sleep and memory.", a: "corroborate",
+            opts: ["corroborate", "agree", "coincide", "consent"],
+            why: "corroborate previous research（佐證先前研究）係 C1 學術用字；agree／coincide 要加 with，consent 係同意、唔係佐證。" },
+          { s: "Chronic stress can ___ coping resources over time.", a: "deplete",
+            opts: ["deplete", "exhaust out", "vacate", "evacuate"],
+            why: "deplete resources（耗盡資源）；vacate／evacuate 係撤離地方，唔配 resources。" },
+          { s: "Mindfulness helps clients ___ present-moment awareness.", a: "cultivate",
+            opts: ["cultivate", "breed", "harvest", "plant"],
+            why: "cultivate awareness（培養覺察）；breed／harvest／plant 都係農業或繁殖語境，唔配 awareness。" },
+          { s: "He struggles to ___ his emotions verbally.", a: "articulate",
+            opts: ["articulate", "pronounce", "utter out", "dictate"],
+            why: "articulate emotions（清楚表達感受）；pronounce 係發音，dictate 係口述／命令，唔係表達感受。" },
+          { s: "Avoidance tends to ___ anxiety in the long run.", a: "maintain",
+            opts: ["maintain", "sustain up", "preserve on", "retain in"],
+            why: "maintain anxiety（維持焦慮循環）；preserve／retain 唔加 on／in 咁用，語境亦唔啱。" },
+          { s: "Trauma can ___ a person's sense of safety.", a: "undermine",
+            opts: ["undermine", "demolish", "wreck", "shatter down"],
+            why: "undermine a sense of safety（逐漸破壞安全感）；demolish／wreck 多數配建築物或計劃，語氣太物理。" },
+          { s: "The programme aims to ___ resilience in adolescents.", a: "foster",
+            opts: ["foster", "breed", "nourish up", "feed"],
+            why: "foster resilience（培養韌性）係學術配搭；breed 配動物，feed 配人／動物食嘢，唔配 resilience。" },
+          { s: "Poor sleep ___ cognitive performance the next day.", a: "impairs",
+            opts: ["impairs", "injures", "wounds", "harms on"],
+            why: "impair performance（損害表現）；injure／wound 配身體受傷，唔配 performance。" },
+          { s: "The model ___ a causal relationship between stress and illness.", a: "posits",
+            opts: ["posits", "declares of", "announces to", "proclaims"],
+            why: "posit a relationship（提出假設關係）係學術用字；proclaim／announce 語氣係公開宣布，唔係提出理論假設。" },
+          { s: "Researchers controlled for ___ variables such as age and income.", a: "confounding",
+            opts: ["confounding", "confusing", "perplexing", "baffling"],
+            why: "confounding variables（干擾變項）係研究術語；confusing／perplexing／baffling 係令人困惑，唔係統計概念。" },
+          { s: "He tends to ___ blame to external factors.", a: "attribute",
+            opts: ["attribute", "assign of", "credit of", "ascribe of"],
+            why: "attribute blame to（將責任歸因於）；ascribe 都要 ascribe something to somebody，唔可以 ascribe of。" },
+          { s: "Therapy can help clients ___ insight into their patterns.", a: "gain",
+            opts: ["gain", "earn of", "win of", "achieve of"],
+            why: "gain insight into（獲得對……嘅洞察）固定配搭；earn／win／achieve 後面唔加 of。" },
+          { s: "Social support ___ against the effects of stress.", a: "buffers",
+            opts: ["buffers", "shields of", "defends of", "guards of"],
+            why: "buffer against stress（緩衝壓力影響）係心理學術語；shield／defend／guard 唔加 of 咁用。" },
+          { s: "The results were ___ significant at the 5% level.", a: "statistically",
+            opts: ["statistically", "statistical", "statistics", "statistic"],
+            why: "statistically significant（統計上顯著）要用副詞修飾 significant；其他三個詞性唔啱。" },
+          { s: "She was able to ___ a strong therapeutic alliance with the client.", a: "form",
+            opts: ["form", "compose", "assemble", "construct of"],
+            why: "form an alliance（建立同盟關係）；compose／assemble 配部件或作品，唔配 therapeutic alliance。" }
+        ]
+      });
+
+      createQuiz({
+        rootId: "screen-nuance",
+        pick: 12,
+        hint: "揀啱語境嗰個字，填入空格。",
+        praise: [
+          "完美！細微分別都分得清。",
+          "好勁，語感好敏銳。",
+          "唔錯，錯嗰啲記住佢。",
+          "再玩多次，慢慢分清佢哋。"
+        ],
+        questions: [
+          { s: "She chose talking ___ rather than medication.", a: "therapy",
+            opts: ["therapy", "treatment"],
+            why: "talking therapy 係心理治療嘅固定講法；treatment 係一般治療，唔會話 talking treatment。" },
+          { s: "He is receiving ___ for a chest infection.", a: "treatment",
+            opts: ["treatment", "therapy"],
+            why: "一般醫療（例如胸肺感染）用 treatment；therapy 多數指心理治療嗰類療法。" },
+          { s: "Smoking increases the ___ of heart disease.", a: "risk",
+            opts: ["risk", "danger"],
+            why: "risk of + 疾病，講統計上嘅可能性；danger 係即時嘅危險。" },
+          { s: "The children were in immediate ___ from the fire.", a: "danger",
+            opts: ["danger", "risk"],
+            why: "即時危險（in immediate danger）用 danger；risk 講可能性，唔係眼前嘅危險。" },
+          { s: "It ___ rain later, but the forecast is uncertain.", a: "may",
+            opts: ["may", "tends to"],
+            why: "一次過、唔確定嘅事用 may；tends to 講習慣傾向，唔啱用喺天氣預測。" },
+          { s: "He ___ avoid conflict in relationships.", a: "tends to",
+            opts: ["tends to", "may"],
+            why: "習慣傾向用 tends to；may 講可能性，唔係習慣。" },
+          { s: "Drowsiness is a common side ___ of this medication.", a: "effect",
+            opts: ["effect", "affect"],
+            why: "side effect 係名詞（副作用）；affect 多數係動詞。" },
+          { s: "Stress can ___ sleep quality.", a: "affect",
+            opts: ["affect", "effect"],
+            why: "affect 係動詞（影響）；effect 多數係名詞。" },
+          { s: "This essay will ___ that early intervention is crucial.", a: "argue",
+            opts: ["argue", "discuss"],
+            why: "argue that + 論點；discuss 後面要接名詞（discuss the issue），唔可以直接加 that 從句。" },
+          { s: "The results ___ a link, but they do not prove causation.", a: "suggest",
+            opts: ["suggest", "prove"],
+            why: "suggest 表證據指向某個講法、未證實；prove 係完全證實，語氣太強。" },
+          { s: "The author ___ that stress causes insomnia, although she never states it directly.", a: "implies",
+            opts: ["implies", "infers"],
+            why: "imply 係作者／講者暗示（never states it directly）；infer 係讀者由證據推論，方向啱啱相反，唔好撈亂。" },
+          { s: "From these results, we can ___ that stress contributes to insomnia.", a: "infer",
+            opts: ["infer", "imply"],
+            why: "infer 係我哋由結果推論（from these results, we can infer）；imply 係作者暗示，唔係讀者做嘅動作。" },
+          { s: "She felt constant ___ about the exam result, although there was no immediate threat.", a: "anxiety",
+            opts: ["anxiety", "fear"],
+            why: "anxiety 對未來不確定嘅事；fear 對眼前具體威脅（immediate threat）。" },
+          { s: "A loud bang triggered sudden ___ in the children.", a: "fear",
+            opts: ["fear", "anxiety"],
+            why: "眼前具體威脅引發 fear；anxiety 係對未來不確定嘅持續擔憂。" },
+          { s: "Good therapists show ___ by understanding the client's feelings from the inside.", a: "empathy",
+            opts: ["empathy", "sympathy"],
+            why: "empathy 係代入對方感受（from the inside）；sympathy 係由外同情憐憫。" },
+          { s: "He felt deep ___ because he believed he was a bad person, not just that he had done something wrong.", a: "shame",
+            opts: ["shame", "guilt"],
+            why: "shame 係「我係壞人」；guilt 係「我做錯事」，分別喺自我定行為。" },
+          { s: "After the argument, she kept ___ on every word for hours without reaching any conclusion.", a: "ruminating",
+            opts: ["ruminating", "reflecting"],
+            why: "ruminate 係反覆負面諗、冇建設；reflect 係有建設嘅反思。" },
+          { s: "Lack of sleep was the ___ that set off her panic, although her anxiety had deeper causes.", a: "trigger",
+            opts: ["trigger", "cause"],
+            why: "trigger 引發已有傾向（set off）；cause 係根本成因，句入面 deeper causes 先係 cause。" },
+          { s: "Pain is a ___ the patient reports; a raised temperature is a sign the doctor observes.", a: "symptom",
+            opts: ["symptom", "sign"],
+            why: "symptom 係病人主觀感受（reports）；sign 係客觀觀察到嘅跡象。" },
+          { s: "Her depression is in ___: the symptoms have lifted, although she is still rebuilding her life.", a: "remission",
+            opts: ["remission", "recovery"],
+            why: "remission 指症狀消退；recovery 指整體復元，句入面 rebuilding her life 先係 recovery 嗰部分。" },
+          { s: "The drug proved ___ under ideal trial conditions, but less effective in everyday practice.", a: "efficacious",
+            opts: ["efficacious", "effective"],
+            why: "efficacious 講理想試驗條件下有效；effective 講真實世界有效，句尾已經用咗 effective 做對比。" },
+          { s: "She was ___ in stating her needs clearly, without attacking anyone.", a: "assertive",
+            opts: ["assertive", "aggressive"],
+            why: "assertive 係堅定清楚表達（without attacking）；aggressive 係攻擊性。" },
+          { s: "Surrounded by colleagues all day, he still felt intense ___.", a: "loneliness",
+            opts: ["loneliness", "isolation"],
+            why: "loneliness 係主觀孤獨感，人群中都可以有；isolation 係客觀上隔離冇人。" },
+          { s: "Years of excessive workload led to ___, not just ordinary tiredness.", a: "burnout",
+            opts: ["burnout", "exhaustion"],
+            why: "burnout 係工作相關嘅耗竭綜合；exhaustion 係一般疲累，句入面 not just ordinary tiredness 已經提示。" },
+          { s: "Therapy gave her ___ into why she repeats the same relationship pattern.", a: "insight",
+            opts: ["insight", "awareness"],
+            why: "insight 係深層理解（why she repeats）；awareness 只係察覺到，唔夠深。" },
+          { s: "Setting a clear ___ means telling colleagues she will not answer messages after 9pm.", a: "boundary",
+            opts: ["boundary", "limit"],
+            why: "boundary 係人際界線；limit 係數量或程度嘅上限。" },
+          { s: "After the loss, she felt ___ and needed support, although she remained capable at work.", a: "vulnerable",
+            opts: ["vulnerable", "weak"],
+            why: "vulnerable 係易受傷、需要支援，中性講法；weak 有貶義，暗示能力差，同 remained capable 矛盾。" },
+          { s: "She would ___ difficult conversations in advance, so they never happened at all.", a: "avoid",
+            opts: ["avoid", "escape"],
+            why: "avoid 係事前避開（in advance, never happened）；escape 係事後逃離已經發生嘅事。" }
+        ]
+      });
+
+      /* ================= 遊戲 3：Hedging 替換挑戰 =================
+         每回合一段有 5 個 may，逐個換走；正確次序：
+         is likely to → tend to → arguably → appears to → may（保留一次） */
+      var HEDGE_POOL = ["likely", "tend", "arguably", "appear", "may"];
+      function hedgeForm(key, plural) {
+        if (key === "likely") return plural ? "are likely to" : "is likely to";
+        if (key === "tend") return plural ? "tend to" : "tends to";
+        if (key === "appear") return plural ? "appear to" : "appears to";
+        return key; // arguably / may
+      }
+      var HEDGE_ROUNDS = [
+        [
+          { pre: "Research consistently shows that stress ", post: " affect sleep quality. ",
+            answer: "likely", plural: false,
+            why: "證據強（consistently shows）、可能性高，用 is likely to 先夠力；may 太弱，低估咗證據。" },
+          { pre: "In general, people under pressure ", post: " focus on potential threats. ",
+            answer: "tend", plural: true,
+            why: "講一般規律（In general），用 tend to 表習慣傾向，唔係一次性可能。" },
+          { special: true,
+            pre: "In my view, this response ", post: " be useful in the short term. ",
+            doneHtml: '<span class="fill">Arguably</span>, this response is useful in the short term. ',
+            answer: "arguably", plural: false,
+            why: "呢句係觀點判斷，用 Arguably 開頭：Arguably, this response is useful…，唔使 may。" },
+          { pre: "The evidence suggests, though not conclusively, that over time it ", post: " harm both body and mind. ",
+            answer: "appear", plural: false,
+            why: "證據顯示但未定論（though not conclusively），appears to 嘅程度啱啱好。" },
+          { pre: "It is possible, but still uncertain, that therapy ", post: " help every client in the same way.",
+            answer: "may", plural: false,
+            why: "possible but still uncertain，呢度先保留 may 表不確定 — 全段 may 最多用一次。" }
+        ],
+        [
+          { pre: "Studies repeatedly find that social support ", post: " protect against depression. ",
+            answer: "likely", plural: false,
+            why: "Studies repeatedly find，證據強、可能性高，用 is likely to。" },
+          { pre: "Friends ", post: " encourage healthier routines in everyday life. ",
+            answer: "tend", plural: true,
+            why: "講日常習慣（in everyday life），用 tend to 表傾向。" },
+          { special: true,
+            pre: "In my view, the quality of support ", post: " matter more than quantity. ",
+            doneHtml: '<span class="fill">Arguably</span>, the quality of support matters more than quantity. ',
+            answer: "arguably", plural: false,
+            why: "觀點判斷，用 Arguably 開頭：Arguably, the quality of support matters…" },
+          { pre: "The data suggest, without proving it, that poor support ", post: " increase loneliness. ",
+            answer: "appear", plural: false,
+            why: "數據顯示但未證明（without proving it），用 appears to 最啱程度。" },
+          { pre: "It remains uncertain whether interventions ", post: " strengthen every relationship.",
+            answer: "may", plural: true,
+            why: "remains uncertain，保留 may 表不確定 — 全段只用一次。" }
+        ],
+        [
+          { pre: "Repeated studies find that rumination ", post: " prolong low mood. ",
+            answer: "likely", plural: false,
+            why: "Repeated studies find，證據反覆出現、可能性高，用 is likely to；may 會低估證據。" },
+          { pre: "In everyday life, people who ruminate ", post: " replay negative events. ",
+            answer: "tend", plural: true,
+            why: "講日常一般規律（in everyday life），用 tend to 表習慣傾向。" },
+          { special: true,
+            pre: "In my view, rumination ", post: " be a key treatment target. ",
+            doneHtml: '<span class="fill">Arguably</span>, rumination is a key treatment target. ',
+            answer: "arguably", plural: false,
+            why: "觀點判斷，用 Arguably 開頭：Arguably, rumination is a key treatment target…" },
+          { pre: "Early evidence suggests, without proving, that mindfulness ", post: " interrupt rumination. ",
+            answer: "appear", plural: false,
+            why: "初步證據顯示但未證明（without proving），appears to 程度啱啱好。" },
+          { pre: "It is possible, but uncertain, that one session ", post: " produce lasting change.",
+            answer: "may", plural: false,
+            why: "possible, but uncertain，呢度先保留 may 表不確定 — 全段 may 最多用一次。" }
+        ],
+        [
+          { pre: "Taken together, these results ", post: " suggest that sleep protects mood. ",
+            answer: "tend", plural: true,
+            why: "Phrasebank 句式「Taken together, these results suggest that…」係總結證據嘅標準開頭，唔使 may。" },
+          { pre: "There is some evidence to suggest that exercise ", post: " reduce anxiety symptoms. ",
+            answer: "appear", plural: false,
+            why: "Phrasebank：「There is some evidence to suggest that…」證據有限但存在，appears to 程度啱。" },
+          { special: true,
+            pre: "In my view, these findings ", post: " change how we treat stress. ",
+            doneHtml: '<span class="fill">Arguably</span>, these findings change how we treat stress. ',
+            answer: "arguably", plural: false,
+            why: "觀點判斷用 Arguably 開頭，換走成組「In my view … may」。" },
+          { pre: "Repeated trials show the effect ", post: " persist after treatment ends. ",
+            answer: "likely", plural: false,
+            why: "證據反覆出現，is likely to 先夠力，may 會低估。" },
+          { pre: "These results need to be interpreted with caution, as one session ", post: " help everyone.",
+            answer: "may", plural: false,
+            why: "Phrasebank：「need to be interpreted with caution」+ 保留 may 表真不確定，全段只用一次。" }
+        ]
+      ];
+
+      var hedgeBodyEl = document.getElementById("hedgeBody");
+      var hedgeSummaryEl = document.getElementById("hedgeSummary");
+      var hedgeParagraphEl = document.getElementById("hedgeParagraph");
+      var hedgeOptionsEl = document.getElementById("hedgeOptions");
+      var hedgeExplainEl = document.getElementById("hedgeExplain");
+      var hedgeNextBtn = document.getElementById("hedgeNext");
+      var hedgeProgressTextEl = document.getElementById("hedgeProgressText");
+      var hedgeProgressBarEl = document.getElementById("hedgeProgressBar");
+      var hedgeScoreEl = document.getElementById("hedgeScore");
+
+      var hedgeRound = 0;                 // 0 / 1 / 2
+      var hedgeIdx = 0;                   // 而家處理第幾個 may（0–4）
+      var hedgeResults = [null, null, null, null, null]; // true / false / null
+      var hedgeRoundCorrect = [0, 0, 0, 0];
+
+      function hedgeSegmentHtml(seg, i) {
+        var res = hedgeResults[i];
+        if (res !== null) {
+          // 已答：顯示正確改寫（答錯嗰啲用金色底線標示係更正）
+          if (seg.special) {
+            return res ? seg.doneHtml
+              : seg.doneHtml.replace(/class="fill"/g, 'class="fill corrected"');
+          }
+          var cls = seg.answer === "may" ? "fill-may" : "fill" + (res ? "" : " corrected");
+          return esc(seg.pre) + '<span class="' + cls + '">' +
+            esc(hedgeForm(seg.answer, seg.plural)) + "</span>" + esc(seg.post);
+        }
+        var cls2 = i === hedgeIdx ? "blank-current" : "blank-future";
+        if (seg.special) {
+          // arguably 換走成個 "In my view, ... may"：兩處一齊高亮，唔好淨係 highlight may
+          var parts = seg.pre.split(", ");
+          return '<span class="' + cls2 + '">' + esc(parts[0]) + '</span>, ' +
+            esc(parts.slice(1).join(", ")) + '<span class="' + cls2 + '">may</span>' + esc(seg.post);
+        }
+        return esc(seg.pre) + '<span class="' + cls2 + '">may</span>' + esc(seg.post);
+      }
+      function hedgeParagraphHtml() {
+        return HEDGE_ROUNDS[hedgeRound].map(hedgeSegmentHtml).join("");
+      }
+      function hedgeUpdateMeta() {
+        var answeredCount = hedgeResults.filter(function (r) { return r !== null; }).length;
+        hedgeProgressTextEl.textContent =
+          "回合 " + (hedgeRound + 1) + "/" + HEDGE_ROUNDS.length + " · 第 " + Math.min(hedgeIdx + 1, 5) + "/5 個 may";
+        hedgeScoreEl.textContent = "答啱 " + (hedgeRoundCorrect.reduce(function(a,b){return a+b},0));
+        hedgeProgressBarEl.style.width = ((hedgeRound * 5 + answeredCount) / 15 * 100) + "%";
+      }
+      function hedgeShowBlank() {
+        var seg = HEDGE_ROUNDS[hedgeRound][hedgeIdx];
+        hedgeParagraphEl.innerHTML = hedgeParagraphHtml();
+        // 4 個選項：正確 + 選項池隨機抽 3 個干擾，次序打亂
+        var distractors = shuffle(HEDGE_POOL.filter(function (k) { return k !== seg.answer; })).slice(0, 3);
+        var opts = shuffle([seg.answer].concat(distractors));
+        hedgeOptionsEl.innerHTML = "";
+        opts.forEach(function (key) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "opt";
+          btn.textContent = hedgeForm(key, seg.plural);
+          btn.dataset.key = key;
+          btn.addEventListener("click", function () { hedgeAnswer(key, btn); });
+          hedgeOptionsEl.appendChild(btn);
+        });
+        hedgeExplainEl.className = "explain hint";
+        hedgeExplainEl.textContent = seg.special ? "呢句係觀點判斷：揀一個講法，換走高亮咗嘅「In my view … may」成組。" : "揀最啱程度嘅講法，換走高亮咗嘅 may。";
+        hedgeNextBtn.disabled = true;
+        hedgeNextBtn.textContent = hedgeIdx === 4 ? "睇改寫後全段 ›" : "下一個 may ›";
+        hedgeUpdateMeta();
+      }
+      function hedgeAnswer(key, btn) {
+        if (hedgeResults[hedgeIdx] !== null) return;
+        var seg = HEDGE_ROUNDS[hedgeRound][hedgeIdx];
+        var ok = key === seg.answer;
+        hedgeResults[hedgeIdx] = ok;
+        if (ok) hedgeRoundCorrect[hedgeRound]++;
+        Array.prototype.forEach.call(hedgeOptionsEl.children, function (b) {
+          b.disabled = true;
+          if (b.dataset.key === seg.answer) b.classList.add("correct");
+          else if (b === btn) b.classList.add("wrong-pick");
+          else b.classList.add("dimmed");
+        });
+        hedgeParagraphEl.innerHTML = hedgeParagraphHtml();
+        hedgeExplainEl.className = "explain " + (ok ? "ok" : "bad");
+        hedgeExplainEl.innerHTML = "<span>" +
+          (ok
+            ? '<strong class="ok">✓ 啱！</strong> '
+            : '<strong class="bad">✗ 唔啱，呢度應該用 ' + esc(hedgeForm(seg.answer, seg.plural)) + "。</strong> ") +
+          esc(seg.why) + "</span>";
+        hedgeNextBtn.disabled = false;
+        hedgeUpdateMeta();
+      }
+      function hedgeShowSummary() {
+        hedgeBodyEl.hidden = true;
+        hedgeSummaryEl.hidden = false;
+        document.getElementById("hedgeRewritten").innerHTML = hedgeParagraphHtml();
+        var titleEl = document.getElementById("hedgeSummaryTitle");
+        var textEl = document.getElementById("hedgeSummaryText");
+        var againBtn = document.getElementById("hedgeAgain");
+        var nextRoundBtn = document.getElementById("hedgeNextRound");
+        if (hedgeRound < HEDGE_ROUNDS.length - 1) {
+          titleEl.textContent = "回合 " + (hedgeRound + 1) + " 改寫完成";
+          textEl.textContent = "呢回合答啱 " + hedgeRoundCorrect[hedgeRound] + "/5。改寫後嘅全段：";
+          againBtn.textContent = "重玩呢回合";
+          nextRoundBtn.textContent = "去回合 " + (hedgeRound + 2) + " ›";
+        } else {
+          var totalCorrect = hedgeRoundCorrect.reduce(function(a,b){return a+b},0);
+          titleEl.textContent = "Hedging 完成！";
+          textEl.textContent = "四回合總共答啱 " + totalCorrect + "/20" +
+            (totalCorrect === 20 ? "，完美！" : totalCorrect >= 16 ? "，好勁！" : totalCorrect >= 12 ? "，唔錯！" : "，再玩多次記熟佢。") +
+            "最後回合改寫後嘅全段：";
+          againBtn.textContent = "由回合 1 重玩";
+          nextRoundBtn.textContent = "去抽卡造句 ›";
+        }
+      }
+      function hedgeStartRound(r) {
+        hedgeRound = r;
+        hedgeIdx = 0;
+        hedgeResults = [null, null, null, null, null];
+        if (r === 0) hedgeRoundCorrect = [0, 0, 0, 0];
+        else hedgeRoundCorrect[r] = 0;
+        hedgeBodyEl.hidden = false;
+        hedgeSummaryEl.hidden = true;
+        hedgeShowBlank();
+      }
+      hedgeNextBtn.addEventListener("click", function () {
+        if (hedgeResults[hedgeIdx] === null) return;
+        if (hedgeIdx < 4) { hedgeIdx++; hedgeShowBlank(); }
+        else hedgeShowSummary();
+      });
+      document.getElementById("hedgeAgain").addEventListener("click", function () {
+        // 回合 1／2 總結 = 重玩呢回合；回合 3 總結 = 由回合 1 重玩
+        hedgeStartRound(hedgeRound === HEDGE_ROUNDS.length - 1 ? 0 : hedgeRound);
+      });
+      document.getElementById("hedgeNextRound").addEventListener("click", function () {
+        if (hedgeRound < HEDGE_ROUNDS.length - 1) hedgeStartRound(hedgeRound + 1);
+        else showScreen("cards"); // 重心遊戲互相接力：Hedging 之後去抽卡造句
+      });
+
+      /* ================= 遊戲 5：2 分鐘強制造句抽卡機 ================= */
+      var COLLOCATION_CARDS = [
+        { text: "corroborate findings", re: /\bcorroborat(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}?findings?\b/i },
+        { text: "alleviate symptoms", re: /\balleviat(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}?symptoms?\b/i },
+        { text: "formulate a hypothesis", re: /\bformulat(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}?hypothes(?:is|es)\b/i },
+        { text: "implement a programme", re: /\bimplement(?:s|ed|ing)?\s+(?:\w+\s+){0,2}?programmes?\b/i },
+        { text: "challenge negative thoughts", re: /\bchalleng(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}?thoughts?\b/i },
+        { text: "obtain informed consent", re: /\bobtain(?:s|ed|ing)?\s+(?:\w+\s+){0,2}?consent\b/i },
+        { text: "draw inferences", re: /\b(?:draw|draws|drew|drawn|drawing)\s+(?:\w+\s+){0,2}?inferences?\b/i },
+        { text: "establish a framework", re: /\bestablish(?:es|ed|ing)?\s+(?:\w+\s+){0,2}?frameworks?\b/i },
+        { text: "deliver psychoeducation", re: /\bdeliver(?:s|ed|ing)?\s+(?:\w+\s+){0,2}?psychoeducation\b/i },
+        { text: "conduct an experiment", re: /\bconduct(?:s|ed|ing)?\s+(?:\w+\s+){0,2}?experiments?\b/i },
+        { text: "regulate emotions", re: /\bregulat(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}?emotions?\b/i },
+        { text: "foster autonomy", re: /\bfoster(?:s|ed|ing)?\s+(?:\w+\s+){0,2}?autonomy\b/i }
+      ];
+      var LINKER_CARDS = [
+        { text: "nevertheless", re: /\bnevertheless\b/i },
+        { text: "consequently", re: /\bconsequently\b/i },
+        { text: "in contrast", re: /\bin\s+contrast\b/i },
+        { text: "moreover", re: /\bmoreover\b/i },
+        { text: "arguably", re: /\barguably\b/i },
+        { text: "tends to", re: /\btend(?:s|ed)?\s+to\b/i },
+        { text: "is likely to", re: /\b(?:is|are|was|were)\s+likely\s+to\b/i },
+        { text: "appears to", re: /\bappear(?:s|ed)?\s+to\b/i }
+      ];
+
+      var drawCardEls = [
+        document.getElementById("drawCard0"),
+        document.getElementById("drawCard1"),
+        document.getElementById("drawCard2")
+      ];
+      var cardTimerEl = document.getElementById("cardTimer");
+      var timerToggleBtn = document.getElementById("timerToggle");
+      var timerResetBtn = document.getElementById("timerReset");
+      var writeBox = document.getElementById("writeBox");
+      var writeStatsEl = document.getElementById("writeStats");
+      var cardResultsEl = document.getElementById("cardResults");
+      var cardActionsEl = document.getElementById("cardActions");
+      var finishWriteBtn = document.getElementById("finishWrite");
+
+      var CARD_TOTAL_MS = 120000;
+      var drawnCards = [];
+      var cardRemainingMs = CARD_TOTAL_MS;
+      var cardTimerId = null;
+      var cardTimerEndAt = null;
+      var cardTimerStarted = false;
+      var writeFinished = false;
+
+      function countSentences(t) {
+        return t.split(/[.!?]+/).map(function (s) { return s.trim(); })
+          .filter(function (s) { return s.length > 0; }).length;
+      }
+      function countWords(t) {
+        var m = t.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g);
+        return m ? m.length : 0;
+      }
+      function usedCardFlags() {
+        var t = writeBox.value;
+        return drawnCards.map(function (c) { return c.re.test(t); });
+      }
+      function updateWriteStats() {
+        var flags = usedCardFlags();
+        flags.forEach(function (used, i) {
+          drawCardEls[i].classList.toggle("used", used);
+        });
+        var usedCount = flags.filter(Boolean).length;
+        writeStatsEl.innerHTML =
+          "句數 <strong>" + countSentences(writeBox.value) + "/3</strong> · " +
+          "字數 <strong>" + countWords(writeBox.value) + "</strong> · " +
+          "已用卡 <strong>" + usedCount + "/3</strong>";
+        return { flags: flags, usedCount: usedCount };
+      }
+
+      function drawCards() {
+        var collocations = shuffle(COLLOCATION_CARDS.slice()).slice(0, 2);
+        var linker = shuffle(LINKER_CARDS.slice())[0];
+        drawnCards = collocations.concat([linker]);
+        drawnCards.forEach(function (card, i) {
+          drawCardEls[i].querySelector(".card-text").textContent = card.text;
+          drawCardEls[i].classList.remove("used");
+        });
+      }
+
+      function renderCardTimer() {
+        var secs = Math.ceil(cardRemainingMs / 1000);
+        cardTimerEl.textContent = Math.floor(secs / 60) + ":" + (secs % 60 < 10 ? "0" : "") + (secs % 60);
+        cardTimerEl.classList.toggle("danger", cardRemainingMs <= 10000 && cardRemainingMs > 0);
+      }
+      function pauseCardTimer() {
+        if (!cardTimerId) return;
+        cardRemainingMs = Math.max(0, cardTimerEndAt - Date.now());
+        clearInterval(cardTimerId);
+        cardTimerId = null;
+        cardTimerEndAt = null;
+        timerToggleBtn.textContent = "繼續";
+        renderCardTimer();
+      }
+      function startCardTimer() {
+        if (cardTimerId || writeFinished || cardRemainingMs <= 0) return;
+        cardTimerStarted = true;
+        cardTimerEndAt = Date.now() + cardRemainingMs;
+        timerToggleBtn.textContent = "暫停";
+        cardTimerId = setInterval(function () {
+          cardRemainingMs = Math.max(0, cardTimerEndAt - Date.now());
+          renderCardTimer();
+          if (cardRemainingMs <= 0) {
+            clearInterval(cardTimerId);
+            cardTimerId = null;
+            cardTimerEndAt = null;
+            if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+            finishWriting(true);
+          }
+        }, 100);
+      }
+      function resetCardTimer() {
+        if (cardTimerId) clearInterval(cardTimerId);
+        cardTimerId = null;
+        cardTimerEndAt = null;
+        cardRemainingMs = CARD_TOTAL_MS;
+        cardTimerStarted = false;
+        timerToggleBtn.textContent = "開始";
+        renderCardTimer();
+      }
+
+      function finishWriting(timeUp) {
+        if (writeFinished) return;
+        writeFinished = true;
+        if (cardTimerId) { clearInterval(cardTimerId); cardTimerId = null; cardTimerEndAt = null; }
+        renderCardTimer();
+        writeBox.disabled = true;
+        timerToggleBtn.disabled = true;
+        timerResetBtn.disabled = true;
+        finishWriteBtn.hidden = true;
+        cardActionsEl.classList.add("single");
+        document.getElementById("screen-cards").classList.add("finished");
+
+        var stats = updateWriteStats();
+        var sentences = countSentences(writeBox.value);
+        var mayCount = (writeBox.value.match(/\bmay\b/gi) || []).length;
+        var participleMatches = writeBox.value.match(/\b(?:causing|making|leading)\b/gi) || [];
+        var participleCount = participleMatches.length;
+        var unused = drawnCards.filter(function (c, i) { return !stats.flags[i]; })
+          .map(function (c) { return c.text; });
+        var usedTime = cardTimerStarted ? fmtTime(CARD_TOTAL_MS - cardRemainingMs) : "未計時";
+
+        var items = "";
+        items += "<li><span class=\"mark " + (stats.usedCount === 3 ? "ok\">✓" : "bad\">✗") + "</span><span>" +
+          "用咗 " + stats.usedCount + "/3 張卡" +
+          (unused.length ? "（未用：" + esc(unused.join("、")) + "）" : "，三張用晒！") + "</span></li>";
+        items += "<li><span class=\"mark " + (sentences >= 3 ? "ok\">✓" : "bad\">✗") + "</span><span>" +
+          "寫咗 " + sentences + " 句（目標 3 句）</span></li>";
+        items += "<li><span class=\"mark " + (mayCount <= 1 ? "ok\">✓" : "bad\">✗") + "</span><span>" +
+          "may 用咗 " + mayCount + " 次" +
+          (mayCount <= 1 ? "（最多一次，啱）" : " — 太多喇，試下換走啲 may") + "</span></li>";
+        items += "<li><span class=\"mark " + (participleCount <= 1 ? "ok\">✓" : "bad\">✗") + "</span><span>" +
+          "causing／making／leading 分詞結尾用咗 " + participleCount + " 次" +
+          (participleCount <= 1 ? "（句式有變化，啱）" : " — 太多喇，試下換句式收尾，唔好句句都分詞結尾") + "</span></li>";
+        items += "<li><span class=\"mark ask\">？</span><span>每句主詞＋動詞齊唔齊？自己讀一次檢查。</span></li>";
+
+        cardResultsEl.innerHTML =
+          "<h3>" + (timeUp ? "夠鐘！" : "完成！") + "</h3>" +
+          "<p class=\"result-line\">用咗 " + stats.usedCount + "/3 張卡 · " + sentences +
+          " 句 · 用時 " + usedTime + "</p>" +
+          "<ul>" + items + "</ul>";
+        cardResultsEl.hidden = false;
+      }
+
+      function newCardRound() {
+        writeFinished = false;
+        drawCards();
+        writeBox.value = "";
+        writeBox.disabled = false;
+        timerToggleBtn.disabled = false;
+        timerResetBtn.disabled = false;
+        finishWriteBtn.hidden = false;
+        cardActionsEl.classList.remove("single");
+        cardResultsEl.hidden = true;
+        document.getElementById("screen-cards").classList.remove("finished");
+        resetCardTimer();
+        updateWriteStats();
+      }
+
+      timerToggleBtn.addEventListener("click", function () {
+        if (cardTimerId) pauseCardTimer();
+        else startCardTimer();
+      });
+      timerResetBtn.addEventListener("click", resetCardTimer);
+      writeBox.addEventListener("input", updateWriteStats);
+      finishWriteBtn.addEventListener("click", function () { finishWriting(false); });
+      document.getElementById("redraw").addEventListener("click", newCardRound);
+
+      /* ================= 頁面切換（淡入，唔重新載入） ================= */
+      var currentScreen = "hub";
+      var leavingTimer = null;
+      function showScreen(name) {
+        if (name === currentScreen) return;
+        // 離開遊戲頁時暫停計時，返嚟再繼續
+        if (currentScreen === "match" && startedAt) stopTimer();
+        if (currentScreen === "cards") pauseCardTimer();
+        overlayEl.classList.remove("show");
+        var fromEl = document.getElementById("screen-" + currentScreen);
+        var toEl = document.getElementById("screen-" + name);
+        if (leavingTimer) { clearTimeout(leavingTimer); leavingTimer = null; }
+        Array.prototype.forEach.call(document.querySelectorAll(".screen.leaving"), function (s) {
+          s.classList.remove("leaving");
+        });
+        fromEl.classList.remove("active");
+        fromEl.classList.add("leaving");   // 舊頁淡出，300ms 後收起
+        toEl.classList.remove("leaving");
+        toEl.classList.add("active");      // 新頁淡入
+        leavingTimer = setTimeout(function () { fromEl.classList.remove("leaving"); }, 300);
+        currentScreen = name;
+        if (name === "match" && elapsedBefore > 0 && !finished) startTimer();
+      }
+      Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function (btn) {
+        btn.addEventListener("click", function () { showScreen(btn.dataset.go); });
+      });
+
+      /* ================= 初始化 ================= */
+      newGame();            // 配對預設：同義詞 Level 1（語域升級）
+      hedgeStartRound(0);   // Hedging 回合 1
+      newCardRound();       // 抽第一組卡
+    </script>
+  </body>
+</html>
