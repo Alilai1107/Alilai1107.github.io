@@ -79,8 +79,8 @@
       .stage {
         container-type: inline-size;
         position: relative;
-        width: min(100vw, calc((100dvh - var(--bottom)) * 9 / 16));
-        aspect-ratio: 9 / 16;
+        width: 100vw;
+        height: calc(100dvh - var(--bottom));
         max-height: calc(100dvh - var(--bottom));
         background: var(--stage-bg);
         overflow: hidden;
@@ -980,7 +980,8 @@
       <!-- ================= 入口 hub ================= -->
       <section class="screen active" id="screen-hub" aria-label="入口">
         <div class="hub-head">
-          <h1>B2→C1 <span class="hl">熱身遊戲</span></h1>
+          <a href="index.html" style="display:inline-block;margin:10px 0 2px;padding:8px 16px;border-radius:999px;background:var(--accent-bg);color:var(--accent);font-weight:700;text-decoration:none">← 返回主頁</a>
+            <h1>B2→C1 <span class="hl">熱身遊戲</span></h1>
           <p class="hub-sub">Warm-up Games · 先做今日重點，再熱身</p>
         </div>
         <div class="hub-list">

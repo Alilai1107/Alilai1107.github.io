@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="zh-Hant-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whisper 轉文字</title>
+<style>body{font-family:-apple-system,sans-serif;background:#1a1025;color:#f5eefc;margin:0;padding:20px;max-width:640px;margin:auto;min-height:100dvh;box-sizing:border-box}
+a.back{color:#c9a7ff;text-decoration:none;font-weight:700}
+input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid #4a3570;background:#2a1b42;color:#fff;box-sizing:border-box;margin:8px 0}
+.drop{display:block;border:2px dashed #7c4dff;border-radius:16px;padding:36px 16px;text-align:center;margin:16px 0;cursor:pointer}
+button{background:#7c4dff;color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:16px;cursor:pointer}
+button:disabled{opacity:.4}#status{margin:14px 0;color:#c9b8e8}#result{white-space:pre-wrap;background:#2a1b42;border-radius:16px;padding:18px;line-height:1.7;user-select:text}
+.pill{display:inline-block;padding:8px 14px;border-radius:999px;background:#3a2a5c;margin:3px;cursor:pointer}.pill.on{background:#7c4dff}</style></head><body>
+<a class="back" href="index.html">← 返回主頁</a>
+<h1>🎙️ Whisper 轉文字</h1>
+<p>錄音送去 Ali 部 Mac 本地轉錄，唔上雲。Tunnel 網址每次重開會變，貼新嘅入嚟就得（會記住）。</p>
+<label>Tunnel 網址</label>
+<input type="text" id="api" placeholder="https://xxxx.trycloudflare.com">
+<div><span class="pill on" data-lang="yue">廣東話</span><span class="pill" data-lang="zh">中文</span><span class="pill" data-lang="en">English</span><span class="pill" data-lang="auto">自動</span></div>
+<label class="drop" id="drop">📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav）<input type="file" id="file" accept="audio/*,.m4a,.mp3,.mp4,.wav,.qta" hidden></label>
+<button id="go" disabled>開始轉錄</button>
+<div id="status"></div><div id="result" hidden></div>
+<script>
+var apiEl=document.getElementById("api");
+var qs=new URLSearchParams(location.search);
+if(qs.get("api"))localStorage.setItem("whisper-api",qs.get("api"));
+if(qs.get("key"))localStorage.setItem("whisper-key",qs.get("key"));
+apiEl.value=localStorage.getItem("whisper-api")||"";
+if(qs.get("api")||qs.get("key"))history.replaceState(null,"",location.pathname);
+apiEl.onchange=function(){localStorage.setItem("whisper-api",apiEl.value.trim().replace(/\/$/,""))};
+var lang="yue",file=null;
+document.querySelectorAll(".pill").forEach(function(p){p.onclick=function(){
+ document.querySelectorAll(".pill").forEach(function(x){x.classList.remove("on")});
+ p.classList.add("on");lang=p.dataset.lang;}});
+document.getElementById("file").onchange=function(e){file=e.target.files[0];
+ document.getElementById("drop").firstChild.textContent=file?("🎵 "+file.name+" "):"📁 揀錄音檔 ";
+ document.getElementById("go").disabled=!file;};
+document.getElementById("go").onclick=async function(){
+ var base=apiEl.value.trim().replace(/\/$/,"");localStorage.setItem("whisper-api",base);
+ var st=document.getElementById("status"),res=document.getElementById("result");
+ res.hidden=true;this.disabled=true;st.textContent="⬆️ 上載緊…";
+ try{
+  var fd=new FormData();fd.append("audio",file);fd.append("lang",lang);fd.append("key",localStorage.getItem("whisper-key")||"");
+  var r=await fetch(base+"/upload",{method:"POST",body:fd});
+  var d=await r.json().catch(function(){return{}});
+  if(!r.ok)throw new Error(d.error||("上載失敗 HTTP "+r.status));
+  if(d.text){res.textContent=d.text;res.hidden=false;st.textContent="✅ 完成";return;}
+  var job=d.job_id||d.id;if(!job)throw new Error("伺服器冇俾 job id");
+  st.textContent="✅ 已送達 Mac，轉錄緊…";
+  var t0=Date.now();
+  while(true){
+   await new Promise(function(s){setTimeout(s,2000)});
+   var s2=await fetch(base+"/status/"+job+"?key="+encodeURIComponent(localStorage.getItem("whisper-key")||""));var j=await s2.json().catch(function(){return{}});
+   if(!s2.ok)throw new Error(j.error||("查狀態失敗 HTTP "+s2.status));
+   st.textContent="🎙️ 轉錄緊… "+Math.round((Date.now()-t0)/1000)+" 秒";
+   if(j.state==="done"){res.textContent=j.result||"";res.hidden=false;st.textContent="✅ 完成";break;}
+   if(j.state==="error")throw new Error(j.error||"轉錄出錯");
+  }
+ }catch(e){st.textContent="❌ "+e.message+"（檢查 Tunnel 網址啱唔啱、Mac 伺服器有冇開）";}
+ this.disabled=false;};
+</script></body></html>
