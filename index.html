@@ -246,41 +246,13 @@ footer{
 .h-time{color:var(--muted);font-size:.8rem;white-space:nowrap}
 .history-empty{color:var(--muted);padding:12px 4px;border-top:1px solid var(--line)}
 
-/* ---------- Whisper ---------- */
-.whisper-page{
-  position:fixed;inset:0;z-index:70;display:none;overflow:auto;
-  background:#1a1025;color:#f5eefc;
-  padding:calc(20px + env(safe-area-inset-top)) 20px calc(40px + var(--bottom-pad));
-}
-.whisper-page.show{display:block;animation:detail-in .5s cubic-bezier(.22,.9,.3,1)}
-.whisper-inner{max-width:640px;margin:0 auto}
-.whisper-back{
-  border:none;background:transparent;color:#c9a7ff;font-weight:700;
-  padding:10px 4px;min-height:44px;font-size:1rem;
-}
-.whisper-page h2{font-size:1.6rem;margin:6px 0}
-.whisper-intro{color:#c9b8e8;margin-bottom:16px}
-.whisper-label{display:block;font-weight:700;margin:14px 0 6px}
-.whisper-page input[type="text"]{
-  width:100%;padding:12px;border-radius:12px;border:1px solid #4a3570;
-  background:#2a1b42;color:#fff;font-family:inherit;font-size:.95rem;min-height:44px;
-}
-.lang-pills{display:flex;gap:6px;flex-wrap:wrap}
-.lang-pill{
-  border:none;padding:10px 16px;border-radius:999px;background:#3a2a5c;color:#f5eefc;
-  min-height:44px;font-size:.95rem;
-}
-.lang-pill.on{background:#7c4dff}
-.drop{
-  display:block;border:2px dashed #7c4dff;border-radius:16px;padding:36px 16px;
-  text-align:center;margin:16px 0;cursor:pointer;min-height:44px;
-}
-.whisper-status{margin:14px 0;color:#c9b8e8;min-height:1.4em}
-.whisper-result{
-  white-space:pre-wrap;background:#2a1b42;border-radius:16px;padding:18px;
-  line-height:1.7;user-select:text;-webkit-user-select:text;margin-top:14px;
-}
-.whisper-result[hidden]{display:none}
+/* ---------- 小工具 ---------- */
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.tool-card{background:#2a1b42;border:1px solid #4a3570;border-radius:18px;padding:20px 14px;color:#f5eefc;text-decoration:none;display:block}
+.tool-card:active{background:#3a2a5c}
+.tool-icon{font-size:28px;display:block;margin-bottom:8px}
+.tool-name{font-size:16px;font-weight:700;display:block}
+.tool-desc{font-size:13px;color:#c9b8e8;display:block;margin-top:4px;line-height:1.5}
 
 /* ---------- 手機 ---------- */
 @media (max-width:700px){
@@ -289,7 +261,7 @@ footer{
 }
 @media (prefers-reduced-motion:reduce){
   .cat-emoji,.hotspot-dot::after{animation:none}
-  .map-page.show,.detail-page.show,.whisper-page.show{animation:none}
+  .map-page.show,.detail-page.show{animation:none}
   .cloud-puff.fall{animation-duration:.01s}
 }
 </style>
@@ -379,32 +351,6 @@ footer{
       <ul class="history" id="historyList"></ul>
       <button type="button" class="btn secondary" id="exportBtn">匯出 JSON 備份</button>
     </section>
-  </div>
-</div>
-
-<!-- Whisper -->
-<div class="whisper-page" id="whisperPage">
-  <div class="whisper-inner">
-    <button type="button" class="whisper-back" id="whisperBack">← 返回地圖</button>
-    <h2>🎙️ Whisper 轉文字</h2>
-    <p class="whisper-intro">錄音送去 Ali 部 Mac 本地轉錄，唔上雲。經 Tailscale 連接，Mac 同伺服器要開住先用到。</p>
-    <label class="whisper-label" for="whisperApi">Mac 伺服器網址</label>
-    <input type="text" id="whisperApi" aria-label="Mac 伺服器網址" autocomplete="off" spellcheck="false">
-    <span class="whisper-label">語言</span>
-    <div class="lang-pills" role="group" aria-label="揀語言">
-      <button type="button" class="lang-pill on" data-lang="yue">廣東話</button>
-      <button type="button" class="lang-pill" data-lang="zh">中文</button>
-      <button type="button" class="lang-pill" data-lang="en">English</button>
-      <button type="button" class="lang-pill" data-lang="auto">自動</button>
-    </div>
-    <label class="drop" id="whisperDrop">
-      <span id="whisperDropText">📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav）</span>
-      <input type="file" id="whisperFile" accept="audio/*,.m4a,.mp3,.mp4,.wav,.qta" hidden>
-    </label>
-    <button type="button" class="btn" id="whisperGo" disabled>開始轉錄</button>
-    <button type="button" class="btn secondary" id="whisperCopy" hidden>複製文字</button>
-    <div class="whisper-status" id="whisperStatus" aria-live="polite"></div>
-    <div class="whisper-result" id="whisperResult" hidden></div>
   </div>
 </div>
 
@@ -869,8 +815,8 @@ var PANELS = {
   computer: { title: "💻 電腦", bg: "computer",
     text: "建築物入面就係電腦區。之後可以喺呢度放電腦工具、設定同心得。" },
   tools: { title: "🧰 小工具", bg: "tools",
-    text: "摩天輪嗰邊就係小工具區。Whisper 語音轉文字喺我部 Mac 本地運行，經 Tailscale 連入去用，錄音唔會上雲。",
-    whisper: true, note: "（喺 Mac 本地運行，經 Tailscale 連接；朋友版要加 ?key= 通行碼）" },
+    text: "摩天輪嗰邊就係小工具區。全部喺我部 Mac 本地運行，唔上雲。揀一個工具開始：",
+    tools: true },
   coffee: { title: "☕ 咖啡店", bg: "coffee", extra: "extraCoffee",
     text: "左邊海濱就係咖啡店，入嚟坐下飲杯咖啡啦。" },
   emotion: { title: "❤️‍🩹 Emotion Check-in", bg: "mood", extra: "extraCheckin", text: "" },
@@ -894,12 +840,24 @@ document.querySelectorAll(".hotspot").forEach(function (btn) {
       a.textContent = data.link.label;
       action.appendChild(a);
     }
-    if (data.whisper) {
-      var w = document.createElement("button");
-      w.type = "button"; w.className = "btn";
-      w.textContent = "🎙️ 開 Whisper 轉文字";
-      w.addEventListener("click", function () { $("whisperPage").classList.add("show"); });
-      action.appendChild(w);
+    if (data.tools) {
+      var grid = document.createElement("div");
+      grid.className = "tool-grid";
+      [
+        ["🎵", "轉做文字", "txt：錄音或視頻 link 轉全文", "whisper.html#txt"],
+        ["💬", "字幕 SRT", "srt：錄音或視頻 link 轉字幕檔", "whisper.html#srt"],
+        ["📝", "影片總結", "s：轉稿後 AI 總結，攞返 PDF", "whisper.html#summary"],
+        ["✍️", "整理改寫", "c：保留原文意思，譯繁體加標題，攞返 PDF", "whisper.html#clean"]
+      ].forEach(function (t) {
+        var a = document.createElement("a");
+        a.className = "tool-card"; a.href = t[3];
+        a.innerHTML = '<span class="tool-icon"></span><span class="tool-name"></span><span class="tool-desc"></span>';
+        a.children[0].textContent = t[0];
+        a.children[1].textContent = t[1];
+        a.children[2].textContent = t[2];
+        grid.appendChild(a);
+      });
+      action.appendChild(grid);
     }
     if (data.note) {
       var n = document.createElement("p");
@@ -909,7 +867,7 @@ document.querySelectorAll(".hotspot").forEach(function (btn) {
     ["extraCoffee", "extraCheckin"].forEach(function (id) { $(id).hidden = id !== data.extra; });
     var page = $("detailPage");
     page.style.backgroundImage =
-      "linear-gradient(rgba(255,250,245,.88),rgba(255,250,245,.92)),url(assets/bg-" + data.bg + ".jpg)";
+      "linear-gradient(rgba(255,250,245,.88),rgba(255,250,245,.92)),url(images/bg-" + data.bg + ".jpg)";
     page.classList.remove("closing");
     page.classList.add("show");
     page.scrollTop = 0;
@@ -921,97 +879,6 @@ $("detailBack").addEventListener("click", function () {
   setTimeout(function () { page.classList.remove("show", "closing"); }, 500);
 });
 
-/* ================= Whisper（Tailscale） ================= */
-(function () {
-  var DEFAULT_API = "https://alilais-mac-mini-1.tail39c003.ts.net:8444";
-  var apiEl = $("whisperApi"), statusEl = $("whisperStatus"), resultEl = $("whisperResult");
-  var lang = "yue", file = null;
-
-  try {
-    var qs = new URLSearchParams(location.search);
-    if (qs.get("api")) localStorage.setItem("whisper-api", qs.get("api"));
-    if (qs.get("key")) localStorage.setItem("whisper-key", qs.get("key"));
-    if (qs.get("api") || qs.get("key")) history.replaceState(null, "", location.pathname);
-  } catch (e) {}
-  try { apiEl.value = localStorage.getItem("whisper-api") || DEFAULT_API; }
-  catch (e) { apiEl.value = DEFAULT_API; }
-  if (!apiEl.value) apiEl.value = DEFAULT_API;
-
-  function key() {
-    try { return localStorage.getItem("whisper-key") || ""; } catch (e) { return ""; }
-  }
-  function base() { return apiEl.value.trim().replace(/\/$/, ""); }
-
-  document.querySelectorAll(".lang-pill").forEach(function (pill) {
-    pill.addEventListener("click", function () {
-      document.querySelectorAll(".lang-pill").forEach(function (p) { p.classList.remove("on"); });
-      pill.classList.add("on");
-      lang = pill.dataset.lang;
-    });
-  });
-  $("whisperFile").addEventListener("change", function (e) {
-    file = e.target.files[0] || null;
-    $("whisperDropText").textContent = file ? "🎵 " + file.name : "📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav）";
-    $("whisperGo").disabled = !file;
-  });
-  $("whisperBack").addEventListener("click", function () {
-    $("whisperPage").classList.remove("show");
-  });
-  $("whisperCopy").addEventListener("click", function () {
-    var btn = this;
-    function done() { btn.textContent = "已複製 ✓"; setTimeout(function () { btn.textContent = "複製文字"; }, 1600); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(resultEl.textContent).then(done, function () {});
-    }
-  });
-
-  $("whisperGo").addEventListener("click", async function () {
-    var go = this;
-    try { localStorage.setItem("whisper-api", base()); } catch (e) {}
-    resultEl.hidden = true;
-    $("whisperCopy").hidden = true;
-    go.disabled = true;
-    statusEl.textContent = "⬆️ 上載緊…";
-    try {
-      var fd = new FormData();
-      fd.append("audio", file);
-      fd.append("lang", lang);
-      fd.append("key", key());
-      var r = await fetch(base() + "/upload", { method: "POST", body: fd });
-      var d = await r.json().catch(function () { return {}; });
-      if (!r.ok) throw new Error(d.error || "上載失敗 HTTP " + r.status);
-      if (d.text) {
-        resultEl.textContent = d.text;
-        resultEl.hidden = false;
-        $("whisperCopy").hidden = false;
-        statusEl.textContent = "✅ 完成";
-        return;
-      }
-      var job = d.job_id || d.id;
-      if (!job) throw new Error("伺服器冇俾 job id");
-      statusEl.textContent = "✅ 已送達 Mac，轉錄緊…";
-      var t0 = Date.now();
-      while (true) {
-        await new Promise(function (s) { setTimeout(s, 2000); });
-        var s2 = await fetch(base() + "/status/" + job + "?key=" + encodeURIComponent(key()));
-        var j = await s2.json().catch(function () { return {}; });
-        if (!s2.ok) throw new Error(j.error || "查狀態失敗 HTTP " + s2.status);
-        statusEl.textContent = "🎙️ 轉錄緊… " + Math.round((Date.now() - t0) / 1000) + " 秒";
-        if (j.state === "done") {
-          resultEl.textContent = j.result || "";
-          resultEl.hidden = false;
-          $("whisperCopy").hidden = false;
-          statusEl.textContent = "✅ 完成";
-          break;
-        }
-        if (j.state === "error") throw new Error(j.error || "轉錄出錯");
-      }
-    } catch (e) {
-      statusEl.textContent = "❌ " + e.message + "（檢查 Mac 有冇開機、Whisper 伺服器有冇行、Tailscale 連唔連到）";
-    }
-    go.disabled = !file;
-  });
-})();
 </script>
 </body>
 </html>

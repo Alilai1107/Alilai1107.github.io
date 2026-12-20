@@ -1,57 +1,222 @@
-<!DOCTYPE html><html lang="zh-Hant-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Whisper 轉文字</title>
-<style>body{font-family:-apple-system,sans-serif;background:#1a1025;color:#f5eefc;margin:0;padding:20px;max-width:640px;margin:auto;min-height:100dvh;box-sizing:border-box}
-a.back{color:#c9a7ff;text-decoration:none;font-weight:700}
-input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid #4a3570;background:#2a1b42;color:#fff;box-sizing:border-box;margin:8px 0}
-.drop{display:block;border:2px dashed #7c4dff;border-radius:16px;padding:36px 16px;text-align:center;margin:16px 0;cursor:pointer}
-button{background:#7c4dff;color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:16px;cursor:pointer}
-button:disabled{opacity:.4}#status{margin:14px 0;color:#c9b8e8}#result{white-space:pre-wrap;background:#2a1b42;border-radius:16px;padding:18px;line-height:1.7;user-select:text}
-.pill{display:inline-block;padding:8px 14px;border-radius:999px;background:#3a2a5c;margin:3px;cursor:pointer}.pill.on{background:#7c4dff}</style></head><body>
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小工具</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,sans-serif;background:#1a1025;color:#f5eefc;margin:0 auto;padding:20px;max-width:640px;min-height:100dvh}
+  a.back{color:#c9a7ff;text-decoration:none;font-weight:700}
+  h1{margin:14px 0 6px}
+  .sub{color:#c9b8e8;margin:0 0 18px;line-height:1.6}
+  .hub{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}
+  .card{background:#2a1b42;border:1px solid #4a3570;border-radius:18px;padding:22px 14px;color:#f5eefc;cursor:pointer;text-align:left;font-family:inherit}
+  .card:active{background:#3a2a5c}
+  .card .icon{font-size:30px;display:block;margin-bottom:8px}
+  .card .name{font-size:17px;font-weight:700;display:block}
+  .card .desc{font-size:13px;color:#c9b8e8;display:block;margin-top:4px;line-height:1.5}
+  .backhub{background:none;border:0;color:#c9a7ff;font-weight:700;font-size:15px;cursor:pointer;padding:6px 0;margin-bottom:8px}
+  .pill{display:inline-block;padding:8px 14px;border-radius:999px;background:#3a2a5c;margin:3px;cursor:pointer}
+  .pill.on{background:#7c4dff}
+  .drop{display:block;border:2px dashed #7c4dff;border-radius:16px;padding:28px 16px;text-align:center;margin:12px 0;cursor:pointer}
+  input[type=url]{width:100%;padding:14px;border-radius:12px;border:1px solid #4a3570;background:#2a1b42;color:#fff;margin:12px 0 0;font-size:16px}
+  .or{text-align:center;color:#c9b8e8;margin:10px 0 0}
+  button.go{background:#7c4dff;color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;width:100%;margin-top:12px}
+  button.go:disabled{opacity:.4}
+  #status{margin:14px 0;color:#c9b8e8;line-height:1.6}
+  #result{white-space:pre-wrap;background:#2a1b42;border-radius:16px;padding:18px;line-height:1.7;user-select:text;-webkit-user-select:text}
+  .actions{display:flex;gap:8px;margin:12px 0}
+  .actions button,.actions a{flex:1;text-align:center;background:#3a2a5c;color:#fff;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none}
+  .actions a.pdf{background:#7c4dff}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
 <a class="back" href="index.html">← 返回主頁</a>
-<h1>🎙️ Whisper 轉文字</h1>
-<p>錄音送去 Ali 部 Mac 本地轉錄，唔上雲。Tunnel 網址每次重開會變，貼新嘅入嚟就得（會記住）。</p>
-<label>Tunnel 網址</label>
-<input type="text" id="api" placeholder="https://xxxx.trycloudflare.com">
-<div><span class="pill on" data-lang="yue">廣東話</span><span class="pill" data-lang="zh">中文</span><span class="pill" data-lang="en">English</span><span class="pill" data-lang="auto">自動</span></div>
-<label class="drop" id="drop">📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav）<input type="file" id="file" accept="audio/*,.m4a,.mp3,.mp4,.wav,.qta" hidden></label>
-<button id="go" disabled>開始轉錄</button>
-<div id="status"></div><div id="result" hidden></div>
+<h1>🧰 小工具</h1>
+<p class="sub">全部喺 Ali 部 Mac 本地行，唔上雲。揀一個工具開始：</p>
+
+<div class="hub" id="hub">
+  <button class="card" type="button" data-tool="txt"><span class="icon">🎵</span><span class="name">轉做文字</span><span class="desc">txt：錄音或視頻 link 轉全文</span></button>
+  <button class="card" type="button" data-tool="srt"><span class="icon">💬</span><span class="name">字幕 SRT</span><span class="desc">srt：錄音或視頻 link 轉字幕檔</span></button>
+  <button class="card" type="button" data-tool="summary"><span class="icon">📝</span><span class="name">影片總結</span><span class="desc">s：轉稿後 AI 總結，攞返 PDF</span></button>
+  <button class="card" type="button" data-tool="clean"><span class="icon">✍️</span><span class="name">整理改寫</span><span class="desc">c：保留原文意思，譯繁體加標題，攞返 PDF</span></button>
+</div>
+<button class="backhub" id="backhub" type="button" hidden>← 返回小工具</button>
+
+<div id="langrow" hidden>
+  <span class="pill" data-lang="yue">廣東話</span><span class="pill" data-lang="zh">中文</span><span class="pill" data-lang="en">English</span><span class="pill on" data-lang="auto">自動</span>
+</div>
+
+<section id="panel" hidden>
+  <input type="url" id="url" placeholder="貼視頻 link（YouTube 等）" inputmode="url" autocomplete="off">
+  <p class="or">— 或者 —</p>
+  <label class="drop" id="drop">📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav / qta）<input type="file" id="file" accept="audio/*,.m4a,.mp3,.mp4,.wav,.qta" hidden></label>
+  <button class="go" id="go" type="button">開始</button>
+</section>
+
+<div id="status"></div>
+<div class="actions" id="actions" hidden>
+  <a class="pdf" id="pdf-link" href="#" download hidden>📄 下載 PDF</a>
+  <a id="file-link" href="#" download hidden>⬇️ 下載檔案</a>
+  <button id="copy" type="button">📋 複製全文</button>
+</div>
+<div id="result" hidden></div>
+
 <script>
-var apiEl=document.getElementById("api");
-var qs=new URLSearchParams(location.search);
-if(qs.get("api"))localStorage.setItem("whisper-api",qs.get("api"));
-if(qs.get("key"))localStorage.setItem("whisper-key",qs.get("key"));
-apiEl.value=localStorage.getItem("whisper-api")||"https://alilais-mac-mini-1.tail39c003.ts.net:8444";
-if(qs.get("api")||qs.get("key"))history.replaceState(null,"",location.pathname);
-apiEl.onchange=function(){localStorage.setItem("whisper-api",apiEl.value.trim().replace(/\/$/,""))};
-var lang="yue",file=null;
-document.querySelectorAll(".pill").forEach(function(p){p.onclick=function(){
- document.querySelectorAll(".pill").forEach(function(x){x.classList.remove("on")});
- p.classList.add("on");lang=p.dataset.lang;}});
-document.getElementById("file").onchange=function(e){file=e.target.files[0];
- document.getElementById("drop").firstChild.textContent=file?("🎵 "+file.name+" "):"📁 揀錄音檔 ";
- document.getElementById("go").disabled=!file;};
-document.getElementById("go").onclick=async function(){
- var base=apiEl.value.trim().replace(/\/$/,"");localStorage.setItem("whisper-api",base);
- var st=document.getElementById("status"),res=document.getElementById("result");
- res.hidden=true;this.disabled=true;st.textContent="⬆️ 上載緊…";
- try{
-  var fd=new FormData();fd.append("audio",file);fd.append("lang",lang);fd.append("key",localStorage.getItem("whisper-key")||"");
-  var r=await fetch(base+"/upload",{method:"POST",body:fd});
-  var d=await r.json().catch(function(){return{}});
-  if(!r.ok)throw new Error(d.error||("上載失敗 HTTP "+r.status));
-  if(d.text){res.textContent=d.text;res.hidden=false;st.textContent="✅ 完成";return;}
-  var job=d.job_id||d.id;if(!job)throw new Error("伺服器冇俾 job id");
-  st.textContent="✅ 已送達 Mac，轉錄緊…";
-  var t0=Date.now();
-  while(true){
-   await new Promise(function(s){setTimeout(s,2000)});
-   var s2=await fetch(base+"/status/"+job+"?key="+encodeURIComponent(localStorage.getItem("whisper-key")||""));var j=await s2.json().catch(function(){return{}});
-   if(!s2.ok)throw new Error(j.error||("查狀態失敗 HTTP "+s2.status));
-   st.textContent="🎙️ 轉錄緊… "+Math.round((Date.now()-t0)/1000)+" 秒";
-   if(j.state==="done"){res.textContent=j.result||"";res.hidden=false;st.textContent="✅ 完成";break;}
-   if(j.state==="error")throw new Error(j.error||"轉錄出錯");
+"use strict";
+// Server address is built in and never shown on the page.
+// ?api= / ?key= in a shared link still override silently and are
+// remembered, then stripped from the address bar.
+var DEFAULT_API = "https://alilais-mac-mini-1.tail39c003.ts.net:8444";
+// Only Ali's own tailnet address is accepted, so a crafted link cannot
+// point the page (and the access key) at someone else's server.
+function validApi(u) {
+  try {
+    var p = new URL(u);
+    return p.protocol === "https:" && p.hostname.endsWith(".tail39c003.ts.net");
+  } catch (e) { return false; }
+}
+var qs = new URLSearchParams(location.search);
+if (qs.get("api") && validApi(qs.get("api")))
+  localStorage.setItem("whisper-api", qs.get("api").replace(/\/$/, ""));
+if (qs.get("key")) localStorage.setItem("whisper-key", qs.get("key"));
+if (qs.get("api") || qs.get("key")) history.replaceState(null, "", location.pathname);
+var stored = localStorage.getItem("whisper-api");
+var base = (stored && validApi(stored) ? stored : DEFAULT_API).replace(/\/$/, "");
+var key = localStorage.getItem("whisper-key") || "";
+
+var TOOLS = {
+  txt: "🎵 轉做文字",
+  srt: "💬 字幕 SRT",
+  summary: "📝 影片總結",
+  clean: "✍️ 整理改寫"
+};
+var tool = "", lang = "auto", file = null;
+var statusEl = document.getElementById("status");
+var resultEl = document.getElementById("result");
+var actionsEl = document.getElementById("actions");
+var pdfLink = document.getElementById("pdf-link");
+var fileLink = document.getElementById("file-link");
+var goBtn = document.getElementById("go");
+
+document.querySelectorAll(".pill").forEach(function (p) {
+  p.onclick = function () {
+    document.querySelectorAll(".pill").forEach(function (x) { x.classList.remove("on"); });
+    p.classList.add("on");
+    lang = p.dataset.lang;
+  };
+});
+
+function showTool(name) {
+  tool = TOOLS[name] ? name : "";
+  document.getElementById("hub").hidden = !!tool;
+  document.getElementById("backhub").hidden = !tool;
+  document.getElementById("panel").hidden = !tool;
+  document.getElementById("langrow").hidden = !tool;
+  if (tool) {
+    goBtn.textContent = TOOLS[tool] + "，開始";
+    history.replaceState(null, "", "#" + tool);
+  } else {
+    history.replaceState(null, "", location.pathname);
   }
- }catch(e){st.textContent="❌ "+e.message+"（檢查 Tunnel 網址啱唔啱、Mac 伺服器有冇開）";}
- this.disabled=false;};
-</script></body></html>
+}
+document.querySelectorAll(".card").forEach(function (card) {
+  card.onclick = function () { showTool(card.dataset.tool); };
+});
+document.getElementById("backhub").onclick = function () { showTool(""); };
+showTool(location.hash.replace("#", ""));
+
+document.getElementById("file").onchange = function (e) {
+  file = e.target.files[0] || null;
+  document.getElementById("drop").firstChild.textContent =
+    file ? ("🎵 " + file.name + " ") : "📁 撳呢度揀錄音檔 ";
+  if (file) document.getElementById("url").value = "";
+};
+
+function fail(message) { statusEl.textContent = "❌ " + message; }
+
+async function poll(job) {
+  var stageText = {
+    downloading: "⬇️ 下載緊視頻音訊…",
+    transcribing: "🎙️ 轉錄緊…",
+    summarizing: "📝 總結緊…",
+    rewriting: "✍️ 整理改寫緊…",
+    making_pdf: "📄 整緊 PDF…"
+  };
+  var t0 = Date.now();
+  while (true) {
+    await new Promise(function (s) { setTimeout(s, 2000); });
+    var r = await fetch(base + "/status/" + job + "?key=" + encodeURIComponent(key));
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(j.error || ("查狀態失敗 HTTP " + r.status));
+    var secs = Math.round((Date.now() - t0) / 1000);
+    statusEl.textContent = (stageText[j.stage] || "🎙️ 處理緊…") + " " + secs + " 秒" +
+      (j.title ? "｜" + j.title : "");
+    if (j.state === "done") return j;
+    if (j.state === "error") throw new Error(j.error || "處理出錯");
+  }
+}
+
+goBtn.onclick = async function () {
+  var url = document.getElementById("url").value.trim();
+  if (!url && !file) { fail("貼視頻 link，或者揀錄音檔"); return; }
+  resultEl.hidden = true;
+  actionsEl.hidden = true;
+  pdfLink.hidden = true;
+  fileLink.hidden = true;
+  goBtn.disabled = true;
+  statusEl.textContent = "送緊去 Mac…";
+  try {
+    var fd = new FormData();
+    fd.append("mode", tool);
+    fd.append("lang", lang);
+    fd.append("key", key);
+    if (url) fd.append("url", url);
+    else fd.append("audio", file);
+    var r = await fetch(base + "/run", { method: "POST", body: fd });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || ("失敗 HTTP " + r.status));
+    var job = d.job_id;
+    if (!job) throw new Error("伺服器冇俾 job id");
+    statusEl.textContent = "✅ 已送達 Mac…";
+    var done = await poll(job);
+    resultEl.textContent = done.result || "";
+    resultEl.hidden = false;
+    actionsEl.hidden = false;
+    if (done.pdf) {
+      pdfLink.href = base + "/pdf/" + job + "?key=" + encodeURIComponent(key);
+      pdfLink.hidden = false;
+    }
+    if (done.file) {
+      fileLink.href = base + "/file/" + job + "?key=" + encodeURIComponent(key);
+      fileLink.textContent = "⬇️ 下載 " + done.file;
+      fileLink.hidden = false;
+    }
+    statusEl.textContent = "✅ 完成" + (done.title ? "｜" + done.title : "");
+  } catch (e) {
+    // A failed fetch means the Mac cannot be reached at all:
+    // almost always Tailscale is off on this device.
+    if (e instanceof TypeError) fail("please connect to tailscale");
+    else fail(e.message);
+  }
+  goBtn.disabled = false;
+};
+
+document.getElementById("copy").onclick = async function () {
+  try {
+    await navigator.clipboard.writeText(resultEl.textContent);
+    statusEl.textContent = "✅ 已複製全文";
+  } catch (e) {
+    var range = document.createRange();
+    range.selectNodeContents(resultEl);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    statusEl.textContent = "已全選，撳「複製」";
+  }
+};
+</script>
+</body>
+</html>
