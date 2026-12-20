@@ -21,7 +21,7 @@ var apiEl=document.getElementById("api");
 var qs=new URLSearchParams(location.search);
 if(qs.get("api"))localStorage.setItem("whisper-api",qs.get("api"));
 if(qs.get("key"))localStorage.setItem("whisper-key",qs.get("key"));
-apiEl.value=localStorage.getItem("whisper-api")||"";
+apiEl.value=localStorage.getItem("whisper-api")||"https://alilais-mac-mini-1.tail39c003.ts.net:8444";
 if(qs.get("api")||qs.get("key"))history.replaceState(null,"",location.pathname);
 apiEl.onchange=function(){localStorage.setItem("whisper-api",apiEl.value.trim().replace(/\/$/,""))};
 var lang="yue",file=null;
