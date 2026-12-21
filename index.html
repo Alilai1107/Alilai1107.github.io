@@ -881,6 +881,15 @@ $("detailBack").addEventListener("click", function () {
   setTimeout(function () { page.classList.remove("show", "closing"); }, 500);
 });
 
+/* #map 直接入地圖（返回地圖用，唔經雲端） */
+if (location.hash === "#map") {
+  $("homeWrap").classList.add("home-hidden");
+  $("mapPage").classList.add("show");
+  document.body.classList.add("map-open");
+  window.scrollTo(0, 0);
+  if (typeof resetMapView === "function") resetMapView();
+}
+
 </script>
 </body>
 </html>
