@@ -1,63 +1,47 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shadowing — How to Make Stress Your Friend</title>
-<style>body{font-family:-apple-system,sans-serif;background:#1a1025;color:#f5eefc;margin:0;padding:20px;max-width:640px;margin:auto}
-h1{font-size:20px}.sub{color:#c9b8e8;font-size:14px}
-#sent{font-size:24px;line-height:1.5;background:#2a1b42;border-radius:16px;padding:24px;min-height:110px;margin:18px 0}
-#sent .hit{color:#7ee2a8}#sent .miss{color:#ff8a8a;text-decoration:underline}
-button{background:#7c4dff;color:#fff;border:0;border-radius:999px;padding:14px 20px;font-size:16px;margin:4px;cursor:pointer}
-button.alt{background:#3a2a5c}button:disabled{opacity:.4}
-#score{font-size:18px;margin:12px 0}#heard{color:#c9b8e8;font-size:14px;min-height:20px}
-#prog{height:8px;background:#3a2a5c;border-radius:99px;overflow:hidden}#bar{height:100%;background:#7ee2a8;width:0;transition:.3s}</style></head><body>
-<h1>🎧 Shadowing Day 2</h1><p class="sub">Kelly McGonigal — How to Make Stress Your Friend (0:13–3:17) · Free, no account, no tax 😄<br>聽一句 → 跟住講 → 睇邊啲字中／唔中</p>
-<div id="prog"><div id="bar"></div></div><p class="sub" id="count"></p>
-<div id="sent"></div><div id="score"></div><div id="heard"></div>
-<button id="play">▶️ 聽一次</button><button id="slow" class="alt">🐢 慢速</button>
-<button id="rec">🎙️ 跟住講</button><button id="next" class="alt">下一句 ›</button>
-<button id="prev" class="alt">‹ 上一句</button>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadowing 跟讀</title>
+<style>body{font-family:-apple-system,sans-serif;background:#eef7f2;color:#12332a;margin:0;padding:18px;max-width:680px;margin:auto}
+h1{color:#0f766e}.sub{color:#5b7268;line-height:1.6}input,textarea{width:100%;box-sizing:border-box;border:2px solid #99d5c4;border-radius:14px;padding:12px;font:inherit;margin:6px 0;background:#fff}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:18px;background:#000}
+#script{background:#dff3ea;border:2px solid #0f766e;border-radius:20px;padding:20px;height:220px;overflow-y:auto;font-size:21px;line-height:1.7;scroll-behavior:smooth}
+button{background:#0f766e;color:#fff;border:0;border-radius:999px;padding:13px 18px;font-size:16px;margin:4px;font-weight:700;cursor:pointer}
+button.alt{background:#fff;color:#0f766e;border:2px solid #99d5c4}button.rec{background:#dc2626}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}</style></head><body>
+<h1>🎧 Shadowing 跟讀</h1><p class="sub">貼 YouTube link → 喺頁面入面播（用你手機/Brave 自己嘅登入狀態）→ 貼 Whisper txt/PDF 攞返嘅稿 → 跟住捲動讀 → 㩒住錄音，送去你部 Mac Whisper。</p>
+<input id="yt" placeholder="貼 YouTube link…"><button onclick="loadYT()">▶️ 載入影片</button>
+<div id="player"></div>
+<textarea id="txt" rows="5" placeholder="貼 Whisper txt 稿，或者揀 .txt 檔…"></textarea>
+<input type="file" accept=".txt" onchange="loadFile(this)">
+<div class="row"><span>捲動速度：</span><button class="alt" onclick="setWpm(80)">80 wpm</button><button class="alt" onclick="setWpm(120)">120 wpm</button><b id="wpmLabel">80 wpm</b>
+<button onclick="toggleScroll()" id="scrollBtn">▶️ 開始捲稿</button></div>
+<div id="script">稿會喺呢度捲…</div>
+<div class="row"><button id="hold" class="rec">🎙️ 㩒住講（放手送 Whisper）</button></div>
+<p class="sub" id="status"></p><div id="result" class="sub"></div>
 <script>
-var S=[
-"I want to confess something.",
-"But first, I want you to participate in a little social stress test.",
-"It is going to require you to evaluate your relationship with stress.",
-"Over the last year, how much stress have you experienced?",
-"A, relatively little. B, a moderate amount. Or C, a lot of stress.",
-"How much time have you spent in the last year helping out friends, neighbours, or people in your community?",
-"A, almost no time. B, some time. Or C, a lot of time.",
-"Okay, keep your answers in mind, because we are going to come back to this a little later.",
-"I am a health psychologist, and my mission is to help people be happier and healthier.",
-"But I fear that something I have been teaching over the last ten years is doing more harm than good, and it has to do with stress.",
-"For years, I have been telling people that stress makes you sick.",
-"It increases the risk of everything from the common cold to cardiovascular disease.",
-"Basically, I have turned stress into the enemy.",
-"But I have changed my mind about stress, and today I want to change yours.",
-"Recent research suggests that stress may only be bad for you if you believe that stress is bad for you.",
-"So my goal today is to help you rethink your whole approach to stress.",
-"When you change your mind about stress, you can change your body's response to stress."];
-var i=0;
-function show(){document.getElementById("sent").textContent=S[i];
-document.getElementById("count").textContent="第 "+(i+1)+" / "+S.length+" 句";
-document.getElementById("bar").style.width=(i/S.length*100)+"%";
-document.getElementById("score").textContent="";document.getElementById("heard").textContent="";}
-function speak(rate){var u=new SpeechSynthesisUtterance(S[i]);u.lang="en-US";u.rate=rate;speechSynthesis.cancel();speechSynthesis.speak(u);}
-document.getElementById("play").onclick=function(){speak(.95)};
-document.getElementById("slow").onclick=function(){speak(.65)};
-document.getElementById("next").onclick=function(){if(i<S.length-1){i++;show();speak(.95)}};
-document.getElementById("prev").onclick=function(){if(i>0){i--;show()}};
-document.getElementById("rec").onclick=function(){
- var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){document.getElementById("heard").textContent="呢個瀏覽器唔支援語音識別，試吓 Safari / Chrome 最新版，或者跟住講完自己對照。";return;}
- var r=new SR();r.lang="en-US";r.interimResults=false;
- document.getElementById("score").textContent="🎙️ 聽緊…講啦";
- r.onresult=function(e){var heard=e.results[0][0].transcript;
-  var norm=function(s){return s.toLowerCase().replace(/[^a-z' ]/g,"").split(/\s+/).filter(Boolean)};
-  var target=norm(S[i]),got=norm(heard),hit=0;
-  document.getElementById("sent").innerHTML=S[i].split(/\s+/).map(function(w){
-   var clean=w.toLowerCase().replace(/[^a-z']/g,"");
-   var ok=got.indexOf(clean)>=0; if(ok)hit++;
-   return '<span class="'+(ok?"hit":"miss")+'">'+w+"</span>";}).join(" ");
-  document.getElementById("score").textContent="得分 "+hit+"/"+target.length+" ("+Math.round(hit/target.length*100)+"%)";
-  document.getElementById("heard").textContent="聽到你講："+heard;};
- r.onerror=function(e){document.getElementById("score").textContent="識別唔到（"+e.error+"），再試一次";};
- r.start();};
-show();
+let wpm=80,timer=null,chunks=[],rec=null,stream=null;
+function ytId(u){const m=u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);return m?m[1]:''}
+function loadYT(){const id=ytId(document.getElementById('yt').value);if(!id){alert('認唔到 YouTube link');return}
+document.getElementById('player').innerHTML='<iframe src="https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}
+function loadFile(i){i.files[0].text().then(t=>{document.getElementById('txt').value=t;showScript()})}
+function showScript(){document.getElementById('script').textContent=document.getElementById('txt').value||'稿會喺呢度捲…'}
+document.getElementById('txt').addEventListener('input',showScript);
+function setWpm(v){wpm=v;document.getElementById('wpmLabel').textContent=v+' wpm'}
+function toggleScroll(){const el=document.getElementById('script'),btn=document.getElementById('scrollBtn');
+if(timer){clearInterval(timer);timer=null;btn.textContent='▶️ 開始捲稿';return}
+showScript();const words=(document.getElementById('txt').value.match(/\S+/g)||[]).length||100;
+const totalSec=words/wpm*60,dist=el.scrollHeight-el.clientHeight,step=dist/(totalSec*10);
+timer=setInterval(()=>{el.scrollTop+=step;if(el.scrollTop>=dist)toggleScroll()},100);btn.textContent='⏸️ 停'}
+const hold=document.getElementById('hold'),status=document.getElementById('status');
+async function startRec(e){e.preventDefault();try{stream=await navigator.mediaDevices.getUserMedia({audio:true});
+rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=sendWhisper;rec.start();status.textContent='🔴 錄緊…放手就送去 Whisper'}catch(err){status.textContent='開唔到咪：'+err.message}}
+function stopRec(){if(rec&&rec.state==='recording')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop())}
+hold.addEventListener('pointerdown',startRec);hold.addEventListener('pointerup',stopRec);hold.addEventListener('pointerleave',stopRec);
+async function sendWhisper(){const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+const api=localStorage.getItem('whisper-api')||'',key=localStorage.getItem('whisper-key')||'';
+if(!api){status.textContent='未連 Whisper：先喺小工具頁連一次（please connect to tailscale）';return}
+status.textContent='送緊去 Whisper…';const fd=new FormData();fd.append('audio',blob,'shadow.webm');fd.append('mode','txt');fd.append('lang','en');if(key)fd.append('key',key);
+try{const r=await fetch(api.replace(/\/$/,'')+'/run',{method:'POST',body:fd});const j=await r.json();
+status.textContent='Whisper 處理緊…';const poll=setInterval(async()=>{const s=await(await fetch(api.replace(/\/$/,'')+'/status/'+j.job_id+(key?'?key='+encodeURIComponent(key):''))).json();
+if(s.state==='done'){clearInterval(poll);status.textContent='✅ 完成';document.getElementById('result').textContent=s.result||''}
+if(s.state==='error'){clearInterval(poll);status.textContent='出錯：'+(s.error||'')}} ,2000)}
+catch(err){status.textContent='please connect to tailscale'}}
 </script></body></html>
