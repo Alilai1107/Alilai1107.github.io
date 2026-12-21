@@ -813,7 +813,7 @@ var PANELS = {
     text: "中環海濱長廊就係跑步路線。之後可以喺呢度放跑步紀錄、配速同賽事目標。" },
   study: { title: "📚 讀書", bg: "study",
     text: "建築物嗰邊就係讀書頁。B2→C1 熱身遊戲：配對、Collocation 填空、Hedging 替換、Nuance Quiz、2 分鐘造句抽卡。",
-    links: [{ href: "study.html", label: "🎮 開 B2→C1 熱身遊戲" }, { href: "shadowing.html", label: "🎙️ 開 Shadowing 跟讀練習", green: true }] },
+    links: [{ href: "study.html", label: "🎮 開 B2→C1 熱身遊戲" }, { href: "shadowing.html", label: "🎙️ 開 Shadowing 跟讀練習" }] },
   computer: { title: "💻 電腦", bg: "computer",
     text: "建築物入面就係電腦區。之後可以喺呢度放電腦工具、設定同心得。" },
   tools: { title: "🧰 小工具", bg: "tools",
@@ -839,7 +839,7 @@ document.querySelectorAll(".hotspot").forEach(function (btn) {
       var a = document.createElement("a");
       a.className = "btn"; a.href = lk.href;
       a.textContent = lk.label;
-      if (lk.green) { a.style.background = "#0f766e"; a.style.border = "3px solid #99d5c4"; a.style.color = "#fff"; }
+     
       a.style.display = "block"; a.style.marginTop = "10px";
       action.appendChild(a);
     });
