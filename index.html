@@ -103,6 +103,8 @@ footer{
 .btn.secondary{background:var(--accent-soft);color:var(--accent)}
 .btn:disabled{opacity:.4;cursor:default}
 .btn[hidden]{display:none}
+#detailAction .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;padding:22px 18px;border-radius:22px;background:rgba(255,255,255,.88);border:2px solid #8b5cf6;color:#6d28d9;font-size:1.15rem;font-weight:700;box-shadow:0 6px 20px rgba(90,50,160,.15);text-align:center}
+
 
 /* ---------- 地圖 ---------- */
 .map-page{
@@ -247,8 +249,8 @@ footer{
 .history-empty{color:var(--muted);padding:12px 4px;border-top:1px solid var(--line)}
 
 /* ---------- 小工具 ---------- */
-.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.tool-card{background:#2a1b42;border:1px solid #4a3570;border-radius:18px;padding:20px 14px;color:#f5eefc;text-decoration:none;display:block}
+.tool-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
+.tool-card{background:rgba(255,255,255,.82);border:2px solid #8b5cf6;border-radius:20px;padding:18px;color:#3b1d7a;text-decoration:none;display:flex;align-items:center;gap:14px;box-shadow:0 6px 20px rgba(90,50,160,.15)}
 .tool-card:active{background:#3a2a5c}
 .tool-icon{font-size:28px;display:block;margin-bottom:8px}
 .tool-name{font-size:16px;font-weight:700;display:block}
@@ -819,7 +821,7 @@ var PANELS = {
     tools: true },
   coffee: { title: "☕ 咖啡店", bg: "coffee", extra: "extraCoffee",
     text: "左邊海濱就係咖啡店，入嚟坐下飲杯咖啡啦。" },
-  emotion: { title: "❤️‍🩹 心情 Inner Weather", bg: "mood", text: "彩虹色情緒 check-in：tap tap tap 揀感覺、強度、需要同邊樣幫到你。", links: [{ href: "inner-weather.html", label: "🌈 開 Inner Weather" }] },
+  emotion: { title: "❤️‍🩹 心情 Inner Weather", bg: "mood", text: "彩虹色情緒 check-in：tap tap tap 揀感覺、強度、需要同邊樣幫到你。", links: [{ href: "inner-weather.html", label: "🌈 紀錄心情 Inner Weather" }] },
   milestone: { title: "🚩 里程碑", bg: "milestone",
     text: "山頂嗰邊就係里程碑，之後可以喺呢度記錄重要時刻。" }
 };
