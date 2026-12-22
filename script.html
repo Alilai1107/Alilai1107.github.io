@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小工具</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang HK",sans-serif;color:#f7f2ff;margin:0 auto;padding:22px 18px 40px;max-width:640px;min-height:100dvh;
+    background:radial-gradient(120% 70% at 85% -10%,rgba(196,141,255,.55),transparent 60%),
+               radial-gradient(110% 60% at -10% 30%,rgba(124,58,237,.5),transparent 60%),
+               linear-gradient(165deg,#4c2596 0%,#3b1d7a 45%,#2a1660 100%);
+    background-attachment:fixed}
+  a.back{color:#d8bfff;text-decoration:none;font-weight:700}
+  h1{margin:14px 0 6px;font-size:30px;letter-spacing:.02em;text-shadow:0 2px 18px rgba(167,110,255,.55)}
+  .sub{color:#d9c9f5;margin:0 0 20px;line-height:1.6}
+  .hub{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 16px}
+  .card{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:15px;width:100%;text-align:left;font-family:inherit;color:#f7f2ff;cursor:pointer;
+    background:linear-gradient(120deg,rgba(255,255,255,.14),rgba(255,255,255,.05));
+    border:1px solid rgba(216,191,255,.35);border-radius:20px;padding:18px;
+    box-shadow:0 10px 28px rgba(10,4,30,.45),inset 0 1px 0 rgba(255,255,255,.22);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:transform .15s ease,background .15s ease}
+  .card:hover{background:linear-gradient(120deg,rgba(255,255,255,.2),rgba(255,255,255,.08))}
+  .card:active{transform:scale(.985);background:linear-gradient(120deg,rgba(167,110,255,.4),rgba(124,58,237,.25))}
+  .card .icon{font-size:28px;flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:16px;
+    background:linear-gradient(145deg,rgba(196,141,255,.45),rgba(124,58,237,.35));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(60,20,130,.45)}
+  .card .txt{min-width:0}
+  .card .name{font-size:19px;font-weight:800;display:block;letter-spacing:.01em}
+  .card .name .code{font-size:11px;font-weight:600;color:#b9a3dd;margin-left:8px;letter-spacing:.08em}
+  .card .desc{font-size:13.5px;color:#e2d4fa;display:block;margin-top:4px;line-height:1.55}
+  .backhub{background:none;border:0;color:#d8bfff;font-weight:700;font-size:15px;cursor:pointer;padding:6px 0;margin-bottom:8px;font-family:inherit}
+  h2.group{margin:8px 0 16px;font-size:24px;text-shadow:0 2px 16px rgba(167,110,255,.5)}
+  h2.group .code{font-size:12px;color:#b9a3dd;font-weight:600;margin-left:8px;letter-spacing:.08em}
+  .pill{display:inline-block;padding:9px 16px;border-radius:999px;margin:3px;cursor:pointer;color:#efe7ff;
+    background:rgba(255,255,255,.1);border:1px solid rgba(216,191,255,.35)}
+  .pill.on{background:linear-gradient(120deg,#c084fc,#8b5cf6);border-color:transparent;color:#fff;font-weight:700;
+    box-shadow:0 6px 18px rgba(124,58,237,.55)}
+  .drop{display:block;border:2px dashed rgba(196,141,255,.75);border-radius:20px;padding:30px 16px;text-align:center;margin:14px 0;cursor:pointer;
+    background:rgba(255,255,255,.06);line-height:1.6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  input[type=url]{width:100%;padding:15px;border-radius:16px;border:1px solid rgba(216,191,255,.4);
+    background:rgba(20,10,40,.55);color:#fff;margin:12px 0 0;font-size:16px;font-family:inherit}
+  input[type=url]::placeholder{color:#b9a3dd}
+  .or{text-align:center;color:#d9c9f5;margin:10px 0 0}
+  button.go{background:linear-gradient(120deg,#c084fc,#8b5cf6);color:#fff;border:0;border-radius:999px;padding:16px 22px;
+    font-size:17px;font-weight:800;cursor:pointer;width:100%;margin-top:14px;font-family:inherit;
+    box-shadow:0 12px 30px rgba(124,58,237,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+  button.go:active{transform:scale(.99)}
+  button.go:disabled{opacity:.45;box-shadow:none}
+  #status{margin:16px 0;color:#e2d4fa;line-height:1.6}
+  #result{white-space:pre-wrap;border-radius:20px;padding:20px;line-height:1.75;user-select:text;-webkit-user-select:text;
+    background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    border:1px solid rgba(216,191,255,.3);box-shadow:0 10px 28px rgba(10,4,30,.4)}
+  .actions{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
+  .actions button,.actions a{flex:1;min-width:140px;text-align:center;color:#fff;text-decoration:none;cursor:pointer;font-family:inherit;
+    background:rgba(255,255,255,.12);border:1px solid rgba(216,191,255,.35);border-radius:999px;padding:14px 12px;font-size:15px;font-weight:700}
+  .actions a.pdf,.actions a.dl{background:linear-gradient(120deg,#c084fc,#8b5cf6);border-color:transparent;
+    box-shadow:0 10px 26px rgba(124,58,237,.5)}
+  .actions a.dl{font-size:17px;padding:17px 12px}
+  [hidden]{display:none!important}
+  html{background:#2a1660}
+  .view-in{animation:view-in .22s ease both}
+  @keyframes view-in{from{transform:translateX(18px)}to{transform:none}}
+  @media (prefers-reduced-motion:reduce){.view-in{animation:none}}
+  .fmt{color:#e2d4fa;margin:14px 0 6px;font-weight:700}
+  .live-note{color:#e2d4fa;line-height:1.65;margin:12px 0}
+  .live-timer{font-size:44px;font-weight:800;text-align:center;margin:18px 0 4px;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px rgba(167,110,255,.55)}
+  .live-state{text-align:center;color:#d9c9f5;margin:0 0 14px;min-height:1.5em}
+  .live-btns{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
+  .live-btns button{flex:1;min-width:110px;color:#fff;cursor:pointer;font-family:inherit;border-radius:999px;padding:16px 12px;font-size:16px;font-weight:800;border:1px solid rgba(216,191,255,.35);background:rgba(255,255,255,.12)}
+  .live-btns button.main{background:linear-gradient(120deg,#c084fc,#8b5cf6);border-color:transparent;box-shadow:0 10px 26px rgba(124,58,237,.5)}
+  .live-btns button:disabled{opacity:.4;box-shadow:none}
+  #live-transcript{white-space:pre-wrap;border-radius:20px;padding:20px;line-height:1.75;user-select:text;-webkit-user-select:text;min-height:120px;margin-top:14px;
+    background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    border:1px solid rgba(216,191,255,.3);box-shadow:0 10px 28px rgba(10,4,30,.4)}
+  #live-transcript .ts{color:#c4a6f5;font-weight:700}
+  #live-transcript .pending{color:#b9a3dd}
+  textarea#tts-text{width:100%;min-height:140px;padding:15px;border-radius:16px;border:1px solid rgba(216,191,255,.4);
+    background:rgba(20,10,40,.55);color:#fff;margin:12px 0 0;font-size:16px;font-family:inherit;line-height:1.6;resize:vertical}
+  textarea#tts-text::placeholder{color:#b9a3dd}
+  .tts-note{color:#d9c9f5;font-size:13px;margin:8px 0 0}
+  #audio-player{width:100%;margin:14px 0 4px}
+
+</style>
+</head>
+<body>
+<a class="back" id="backmap" href="index.html#map">← 返回地圖</a>
+<h1 id="top-title">🧰 小工具</h1>
+<p class="sub" id="top-sub">全部喺 Ali 部 Mac 本地行，唔上雲。揀一個入口開始：</p>
+
+<!-- 第一層：三個入口 -->
+<div class="hub" id="top">
+  <button class="card" type="button" data-group="media" onclick="showGroup(\'media\')"><span class="icon">🎬</span><span class="txt"><span class="name">影片同語音</span><span class="desc">錄音或者影片，變文字、字幕同總結</span></span></button>
+  <button class="card" type="button" data-group="convert" onclick="showGroup(\'convert\')"><span class="icon">🔄</span><span class="txt"><span class="name">轉檔案</span><span class="desc">文件、圖片、音訊，轉做你想要嘅格式</span></span></button>
+  <button class="card" type="button" data-group="compress" onclick="showGroup(\'compress\')"><span class="icon">🗜️</span><span class="txt"><span class="name">壓縮同合併</span><span class="desc">檔案變細啲，或者幾份 PDF 合埋一份</span></span></button>
+</div>
+
+<!-- 第二層：影片同語音 -->
+<section id="group-media" hidden>
+  <button class="backhub" type="button" data-back="top" onclick="showTop()">← 返回小工具</button>
+  <h2 class="group">🎬 影片同語音</h2>
+  <div class="hub">
+    <button class="card" type="button" data-tool="txt" onclick="showTool(\'txt\')"><span class="icon">🎵</span><span class="txt"><span class="name">轉做文字<small class="code">txt</small></span><span class="desc">錄音或者影片 link，成篇文字出返嚟</span></span></button>
+    <button class="card" type="button" data-tool="srt" onclick="showTool(\'srt\')"><span class="icon">💬</span><span class="txt"><span class="name">字幕<small class="code">srt</small></span><span class="desc">錄音或者影片 link，整一份字幕檔</span></span></button>
+    <button class="card" type="button" data-tool="summary" onclick="showTool(\'summary\')"><span class="icon">📝</span><span class="txt"><span class="name">影片總結<small class="code">s</small></span><span class="desc">轉完稿再幫你總結，攞返 PDF</span></span></button>
+    <button class="card" type="button" data-tool="clean" onclick="showTool(\'clean\')"><span class="icon">✍️</span><span class="txt"><span class="name">整理改寫<small class="code">c</small></span><span class="desc">保留原意，譯做繁體、加標題，攞返 PDF</span></span></button>
+    <button class="card" type="button" data-tool="live" onclick="showTool(\'live\')"><span class="icon">🎙️</span><span class="txt"><span class="name">長錄音轉文字<small class="code">live</small></span><span class="desc">連續錄 30 分鐘以上，每 30 秒一段即時出字</span></span></button>
+    <button class="card" type="button" data-tool="m" onclick="showTool(\'m\')"><span class="icon">🗣️</span><span class="txt"><span class="name">文字轉語音<small class="code">m</small></span><span class="desc">打字入去，Ali 把聲讀返出嚟，攞返 mp3</span></span></button>
+  </div>
+</section>
+
+<!-- 第二層：轉檔案 -->
+<section id="group-convert" hidden>
+  <button class="backhub" type="button" data-back="top" onclick="showTop()">← 返回小工具</button>
+  <h2 class="group">🔄 轉檔案</h2>
+  <div class="hub">
+    <button class="card" type="button" data-tool="ff" onclick="showTool(\'ff\')"><span class="icon">📄</span><span class="txt"><span class="name">文件轉檔<small class="code">ff</small></span><span class="desc">Word、PowerPoint、Excel 嗰啲文件，自己揀轉咩格式</span></span></button>
+    <button class="card" type="button" data-tool="fp" onclick="showTool(\'fp\')"><span class="icon">🖼️</span><span class="txt"><span class="name">圖片轉檔<small class="code">fp</small></span><span class="desc">咩相都得，自己揀轉咩格式</span></span></button>
+    <button class="card" type="button" data-tool="fs" onclick="showTool(\'fs\')"><span class="icon">🎧</span><span class="txt"><span class="name">音訊轉檔<small class="code">fs</small></span><span class="desc">錄音轉格式，自己揀轉咩格式</span></span></button>
+  </div>
+</section>
+
+<!-- 第二層：壓縮同合併 -->
+<section id="group-compress" hidden>
+  <button class="backhub" type="button" data-back="top" onclick="showTop()">← 返回小工具</button>
+  <h2 class="group">🗜️ 壓縮同合併</h2>
+  <div class="hub">
+    <button class="card" type="button" data-tool="cpr" onclick="showTool(\'cpr\')"><span class="icon">🗜️</span><span class="txt"><span class="name">壓縮檔案<small class="code">cpr</small></span><span class="desc">一個檔案，壓細啲先傳</span></span></button>
+    <button class="card" type="button" data-tool="cf" onclick="showTool(\'cf\')"><span class="icon">📑</span><span class="txt"><span class="name">合併 PDF<small class="code">cf</small></span><span class="desc">揀幾個 PDF，跟你揀嘅順序合埋一份</span></span></button>
+  </div>
+</section>
+
+<!-- 第三層：工具面板 -->
+<section id="panel" hidden>
+  <button class="backhub" id="backgroup" type="button">← 返回</button>
+  <h2 class="group" id="panel-title"></h2>
+  <div id="langrow" hidden>
+    <span class="pill langpill" data-lang="yue">廣東話</span><span class="pill langpill" data-lang="zh">中文</span><span class="pill langpill" data-lang="en">English</span><span class="pill langpill on" data-lang="auto">自動</span>
+  </div>
+  <p class="fmt" id="fmt-fixed" hidden></p>
+  <div id="fmtrow" hidden>
+    <p class="fmt">匯出格式：</p>
+    <span class="pill fmtpill on" data-format="mp3">mp3</span><span class="pill fmtpill" data-format="wav">wav</span><span class="pill fmtpill" data-format="m4a">m4a</span><span class="pill fmtpill" data-format="flac">flac</span>
+  </div>
+  <input type="url" id="url" placeholder="貼視頻 link（YouTube 等）" inputmode="url" autocomplete="off" hidden>
+  <p class="or" id="or" hidden>— 或者 —</p>
+  <label class="drop" id="drop"><span id="drop-text">📁 撳呢度揀檔案</span><input type="file" id="file" hidden></label>
+  <button class="go" id="go" type="button">開始</button>
+  <div id="live-box" hidden>
+    <p class="live-note">🎙️ 分段即時：每 30 秒一段，送去 Mac 轉完先出字，唔係逐字 live。錄緊嗰陣唔好熄芒／轉走個頁面；停咗之後可以下載全份 txt。</p>
+    <div class="live-timer" id="live-timer">00:00</div>
+    <p class="live-state" id="live-state">未開始</p>
+    <div class="live-btns">
+      <button class="main" id="live-start" type="button">🔴 開始錄音</button>
+      <button id="live-pause" type="button" hidden>⏸️ 暫停</button>
+      <button id="live-stop" type="button" hidden>⏹️ 停止</button>
+    </div>
+    <div class="live-btns">
+      <button id="live-download" type="button" hidden>⬇️ 下載全份 txt</button>
+      <button id="live-copy" type="button" hidden>📋 複製全文</button>
+    </div>
+    <div id="live-transcript" hidden></div>
+  </div>
+  <div id="tts-box" hidden>
+    <div>
+      <span class="pill ttspill on" data-tts-lang="c">廣東話</span><span class="pill ttspill" data-tts-lang="e">English</span>
+    </div>
+    <textarea id="tts-text" maxlength="2000" placeholder="打或者貼上想讀出嚟嘅文字…"></textarea>
+    <p class="tts-note">上限 2000 字。喺 Mac 本地合成，長文要等一陣；完成後可以即刻播同下載 mp3。</p>
+  </div>
+
+</section>
+
+<div id="status"></div>
+<audio id="audio-player" controls hidden></audio>
+<div class="actions" id="actions" hidden>
+  <a class="pdf" id="pdf-link" href="#" download hidden>📄 下載 PDF</a>
+  <a class="dl" id="file-link" href="#" download hidden>⬇️ 下載檔案</a>
+  <button id="copy" type="button" hidden>📋 複製全文</button>
+</div>
+<div id="result" hidden></div>
+
+<script>
+"use strict";
+// Server address is built in and never shown on the page.
+// ?api= / ?key= in a shared link still override silently and are
+// remembered, then stripped from the address bar.
+var DEFAULT_API = "https://alilais-mac-mini-1.tail39c003.ts.net:8444";
+// Only Ali's own tailnet address is accepted, so a crafted link cannot
+// point the page (and the access key) at someone else's server.
+function validApi(u) {
+  try {
+    var p = new URL(u);
+    return p.protocol === "https:" && p.hostname.endsWith(".tail39c003.ts.net");
+  } catch (e) { return false; }
+}
+var qs = new URLSearchParams(location.search);
+try {
+  if (qs.get("api") && validApi(qs.get("api")))
+    localStorage.setItem("whisper-api", qs.get("api").replace(/\/$/, ""));
+  if (qs.get("key")) localStorage.setItem("whisper-key", qs.get("key"));
+} catch (e) {}
+if (qs.get("api") || qs.get("key")) { try { try { history.replaceState(null, "", location.pathname); } catch (e) {} } catch (e) {} }
+var stored = null; try { stored = localStorage.getItem("whisper-api"); } catch (e) {}
+var base = (stored && validApi(stored) ? stored : DEFAULT_API).replace(/\/$/, "");
+var key = ""; try { key = localStorage.getItem("whisper-key") || ""; } catch (e) {}
+
+var TOOLS = {
+  txt:     {group:"media",    label:"🎵 轉做文字", code:"txt", mode:"txt",     media:true},
+  srt:     {group:"media",    label:"💬 字幕", code:"srt", mode:"srt",     media:true},
+  summary: {group:"media",    label:"📝 影片總結", code:"s",   mode:"summary", media:true},
+  clean:   {group:"media",    label:"✍️ 整理改寫", code:"c",   mode:"clean",   media:true},
+  live:    {group:"media",    label:"🎙️ 長錄音轉文字", code:"live", mode:"live", media:true, live:true},
+  m:       {group:"media",    label:"🗣️ 文字轉語音", code:"m", mode:"tts", tts:true},
+  ff:  {group:"convert",  label:"📄 文件轉檔", code:"ff", mode:"convert",  tool:"ff",
+        accept:".pptx,.ppt,.odp,.xlsx,.xls,.ods,.docx,.doc,.odt", formats:["pdf","docx","odt","txt"], drop:"📁 撳呢度揀文件（Word / PowerPoint / Excel 等）"},
+  fp:  {group:"convert",  label:"🖼️ 圖片轉檔", code:"fp",   mode:"convert",  tool:"fp",
+        accept:"image/*,.heic,.heif", formats:["jpg","png","webp","heic"], drop:"📁 撳呢度揀相"},
+  fs:  {group:"convert",  label:"🎧 音訊轉檔", code:"fs",    mode:"convert",  tool:"fs",
+        accept:"audio/*,.m4a,.mp3,.wav,.flac,.aac,.ogg", formats:["mp3","wav","m4a","flac"], drop:"📁 撳呢度揀音訊檔"},
+  cpr: {group:"compress", label:"🗜️ 壓縮檔案", code:"cpr",    mode:"compress", tool:"cpr",
+        accept:".mp4,.mp3,.pdf,.docx,.png,.jpg,.jpeg", drop:"📁 撳呢度揀要壓縮嘅檔案"},
+  cf:  {group:"compress", label:"📑 合併 PDF", code:"cf",     mode:"compress", tool:"cf",
+        accept:".pdf,application/pdf", multiple:true, drop:"📁 撳呢度揀多個 PDF（跟揀嘅順序合併）"}
+};
+var tool = "", lang = "auto", format = "mp3", files = [], ttsLang = "c";
+var statusEl = document.getElementById("status");
+var resultEl = document.getElementById("result");
+var actionsEl = document.getElementById("actions");
+var pdfLink = document.getElementById("pdf-link");
+var fileLink = document.getElementById("file-link");
+var goBtn = document.getElementById("go");
+var fileInput = document.getElementById("file");
+
+document.querySelectorAll(".langpill").forEach(function (p) {
+  p.onclick = function () {
+    document.querySelectorAll(".langpill").forEach(function (x) { x.classList.remove("on"); });
+    p.classList.add("on");
+    lang = p.dataset.lang;
+  };
+});
+document.querySelectorAll(".ttspill").forEach(function (p) {
+  p.onclick = function () {
+    document.querySelectorAll(".ttspill").forEach(function (x) { x.classList.remove("on"); });
+    p.classList.add("on");
+    ttsLang = p.dataset.ttsLang;
+  };
+});
+document.querySelectorAll(".fmtpill").forEach(function (p) {
+  p.onclick = function () {
+    document.querySelectorAll(".fmtpill").forEach(function (x) { x.classList.remove("on"); });
+    p.classList.add("on");
+    format = p.dataset.format;
+  };
+});
+
+var GROUP_LABELS = {media:"影片同語音", convert:"轉檔案", compress:"壓縮同合併"};
+function show(view) {
+  // One back button per layer, no skipping: 返回地圖 only on tools home,
+  // group lists show 返回小工具, script panel shows 返回<group>.
+  // Hide every layer first, restore the target, then slide it in opaque
+  // (transform only, no opacity fade) so returning never flashes the
+  // underlying layer or a blank frame.
+  var ids = ["top","group-media","group-convert","group-compress","panel"];
+  ids.forEach(function (id) { document.getElementById(id).hidden = true; });
+  var isTop = (view === "top");
+  document.getElementById("backmap").hidden = !isTop;
+  document.getElementById("top-title").hidden = !isTop;
+  document.getElementById("top-sub").hidden = !isTop;
+  window.scrollTo(0, 0);
+  var el = document.getElementById(view);
+  el.classList.remove("view-in");
+  void el.offsetWidth;              // restart slide from a clean frame
+  el.hidden = false;
+  el.classList.add("view-in");
+}
+function showGroup(group) {
+  if (typeof liveStop === "function") liveStop();
+  tool = "";
+  show("group-" + group);
+  try { history.replaceState(null, "", "#" + group); } catch (e) {}
+}
+function showTop() {
+  if (typeof liveStop === "function") liveStop();
+  tool = "";
+  show("top");
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+}
+function showTool(name) {
+  var t = TOOLS[name];
+  if (!t) { showTop(); return; }
+  tool = name;
+  files = [];
+  fileInput.value = "";
+  fileInput.multiple = !!t.multiple;   // 只有 cf 可以多檔
+  fileInput.accept = t.media ? "audio/*,.m4a,.mp3,.mp4,.wav,.qta" : (t.accept || "");
+  document.getElementById("backgroup").textContent =
+    "← 返回" + GROUP_LABELS[t.group];
+  document.getElementById("panel-title").innerHTML = t.label +
+    (t.code ? ' <small class="code">' + t.code + '</small>' : "");
+  document.getElementById("langrow").hidden = !t.media;
+  document.getElementById("url").hidden = !t.media || !!t.live;
+  document.getElementById("or").hidden = !t.media || !!t.live;
+  document.getElementById("drop").hidden = !!t.live || !!t.tts;
+  document.getElementById("live-box").hidden = !t.live;
+  document.getElementById("tts-box").hidden = !t.tts;
+  document.getElementById("audio-player").hidden = true;
+  goBtn.hidden = !!t.live;
+  document.getElementById("fmtrow").hidden = !t.formats;
+  if (t.formats) {
+    format = t.formats[0];
+    var row = document.getElementById("fmtrow");
+    row.querySelectorAll(".fmtpill").forEach(function(x){x.remove();});
+    t.formats.forEach(function(fm,i){
+      var s=document.createElement("span");
+      s.className="pill fmtpill"+(i===0?" on":""); s.dataset.format=fm; s.textContent=fm;
+      s.onclick=function(){row.querySelectorAll(".fmtpill").forEach(function(x){x.classList.remove("on");});s.classList.add("on");format=fm;};
+      row.appendChild(s);
+    });
+  }
+  var fixed = document.getElementById("fmt-fixed");
+  fixed.hidden = !t.fixedFormat;
+  if (t.fixedFormat) fixed.textContent = "匯出格式：" + t.fixedFormat;
+  document.getElementById("drop-text").textContent =
+    t.media ? "📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav / qta）" : t.drop;
+  goBtn.textContent = t.label + "，開始";
+  show("panel");
+  try { history.replaceState(null, "", "#" + name); } catch (e) {}
+}
+document.querySelectorAll("[data-group]").forEach(function (card) {
+  card.onclick = function () { showGroup(card.dataset.group); };
+});
+document.querySelectorAll("[data-tool]").forEach(function (card) {
+  card.onclick = function () { showTool(card.dataset.tool); };
+});
+document.querySelectorAll("[data-back]").forEach(function (btn) {
+  btn.onclick = showTop;
+});
+document.getElementById("backgroup").onclick = function () {
+  if (tool && TOOLS[tool]) showGroup(TOOLS[tool].group); else showTop();
+};
+(function () {
+  var hash = location.hash.replace("#", "");
+  if (TOOLS[hash]) showTool(hash);
+  else if (["media","convert","compress"].indexOf(hash) >= 0) showGroup(hash);
+  else showTop();
+})();
+window.addEventListener("hashchange", function () {
+  var hash = location.hash.replace("#", "");
+  if (TOOLS[hash]) showTool(hash);
+  else if (["media","convert","compress"].indexOf(hash) >= 0) showGroup(hash);
+  else if (!hash) showTop();
+});
+
+fileInput.onchange = function (e) {
+  files = Array.prototype.slice.call(e.target.files || []);
+  if (!TOOLS[tool] || !TOOLS[tool].multiple) files = files.slice(0, 1);
+  document.getElementById("drop-text").textContent = files.length
+    ? ("📁 " + files.map(function (f) { return f.name; }).join("、"))
+    : (TOOLS[tool] && !TOOLS[tool].media ? TOOLS[tool].drop
+       : "📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav / qta）");
+  if (files.length) document.getElementById("url").value = "";
+};
+
+function fail(message) { statusEl.textContent = "❌ " + message; }
+
+async function poll(job) {
+  var stageText = {
+    downloading: "⬇️ 下載緊視頻音訊…",
+    transcribing: "🎙️ 轉錄緊…",
+    summarizing: "📝 總結緊…",
+    rewriting: "✍️ 整理改寫緊…",
+    making_pdf: "📄 整緊 PDF…",
+    converting: "🔄 轉緊檔案…",
+    compressing: "🗜️ 壓縮／合併緊…",
+    synthesizing: "🗣️ 合成緊語音…"
+  };
+  var t0 = Date.now();
+  while (true) {
+    await new Promise(function (s) { setTimeout(s, 2000); });
+    var r = await fetch(base + "/status/" + job + "?key=" + encodeURIComponent(key));
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(j.error || ("查狀態失敗 HTTP " + r.status));
+    var secs = Math.round((Date.now() - t0) / 1000);
+    statusEl.textContent = (stageText[j.stage] || "🎙️ 處理緊…") + " " + secs + " 秒" +
+      (j.title ? "｜" + j.title : "");
+    if (j.state === "done") return j;
+    if (j.state === "error") throw new Error(j.error || "處理出錯");
+  }
+}
+
+goBtn.onclick = async function () {
+  var t = TOOLS[tool];
+  if (!t) { fail("揀個工具先"); return; }
+  var url = t.media ? document.getElementById("url").value.trim() : "";
+  var ttsText = t.tts ? document.getElementById("tts-text").value.trim() : "";
+  if (t.tts && !ttsText) { fail("打啲文字先"); return; }
+  if (t.tts && ttsText.length > 2000) { fail("文字太長，上限 2000 字"); return; }
+  if (t.media && !url && !files.length) { fail("貼視頻 link，或者揀錄音檔"); return; }
+  if (!t.media && !t.tts && !files.length) { fail("揀檔案先"); return; }
+  if (tool === "cf" && files.length < 2) { fail("合併 PDF 要揀兩個或以上檔案"); return; }
+  resultEl.hidden = true;
+  actionsEl.hidden = true;
+  pdfLink.hidden = true;
+  fileLink.hidden = true;
+  document.getElementById("audio-player").hidden = true;
+  document.getElementById("copy").hidden = true;
+  goBtn.disabled = true;
+  statusEl.textContent = "送緊去 Mac…";
+  try {
+    var fd = new FormData();
+    fd.append("mode", t.mode);
+    fd.append("key", key);
+    if (t.media) fd.append("lang", lang);
+    if (t.tool) fd.append("tool", t.tool);
+    if (t.formats) fd.append("format", format);
+    if (t.fixedFormat) fd.append("format", t.fixedFormat);
+    if (t.tts) { fd.append("text", ttsText); fd.append("tts_lang", ttsLang); }
+    else if (url) fd.append("url", url);
+    else files.forEach(function (f) { fd.append("audio", f); });
+    var r = await fetch(base + "/run", { method: "POST", body: fd });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || ("失敗 HTTP " + r.status));
+    var job = d.job_id;
+    if (!job) throw new Error("伺服器冇俾 job id");
+    statusEl.textContent = "✅ 已送達 Mac…";
+    var done = await poll(job);
+    resultEl.textContent = done.result || "";
+    resultEl.hidden = !done.result;
+    actionsEl.hidden = false;
+    document.getElementById("copy").hidden = !done.result;
+    if (done.pdf) {
+      pdfLink.href = base + "/pdf/" + job + "?key=" + encodeURIComponent(key);
+      pdfLink.hidden = false;
+    }
+    if (done.file) {
+      fileLink.href = base + "/file/" + job + "?key=" + encodeURIComponent(key);
+      fileLink.textContent = "⬇️ 下載返落手機：" + done.file;
+      fileLink.hidden = false;
+      if (/\.mp3$/i.test(done.file)) {
+        var player = document.getElementById("audio-player");
+        player.src = base + "/file/" + job + "?inline=1&key=" + encodeURIComponent(key);
+        player.hidden = false;
+      }
+    }
+    statusEl.textContent = "✅ 完成" + (done.title ? "｜" + done.title : "");
+  } catch (e) {
+    // A failed fetch means the Mac cannot be reached at all:
+    // almost always Tailscale is off on this device.
+    if (e instanceof TypeError) fail("please connect to tailscale");
+    else fail(e.message);
+  }
+  goBtn.disabled = false;
+};
+
+
+/* ===== 長錄音轉文字 (live) =====
+   分段即時：每 30 秒停一次 recorder 再即刻開新一段，
+   每段都係完整獨立檔案（timeslice 碎片第二段打後 ffmpeg 解唔到），
+   之間只有好短嘅空隙。段與段經 queue 逐段送，唔會撞 server 一次一 job。 */
+var LIVE_SEG_MS = 30000;
+var live = {
+  stream: null, recorder: null, mime: "", ext: "webm",
+  recording: false, paused: false,
+  startedAt: 0, pausedTotal: 0, pauseBegan: 0,
+  segOffset: 0, segBegan: 0, segTimer: null, tickTimer: null,
+  queue: [], processing: false, segNo: 0, doneSegs: [], wakeLock: null
+};
+var liveTimerEl = document.getElementById("live-timer");
+var liveStateEl = document.getElementById("live-state");
+var liveTranscriptEl = document.getElementById("live-transcript");
+var liveStartBtn = document.getElementById("live-start");
+var livePauseBtn = document.getElementById("live-pause");
+var liveStopBtn = document.getElementById("live-stop");
+var liveDownloadBtn = document.getElementById("live-download");
+var liveCopyBtn = document.getElementById("live-copy");
+
+function liveElapsed() {
+  if (!live.startedAt) return 0;
+  var now = live.paused ? live.pauseBegan : Date.now();
+  return Math.max(0, now - live.startedAt - live.pausedTotal);
+}
+function liveFmt(ms) {
+  var s = Math.floor(ms / 1000);
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  var mm = (m < 10 ? "0" : "") + m, ss = (sec < 10 ? "0" : "") + sec;
+  return (h ? h + ":" : "") + mm + ":" + ss;
+}
+function liveRenderState() {
+  var bits = [];
+  if (live.recording) bits.push(live.paused ? "⏸️ 暫停中" : "🔴 錄緊");
+  else if (live.doneSegs.length || live.queue.length) bits.push("⏹️ 已停止");
+  if (live.queue.length) bits.push("排隊／轉緊 " + live.queue.length + " 段");
+  if (live.doneSegs.length) bits.push("已出 " + live.doneSegs.length + " 段");
+  liveStateEl.textContent = bits.join("｜") || "未開始";
+  liveStartBtn.hidden = live.recording;
+  livePauseBtn.hidden = !live.recording;
+  liveStopBtn.hidden = !live.recording;
+  livePauseBtn.textContent = live.paused ? "▶️ 繼續" : "⏸️ 暫停";
+  var hasText = live.doneSegs.length > 0;
+  liveDownloadBtn.hidden = !hasText;
+  liveCopyBtn.hidden = !hasText;
+  liveTranscriptEl.hidden = !(hasText || live.queue.length);
+}
+function liveRenderTranscript() {
+  var html = live.doneSegs.map(function (s) {
+    return '<span class="ts">[' + liveFmt(s.offset) + "]</span> " +
+      s.text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  }).join("\n\n");
+  if (live.queue.length)
+    html += (html ? "\n\n" : "") + '<span class="pending">…轉緊 ' +
+      live.queue.length + " 段</span>";
+  liveTranscriptEl.innerHTML = html;
+  liveRenderState();
+}
+function liveFullText() {
+  return live.doneSegs.map(function (s) {
+    return "[" + liveFmt(s.offset) + "] " + s.text;
+  }).join("\n\n");
+}
+function livePickMime() {
+  var cands = [
+    ["audio/mp4", "m4a"], ["audio/webm;codecs=opus", "webm"],
+    ["audio/webm", "webm"], ["audio/ogg;codecs=opus", "ogg"], ["", "webm"]
+  ];
+  for (var i = 0; i < cands.length; i++) {
+    if (!cands[i][0] || (window.MediaRecorder &&
+        MediaRecorder.isTypeSupported(cands[i][0])))
+      return cands[i];
+  }
+  return cands[cands.length - 1];
+}
+function liveStartSegment() {
+  var parts = [];
+  var offset = liveElapsed();
+  var rec = new MediaRecorder(live.stream,
+    live.mime ? { mimeType: live.mime } : undefined);
+  live.recorder = rec;
+  live.segOffset = offset;
+  live.segBegan = Date.now();
+  rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+  rec.onstop = function () {
+    if (!parts.length) return;
+    var blob = new Blob(parts, { type: live.mime || "audio/webm" });
+    if (blob.size < 1000) return; // 太短／靜音空段，唔送
+    live.queue.push({ blob: blob, offset: offset, no: ++live.segNo, tries: 0 });
+    liveRenderTranscript();
+    liveProcessQueue();
+  };
+  rec.start();
+  liveArmSegTimer(LIVE_SEG_MS);
+}
+function liveArmSegTimer(ms) {
+  clearTimeout(live.segTimer);
+  live.segTimer = setTimeout(function () {
+    if (!live.recording || live.paused) return;
+    var old = live.recorder;
+    liveStartSegment();          // 先開新段，空隙最短
+    if (old && old.state !== "inactive") old.stop();
+  }, ms);
+}
+async function liveUploadChunk(item) {
+  var fd = new FormData();
+  fd.append("mode", "live");
+  fd.append("key", key);
+  fd.append("lang", lang);
+  fd.append("audio", item.blob, "live-" + item.no + "." + live.ext);
+  var r = await fetch(base + "/run", { method: "POST", body: fd });
+  var d = await r.json().catch(function () { return {}; });
+  if (r.status === 429) return { busy: true };
+  if (!r.ok) throw new Error(d.error || ("失敗 HTTP " + r.status));
+  if (!d.job_id) throw new Error("伺服器冇俾 job id");
+  while (true) {
+    await new Promise(function (s) { setTimeout(s, 1500); });
+    var sr = await fetch(base + "/status/" + d.job_id +
+      "?key=" + encodeURIComponent(key));
+    var j = await sr.json().catch(function () { return {}; });
+    if (!sr.ok) throw new Error(j.error || ("查狀態失敗 HTTP " + sr.status));
+    if (j.state === "done") return { text: (j.result || "").trim() };
+    if (j.state === "error") throw new Error(j.error || "呢段轉唔到");
+  }
+}
+async function liveProcessQueue() {
+  if (live.processing) return;
+  live.processing = true;
+  while (live.queue.length) {
+    var item = live.queue[0];
+    try {
+      var out = await liveUploadChunk(item);
+      if (out.busy) {           // server 忙緊，等陣再送同一段，唔跳序
+        liveStateEl.textContent = "⏳ Mac 忙緊，排隊等緊…";
+        await new Promise(function (s) { setTimeout(s, 3000); });
+        continue;
+      }
+      live.queue.shift();
+      live.doneSegs.push({ offset: item.offset,
+        text: out.text || "（呢段冇聽到說話）" });
+    } catch (e) {
+      item.tries++;
+      var retryable = (e instanceof TypeError) || item.tries < 3;
+      if (retryable && item.tries < 20) {
+        // 連唔到 Mac（多數 Tailscale 未開）或者暫時失敗：留住段，遲啲再送
+        liveStateEl.textContent = (e instanceof TypeError)
+          ? "please connect to tailscale（段會留住，連返自動再送）"
+          : "⚠️ 呢段送唔到，重試緊…";
+        await new Promise(function (s) { setTimeout(s, 5000); });
+        continue;
+      }
+      live.queue.shift();
+      live.doneSegs.push({ offset: item.offset,
+        text: "（呢段轉唔到：" + e.message + "）" });
+    }
+    liveRenderTranscript();
+  }
+  live.processing = false;
+  liveRenderTranscript();
+}
+async function liveStart() {
+  if (live.recording) return;
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    fail("呢個瀏覽器唔支援錄音（要用 https 開呢頁）");
+    return;
+  }
+  try {
+    live.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true }
+    });
+  } catch (e) {
+    fail("攞唔到咪高峰權限，喺瀏覽器設定俾返呢頁用咪");
+    return;
+  }
+  var picked = livePickMime();
+  live.mime = picked[0]; live.ext = picked[1];
+  live.doneSegs = []; live.queue = []; live.segNo = 0;
+  live.recording = true; live.paused = false;
+  live.startedAt = Date.now(); live.pausedTotal = 0;
+  statusEl.textContent = "";
+  resultEl.hidden = true; actionsEl.hidden = true;
+  liveTranscriptEl.innerHTML = "";
+  try {
+    if (navigator.wakeLock) live.wakeLock = await navigator.wakeLock.request("screen");
+  } catch (e) { /* 冇 wake lock 都照錄 */ }
+  liveStartSegment();
+  clearInterval(live.tickTimer);
+  live.tickTimer = setInterval(function () {
+    liveTimerEl.textContent = liveFmt(liveElapsed());
+  }, 500);
+  liveTimerEl.textContent = "00:00";
+  liveRenderTranscript();
+}
+function livePauseToggle() {
+  if (!live.recording || !live.recorder) return;
+  if (!live.paused) {
+    live.paused = true;
+    live.pauseBegan = Date.now();
+    clearTimeout(live.segTimer);
+    if (live.recorder.state === "recording") live.recorder.pause();
+  } else {
+    live.paused = false;
+    live.pausedTotal += Date.now() - live.pauseBegan;
+    if (live.recorder.state === "paused") live.recorder.resume();
+    var segElapsed = liveElapsed() - live.segOffset;
+    liveArmSegTimer(Math.max(1000, LIVE_SEG_MS - segElapsed));
+  }
+  liveRenderState();
+}
+function liveStop() {
+  if (!live.recording) return;
+  live.recording = false;
+  if (live.paused) { live.pausedTotal += Date.now() - live.pauseBegan; live.paused = false; }
+  clearTimeout(live.segTimer);
+  clearInterval(live.tickTimer);
+  liveTimerEl.textContent = liveFmt(liveElapsed());
+  if (live.recorder && live.recorder.state !== "inactive") live.recorder.stop();
+  if (live.stream) live.stream.getTracks().forEach(function (t) { t.stop(); });
+  if (live.wakeLock) { live.wakeLock.release().catch(function () {}); live.wakeLock = null; }
+  liveRenderState();
+}
+liveStartBtn.onclick = liveStart;
+livePauseBtn.onclick = livePauseToggle;
+liveStopBtn.onclick = liveStop;
+liveDownloadBtn.onclick = function () {
+  var blob = new Blob([liveFullText() + "\n"], { type: "text/plain;charset=utf-8" });
+  var a = document.createElement("a");
+  var d = new Date();
+  var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+  a.href = URL.createObjectURL(blob);
+  a.download = "長錄音-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+    "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+};
+liveCopyBtn.onclick = async function () {
+  try {
+    await navigator.clipboard.writeText(liveFullText());
+    liveStateEl.textContent = "✅ 已複製全文";
+  } catch (e) {
+    liveStateEl.textContent = "複製唔到，長撳文字自己揀";
+  }
+};
+
+document.getElementById("copy").onclick = async function () {
+  try {
+    await navigator.clipboard.writeText(resultEl.textContent);
+    statusEl.textContent = "✅ 已複製全文";
+  } catch (e) {
+    var range = document.createRange();
+    range.selectNodeContents(resultEl);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    statusEl.textContent = "已全選，撳「複製」";
+  }
+};
+</script>
+</body>
+</html>
