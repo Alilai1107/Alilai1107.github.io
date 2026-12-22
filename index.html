@@ -881,13 +881,18 @@ $("detailBack").addEventListener("click", function () {
   setTimeout(function () { page.classList.remove("show", "closing"); }, 500);
 });
 
-/* #map 直接入地圖（返回地圖用，唔經雲端） */
-if (location.hash === "#map") {
+/* #map 直接入地圖；#tools 直接入地圖小工具詳情（script.html 返回用，
+   唔經雲端、唔經 script.html 重複入口頁） */
+if (location.hash === "#map" || location.hash === "#tools") {
   $("homeWrap").classList.add("home-hidden");
   $("mapPage").classList.add("show");
   document.body.classList.add("map-open");
   window.scrollTo(0, 0);
   if (typeof resetMapView === "function") resetMapView();
+  if (location.hash === "#tools") {
+    var toolsHotspot = document.querySelector('.hotspot[data-panel="tools"]');
+    if (toolsHotspot) toolsHotspot.click();
+  }
 }
 
 </script>

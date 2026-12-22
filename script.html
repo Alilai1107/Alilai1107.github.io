@@ -98,7 +98,7 @@
 
 <!-- 第二層：影片同語音 -->
 <section id="group-media" hidden>
-  <button class="backhub" type="button" data-back="top" onclick="showTop()">← 返回小工具</button>
+  <button class="backhub" type="button" data-back="tools" onclick="backToTools()">← 返回小工具</button>
   <h2 class="group">🎬 影片同語音</h2>
   <div class="hub">
     <button class="card" type="button" data-tool="txt" onclick="showTool(\'txt\')"><span class="icon">🎵</span><span class="txt"><span class="name">轉做文字<small class="code">txt</small></span><span class="desc">錄音或者影片 link，成篇文字出返嚟</span></span></button>
@@ -112,7 +112,7 @@
 
 <!-- 第二層：轉檔案 -->
 <section id="group-convert" hidden>
-  <button class="backhub" type="button" data-back="top" onclick="showTop()">← 返回小工具</button>
+  <button class="backhub" type="button" data-back="tools" onclick="backToTools()">← 返回小工具</button>
   <h2 class="group">🔄 轉檔案</h2>
   <div class="hub">
     <button class="card" type="button" data-tool="ff" onclick="showTool(\'ff\')"><span class="icon">📄</span><span class="txt"><span class="name">文件轉檔<small class="code">ff</small></span><span class="desc">Word、PowerPoint、Excel 嗰啲文件，自己揀轉咩格式</span></span></button>
@@ -123,7 +123,7 @@
 
 <!-- 第二層：壓縮同合併 -->
 <section id="group-compress" hidden>
-  <button class="backhub" type="button" data-back="top" onclick="showTop()">← 返回小工具</button>
+  <button class="backhub" type="button" data-back="tools" onclick="backToTools()">← 返回小工具</button>
   <h2 class="group">🗜️ 壓縮同合併</h2>
   <div class="hub">
     <button class="card" type="button" data-tool="cpr" onclick="showTool(\'cpr\')"><span class="icon">🗜️</span><span class="txt"><span class="name">壓縮檔案<small class="code">cpr</small></span><span class="desc">一個檔案，壓細啲先傳</span></span></button>
@@ -257,8 +257,12 @@ document.querySelectorAll(".fmtpill").forEach(function (p) {
 
 var GROUP_LABELS = {media:"影片同語音", convert:"轉檔案", compress:"壓縮同合併"};
 function show(view) {
-  // One back button per layer, no skipping: 返回地圖 only on tools home,
-  // group lists show 返回小工具, script panel shows 返回<group>.
+  // Navigation: index.html 小工具 detail is the only entrance page.
+  // script.html#media/#convert/#compress opens a group directly; its
+  // 返回小工具 goes straight to index.html#tools, skipping the duplicate
+  // script.html top page. The same page embedded in app.py is also served
+  // standalone from the Mac root, where there is no index.html, so there
+  // the top page remains the entrance. Script panel shows 返回<group>.
   // Hide every layer first, restore the target, then slide it in opaque
   // (transform only, no opacity fade) so returning never flashes the
   // underlying layer or a blank frame.
@@ -281,7 +285,17 @@ function showGroup(group) {
   show("group-" + group);
   try { history.replaceState(null, "", "#" + group); } catch (e) {}
 }
+var ON_SCRIPT_PAGE = /script\.html$/i.test(location.pathname);
+function backToTools() {
+  if (typeof liveStop === "function") liveStop();
+  tool = "";
+  if (ON_SCRIPT_PAGE) { location.href = "index.html#tools"; return; }
+  showTop();
+}
 function showTop() {
+  // On GitHub script.html the entrance page lives in index.html (#tools);
+  // never show the duplicate top layer there.
+  if (ON_SCRIPT_PAGE) { backToTools(); return; }
   if (typeof liveStop === "function") liveStop();
   tool = "";
   show("top");
@@ -335,10 +349,10 @@ document.querySelectorAll("[data-tool]").forEach(function (card) {
   card.onclick = function () { showTool(card.dataset.tool); };
 });
 document.querySelectorAll("[data-back]").forEach(function (btn) {
-  btn.onclick = showTop;
+  btn.onclick = backToTools;
 });
 document.getElementById("backgroup").onclick = function () {
-  if (tool && TOOLS[tool]) showGroup(TOOLS[tool].group); else showTop();
+  if (tool && TOOLS[tool]) showGroup(TOOLS[tool].group); else backToTools();
 };
 (function () {
   var hash = location.hash.replace("#", "");
@@ -666,7 +680,9 @@ function livePauseToggle() {
   liveRenderState();
 }
 function liveStop() {
-  if (!live.recording) return;
+  // live is declared further down; direct #media/#convert/#compress entry
+  // calls this before that assignment runs, so guard the hoisted undefined.
+  if (typeof live === "undefined" || !live || !live.recording) return;
   live.recording = false;
   if (live.paused) { live.pausedTotal += Date.now() - live.pauseBegan; live.paused = false; }
   clearTimeout(live.segTimer);
