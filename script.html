@@ -89,23 +89,35 @@
 <h1 id="top-title">🧰 小工具</h1>
 <p class="sub" id="top-sub">全部喺 Ali 部 Mac 本地行，唔上雲。揀一個入口開始：</p>
 
-<!-- 第一層：三個入口 -->
+<!-- 第一層：四個入口 -->
 <div class="hub" id="top">
-  <button class="card" type="button" data-group="media" onclick="showGroup(\'media\')"><span class="icon">🎬</span><span class="txt"><span class="name">影片同語音</span><span class="desc">長錄音、文字轉語音、影片變文字字幕總結</span></span></button>
+  <button class="card" type="button" data-group="media" onclick="showGroup(\'media\')"><span class="icon">🎬</span><span class="txt"><span class="name">影片轉寫下載</span><span class="desc">影片變文字、字幕、總結、改寫，下載 mp3/mp4</span></span></button>
+  <button class="card" type="button" data-group="voice" onclick="showGroup(\'voice\')"><span class="icon">🎙️</span><span class="txt"><span class="name">即時同語音</span><span class="desc">錄音即時轉文字、文字轉語音</span></span></button>
   <button class="card" type="button" data-group="convert" onclick="showGroup(\'convert\')"><span class="icon">🔄</span><span class="txt"><span class="name">轉檔案</span><span class="desc">文件、圖片、音訊，轉做你想要嘅格式</span></span></button>
   <button class="card" type="button" data-group="compress" onclick="showGroup(\'compress\')"><span class="icon">🗜️</span><span class="txt"><span class="name">壓縮同合併</span><span class="desc">檔案變細啲，或者幾份 PDF 合埋一份</span></span></button>
 </div>
 
-<!-- 第二層：影片同語音 -->
+<!-- 第二層：影片轉寫下載 -->
 <section id="group-media" hidden>
   <button class="backhub" type="button" data-back="tools" onclick="backToTools()">← 返回小工具</button>
-  <h2 class="group">🎬 影片同語音</h2>
+  <h2 class="group">🎬 影片轉寫下載</h2>
   <div class="hub">
     <button class="card" type="button" data-tool="txt" onclick="showTool(\'txt\')"><span class="icon">🎵</span><span class="txt"><span class="name">轉做文字<small class="code">txt</small></span><span class="desc">錄音或者影片 link，成篇文字出返嚟</span></span></button>
     <button class="card" type="button" data-tool="srt" onclick="showTool(\'srt\')"><span class="icon">💬</span><span class="txt"><span class="name">字幕<small class="code">srt</small></span><span class="desc">錄音或者影片 link，整一份字幕檔</span></span></button>
     <button class="card" type="button" data-tool="summary" onclick="showTool(\'summary\')"><span class="icon">📝</span><span class="txt"><span class="name">影片總結<small class="code">s</small></span><span class="desc">轉完稿再幫你總結，攞返 PDF</span></span></button>
     <button class="card" type="button" data-tool="clean" onclick="showTool(\'clean\')"><span class="icon">✍️</span><span class="txt"><span class="name">整理改寫<small class="code">c</small></span><span class="desc">保留原意，譯做繁體、加標題，攞返 PDF</span></span></button>
-    <button class="card" type="button" data-tool="live" onclick="showTool(\'live\')"><span class="icon">🎙️</span><span class="txt"><span class="name">長錄音轉文字<small class="code">live</small></span><span class="desc">連續錄 30 分鐘以上，每 30 秒一段即時出字</span></span></button>
+    <button class="card" type="button" data-tool="dlmp3" onclick="showTool(\'dlmp3\')"><span class="icon">⬇️</span><span class="txt"><span class="name">下載 MP3<small class="code">mp3</small></span><span class="desc">貼影片 link，下載音訊</span></span></button>
+    <button class="card" type="button" data-tool="dlmp4" onclick="showTool(\'dlmp4\')"><span class="icon">🎞️</span><span class="txt"><span class="name">下載 MP4<small class="code">mp4</small></span><span class="desc">貼影片 link，下載影片</span></span></button>
+  </div>
+</section>
+
+
+<!-- 第二層：即時同語音 -->
+<section id="group-voice" hidden>
+  <button class="backhub" type="button" data-back="tools" onclick="backToTools()">← 返回小工具</button>
+  <h2 class="group">🎙️ 即時同語音</h2>
+  <div class="hub">
+    <button class="card" type="button" data-tool="live" onclick="showTool(\'live\')"><span class="icon">🎙️</span><span class="txt"><span class="name">錄音轉文字<small class="code">live</small></span><span class="desc">連續錄，每 5 分鐘一段送去 Mac 轉文字</span></span></button>
     <button class="card" type="button" data-tool="m" onclick="showTool(\'m\')"><span class="icon">🗣️</span><span class="txt"><span class="name">文字轉語音<small class="code">m</small></span><span class="desc">打字入去，Ali 把聲讀返出嚟，攞返 mp3</span></span></button>
   </div>
 </section>
@@ -211,8 +223,10 @@ var TOOLS = {
   srt:     {group:"media",    label:"💬 字幕", code:"srt", mode:"srt",     media:true},
   summary: {group:"media",    label:"📝 影片總結", code:"s",   mode:"summary", media:true},
   clean:   {group:"media",    label:"✍️ 整理改寫", code:"c",   mode:"clean",   media:true},
-  live:    {group:"media",    label:"🎙️ 長錄音轉文字", code:"live", mode:"live", media:true, live:true},
-  m:       {group:"media",    label:"🗣️ 文字轉語音", code:"m", mode:"tts", tts:true},
+  live:    {group:"voice",    label:"🎙️ 錄音轉文字", code:"live", mode:"live", media:true, live:true},
+  m:       {group:"voice",    label:"🗣️ 文字轉語音", code:"m", mode:"tts", tts:true},
+  dlmp3: {group:"media", label:"⬇️ 下載 MP3", code:"mp3", mode:"download", fmt:"mp3", download:true},
+  dlmp4: {group:"media", label:"🎞️ 下載 MP4", code:"mp4", mode:"download", fmt:"mp4", download:true},
   ff:  {group:"convert",  label:"📄 文件轉檔", code:"ff", mode:"convert",  tool:"ff",
         accept:".pptx,.ppt,.odp,.xlsx,.xls,.ods,.docx,.doc,.odt", formats:["pdf","docx","odt","txt"], drop:"📁 撳呢度揀文件（Word / PowerPoint / Excel 等）"},
   fp:  {group:"convert",  label:"🖼️ 圖片轉檔", code:"fp",   mode:"convert",  tool:"fp",
@@ -255,7 +269,7 @@ document.querySelectorAll(".fmtpill").forEach(function (p) {
   };
 });
 
-var GROUP_LABELS = {media:"影片同語音", convert:"轉檔案", compress:"壓縮同合併"};
+var GROUP_LABELS = {media:"影片轉寫下載", voice:"即時同語音", convert:"轉檔案", compress:"壓縮同合併"};
 function show(view) {
   // Navigation: index.html 小工具 detail is the only entrance page.
   // script.html#media/#convert/#compress opens a group directly; its
@@ -266,7 +280,7 @@ function show(view) {
   // Hide every layer first, restore the target, then slide it in opaque
   // (transform only, no opacity fade) so returning never flashes the
   // underlying layer or a blank frame.
-  var ids = ["top","group-media","group-convert","group-compress","panel"];
+  var ids = ["top","group-media","group-voice","group-convert","group-compress","panel"];
   ids.forEach(function (id) { document.getElementById(id).hidden = true; });
   var isTop = (view === "top");
   document.getElementById("backmap").hidden = !isTop;
@@ -314,9 +328,9 @@ function showTool(name) {
   document.getElementById("panel-title").innerHTML = t.label +
     (t.code ? ' <small class="code">' + t.code + '</small>' : "");
   document.getElementById("langrow").hidden = !t.media;
-  document.getElementById("url").hidden = !t.media || !!t.live;
-  document.getElementById("or").hidden = !t.media || !!t.live;
-  document.getElementById("drop").hidden = !!t.live || !!t.tts;
+  document.getElementById("url").hidden = !(t.media || t.download) || !!t.live;
+  document.getElementById("or").hidden = !t.media || !!t.live || !!t.download;
+  document.getElementById("drop").hidden = !!t.live || !!t.tts || !!t.download;
   document.getElementById("live-box").hidden = !t.live;
   document.getElementById("tts-box").hidden = !t.tts;
   document.getElementById("audio-player").hidden = true;
@@ -357,13 +371,13 @@ document.getElementById("backgroup").onclick = function () {
 (function () {
   var hash = location.hash.replace("#", "");
   if (TOOLS[hash]) showTool(hash);
-  else if (["media","convert","compress"].indexOf(hash) >= 0) showGroup(hash);
+  else if (["media","voice","convert","compress"].indexOf(hash) >= 0) showGroup(hash);
   else showTop();
 })();
 window.addEventListener("hashchange", function () {
   var hash = location.hash.replace("#", "");
   if (TOOLS[hash]) showTool(hash);
-  else if (["media","convert","compress"].indexOf(hash) >= 0) showGroup(hash);
+  else if (["media","voice","convert","compress"].indexOf(hash) >= 0) showGroup(hash);
   else if (!hash) showTop();
 });
 
@@ -407,12 +421,13 @@ async function poll(job) {
 goBtn.onclick = async function () {
   var t = TOOLS[tool];
   if (!t) { fail("揀個工具先"); return; }
-  var url = t.media ? document.getElementById("url").value.trim() : "";
+  var url = (t.media || t.download) ? document.getElementById("url").value.trim() : "";
   var ttsText = t.tts ? document.getElementById("tts-text").value.trim() : "";
   if (t.tts && !ttsText) { fail("打啲文字先"); return; }
   if (t.tts && ttsText.length > 2000) { fail("文字太長，上限 2000 字"); return; }
+  if (t.download && !url) { fail("貼影片 link 先"); return; }
   if (t.media && !url && !files.length) { fail("貼視頻 link，或者揀錄音檔"); return; }
-  if (!t.media && !t.tts && !files.length) { fail("揀檔案先"); return; }
+  if (!t.media && !t.tts && !t.download && !files.length) { fail("揀檔案先"); return; }
   if (tool === "cf" && files.length < 2) { fail("合併 PDF 要揀兩個或以上檔案"); return; }
   resultEl.hidden = true;
   actionsEl.hidden = true;
@@ -430,6 +445,7 @@ goBtn.onclick = async function () {
     if (t.tool) fd.append("tool", t.tool);
     if (t.formats) fd.append("format", format);
     if (t.fixedFormat) fd.append("format", t.fixedFormat);
+    if (t.fmt) fd.append("format", t.fmt);
     if (t.tts) { fd.append("text", ttsText); fd.append("tts_lang", ttsLang); }
     else if (url) fd.append("url", url);
     else files.forEach(function (f) { fd.append("audio", f); });
@@ -469,11 +485,11 @@ goBtn.onclick = async function () {
 };
 
 
-/* ===== 長錄音轉文字 (live) =====
+/* ===== 錄音轉文字 (live) =====
    分段即時：每 30 秒停一次 recorder 再即刻開新一段，
    每段都係完整獨立檔案（timeslice 碎片第二段打後 ffmpeg 解唔到），
    之間只有好短嘅空隙。段與段經 queue 逐段送，唔會撞 server 一次一 job。 */
-var LIVE_SEG_MS = 30000;
+var LIVE_SEG_MS = 300000;
 var live = {
   stream: null, recorder: null, mime: "", ext: "webm",
   recording: false, paused: false,
@@ -636,6 +652,15 @@ async function liveStart() {
     fail("呢個瀏覽器唔支援錄音（要用 https 開呢頁）");
     return;
   }
+  liveStateEl.textContent = "check 緊 Mac 連接…";
+  try {
+    var ping = await fetch(base + "/status/ping?key=" + encodeURIComponent(key));
+    if (ping.status === 403) { fail("access code 唔啱"); liveRenderState(); return; }
+  } catch (e) {
+    fail("please connect to tailscale");
+    liveRenderState();
+    return;
+  }
   try {
     live.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true }
@@ -702,7 +727,7 @@ liveDownloadBtn.onclick = function () {
   var d = new Date();
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
   a.href = URL.createObjectURL(blob);
-  a.download = "長錄音-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+  a.download = "錄音-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
     "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
   document.body.appendChild(a);
   a.click();

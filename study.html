@@ -79,7 +79,7 @@
       .stage {
         container-type: inline-size;
         position: relative;
-        width: 100vw;
+        width: min(100vw, 540px);
         height: calc(100dvh - var(--bottom));
         max-height: calc(100dvh - var(--bottom));
         background: var(--stage-bg);
@@ -94,6 +94,8 @@
         inset: 0;
         display: none;
         flex-direction: column;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 3.2cqw 3.4cqw 2.8cqw;
       }
       .screen.active {
