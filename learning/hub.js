@@ -36,7 +36,19 @@ function filterUI(){
 function tile(p,n,title,desc,fn){const b=button(p,'',fn,'tile');el(b,'b',n);el(b,'span',title);el(b,'small',desc);return b}
 function home(){
  screen('首頁');daily=false;queue=[];filterUI();
- if(window.studyOSBridge)button(root,'StudyOS · 取得下一題',nextOfficial,'list');
+ if(window.studyOSBridge){
+  const api=window.studyOSBridge,box=card();
+  const cur=api.courses.find(c=>c.id===api.activeCourse)||api.courses[0];
+  el(box,'small','StudyOS 本機引擎已連線 · FSRS + 10 分鐘補寫 + Ollama 紅筆');
+  if(api.courses.length>1){
+   choose(box,'StudyOS 科目',api.courses.map(c=>[c.id,c.label+'（'+c.due+' 到期）']),api.activeCourse,v=>{api.setCourse(v);home()})
+  }else if(cur){
+   el(box,'h3',cur.label+' · '+cur.due+' 到期'+(cur.repair?' · '+cur.repair+' 待補寫':'')+(cur.blind?' · '+cur.blind+' 盲點':''))
+  }
+  const r2=row(box);
+  button(r2,'StudyOS · 取得下一題',nextOfficial,'primary');
+  button(r2,'講義語意搜尋（Embedding）',ctxPage);
+ }
  const pending=events.filter(e=>['pending','confirming','feedback'].includes(e.status));
  if(pending.length)button(root,'待處理 StudyOS 作答：'+pending.length,historyPage,'list');
  const draft=drafts.filter(d=>d.pack===pack.id).sort((a,b)=>b.time-a.time)[0];
@@ -133,6 +145,7 @@ function play(d){
  const r=row(root);button(r,'暫停',async()=>{await saveDraft(d);home()});
  el(r,'small',d.prompt?'StudyOS · '+labels[t.mode]:daily?'重溫 · '+(completed+1)+' / '+(completed+1+queue.length):labels[t.mode]+(t.mode==='case'?' · 示範':''));
  el(root,'h2',t.mode==='case'?'未標示概念嘅案例':t.topics.join(' × '));
+ if(Array.isArray(t.slots)&&t.slots.length)para(root,'回憶骨架：'+t.slots.join(' ／ '));
  if(d.step==='confidence'){confidence(d);return}
  if(d.step==='keywords'){
   el(root,'blockquote',t.refs[0].body);const f=el(el(root,'label','保留一至五個提示詞，用空格分隔'),'input');f.value=d.keys;
@@ -220,8 +233,35 @@ function historyPage(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'hub-practice-v2',events})],{type:'application/json'}));a.download='learning-practice-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  })
 }
-function net(){ $('net').textContent=navigator.onLine?'本機練習':'離線練習' }
+function net(){ $('net').textContent=window.studyOSBridge?'StudyOS 已連線':navigator.onLine?'本機練習':'離線練習' }
 window.addEventListener('online',net);window.addEventListener('offline',net);
+window.addEventListener('studyos-bridge-ready',()=>{
+ net();
+ const cur=nav.querySelector('[aria-current="page"]');
+ if(!active&&cur&&cur.textContent==='首頁')home();
+});
+function ctxPage(){
+ screen('首頁');bar('StudyOS · 講義語意搜尋');
+ el(root,'h1','講義語意搜尋');
+ para(root,'直接搜尋 StudyOS 資料庫（本機 qwen3-embedding 向量＋關鍵字），只回傳一手原文同已保留錯題規則，唔搜 Reflection。');
+ const box=card(),input=el(el(box,'label','輸入概念或問題'),'input');
+ input.placeholder='例如：短期記憶點樣維持 / sensory register';
+ const lit=el(el(box,'label',''),'input');lit.type='checkbox';lit.parentElement.append(' 只用字面搜尋（唔開向量模型）');
+ const out=el(root,'div');
+ async function go(){
+  const q=input.value.trim();if(!q)return;
+  out.replaceChildren();para(out,'搜尋中（首次會自動為講義建立向量索引）…');
+  const res=await bridge().search(q,{literal:lit.checked,limit:5});
+  out.replaceChildren();
+  para(out,res.semantic?'已用本機 Embedding 向量＋關鍵字搜尋':'已用字面關鍵字搜尋');
+  if(!res.results.length){para(out,'未找到符合原文。');return}
+  for(const item of res.results){
+   const c=card();el(c,'small',item.source);el(c,'h3',item.topic);el(c,'blockquote',item.text)
+  }
+ }
+ input.onkeydown=e=>{if(e.key==='Enter')go().catch(error)};
+ button(box,'搜尋一手原文',go,'primary');
+}
 async function init(){
  net();await DB.open();const data=await Promise.all(['packs','drafts','events'].map(DB.list));
  packs.push(...data[0]);drafts=data[1];events=data[2];
@@ -240,12 +280,13 @@ async function nextOfficial(){
  const api=bridge(),raw=await api.next();
  if(!raw){msg('StudyOS 暫時冇到期題。');return}
  const {prompt,model}=adapter.receive(raw);
+ if(Array.isArray(raw.slots))model.slots=raw.slots;
  const matches=d=>d.scope===api.scope&&d.prompt?.task===prompt.task&&d.prompt.revision===prompt.revision;
  const prior=events.find(d=>matches(d)&&d.status!=='skipped');
  if(prior){official(prior);return}
  const old=drafts.find(matches);if(old){resume(old);return}
  daily=false;queue=[];
- play({id:getId(),task:model,prompt,scope:api.scope,course:'StudyOS',pack:'engine',time:Date.now(),values:Games.fields(model).map(()=>''),step:'write',confidence:null,hintUsed:false})
+ play({id:getId(),task:model,prompt,scope:api.scope,course:raw.course||'StudyOS',pack:'engine',time:Date.now(),values:Games.fields(model).map(()=>''),step:'write',confidence:null,hintUsed:false})
 }
 async function updateEvent(e,patch){
  await DB.transition(e.id,e.status,patch);Object.assign(e,patch)
@@ -264,10 +305,10 @@ async function syncOne(e){
    if(!Array.isArray(out.sources)||!out.sources.length||!out.sources.every(s=>typeof s.ref==='string'&&s.ref&&typeof s.text==='string'))throw Error('未收到可核對原文。');
    const sources=out.sources.map(s=>({ref:s.ref,text:s.text,source:String(s.source||'講義')}));
    const gaps=(Array.isArray(out.gaps)?out.gaps:[]).filter(g=>sources.some(s=>s.ref===g.ref)).slice(0,2).map(g=>({ref:g.ref,issue:String(g.issue||''),trigger:String(g.trigger||'')}));
-   await updateEvent(e,{status:'feedback',sources,gaps})
+   await updateEvent(e,{status:'feedback',sources,gaps,warning:out.warning||''})
   }else{
    if(out.accepted!==true)throw Error('引擎未確認收妥，保留待送。');
-   await updateEvent(e,{status:'done',result:e.confirmed?'已確認通過':'已確認漏點'})
+   await updateEvent(e,{status:'done',result:e.confirmed?'已確認通過':'已確認漏點',due:out.due||null,rule:out.rule||''})
   }
  }catch(err){e.warning=err.message}finally{sending.delete(e.id);official(e)}
 }
@@ -283,8 +324,13 @@ function official(e){
   el(root,'h3','講義原句');
   for(const s of e.sources){el(root,'small',s.ref+' · '+s.source);el(root,'blockquote',s.text)}
   el(root,'h3','模型建議，唔係正式判分');
+  if(e.warning)el(root,'p',e.warning,'warn');
   if(!e.gaps.length)para(root,'未有建議漏點，請自行核對。');
   for(const g of e.gaps)el(root,'p',g.ref+' · '+g.issue+' / '+g.trigger)
+ }
+ if(e.status==='done'){
+  if(e.rule){el(root,'h3','已產生錯題轉換規則');el(root,'blockquote',e.rule)}
+  if(e.due)para(root,(e.confirmed?'下次 FSRS 重溫：':'10 分鐘無提示補寫解鎖：')+new Date(e.due).toLocaleString('zh-HK'));
  }
  if(e.status==='feedback'){
   const checks=[];
@@ -304,6 +350,9 @@ function official(e){
  else if(['pending','confirming'].includes(e.status)){
   el(root,'p',e.warning||'未送出，連線後可用同一作答編號重送。','warn');
   button(root,'重試同一份作答',()=>syncOne(e),'primary')
- }else button(root,'返回首頁',home)
+ }else{
+  const c=dock();button(c,'返回首頁',home);
+  if(window.studyOSBridge)button(c,'下一題 →',nextOfficial,'primary')
+ }
 }
 init().catch(error);
