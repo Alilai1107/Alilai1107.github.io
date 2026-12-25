@@ -215,7 +215,9 @@ try {
 } catch (e) {}
 if (qs.get("api") || qs.get("key")) { try { try { history.replaceState(null, "", location.pathname); } catch (e) {} } catch (e) {} }
 var stored = null; try { stored = localStorage.getItem("whisper-api"); } catch (e) {}
-var base = (stored && validApi(stored) ? stored : DEFAULT_API).replace(/\/$/, "");
+// 由部 Mac 自己開（localhost 或 Tailscale）就用同一個來源；GitHub 開就用 Tailscale 地址。
+var ON_MAC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.hostname.endsWith(".ts.net");
+var base = ON_MAC ? "" : (stored && validApi(stored) ? stored : DEFAULT_API).replace(/\/$/, "");
 var key = ""; try { key = localStorage.getItem("whisper-key") || ""; } catch (e) {}
 
 var TOOLS = {
