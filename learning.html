@@ -1,41 +1,20 @@
 <!doctype html>
 <html lang="zh-Hant">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Learning Hub · 我的溫書室</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103f38">
+<title>Learning Hub · 溫書室</title>
 <link rel="stylesheet" href="learning/hub.css">
-<nav><a href="index.html#study">← 返回地圖</a><a href="study.html">英文讀寫</a><a href="shadowing.html">跟讀與重述</a></nav>
-<header><div><small>我的溫書室</small><h1>Learning Hub</h1></div><button id="add">＋ 匯入講義</button></header>
-<p id="notice" role="status">正在讀取本機教材…</p>
-<main hidden>
-<section id="importer" hidden>
-<div class="row"><h2>新增教材</h2><button class="plain" id="cancel">收起</button></div>
-<div class="pair"><label>學期<input id="sem" list="sems" placeholder="例如 2026/27 Sem 2" maxlength="80"></label>
-<label>科目<input id="sub" list="subs" placeholder="例如 COUN200" maxlength="80"></label></div>
-<datalist id="sems"></datalist><datalist id="subs"></datalist>
-<label>課堂名稱（可留空，用檔名代替）<input id="lesson" placeholder="例如 Lecture 3" maxlength="100"></label>
-<label>選取一份或多份教材<input type="file" multiple id="files" accept=".pdf,.pptx,.docx,.txt,.md"></label>
-<label>或者直接貼筆記<textarea id="raw" rows="4" placeholder="貼講義段落，或每行一組「概念：解釋」。英文同中文都得。"></textarea></label>
-<p>文字版 PDF、PPTX、DOCX、TXT、Markdown。每份上限 25 MB。掃描圖片未支援 OCR。</p>
-<div class="row"><button id="extract">抽取並預覽</button><button class="plain" id="example">試用示例筆記</button></div>
-<p id="feedback" role="status"></p><div id="preview"></div>
-<button hidden id="save">儲存已選內容</button>
-</section>
-<div id="library" hidden>
-<div class="filters"><label>學期<select id="term"></select></label><label>科目<select id="subject"></select></label><label>課堂<select id="chapter"></select></label></div>
-<section class="hero">
-<small id="scope"></small><h2 id="today"></h2><p id="stats"></p>
-<button id="due">開始今日重溫 →</button>
-</section>
-<div id="modes"></div>
-<section id="play" hidden tabindex="-1"></section>
-<details><summary>教材與進度</summary><div id="cards"></div></details>
-</div>
-<details><summary>備份與搬機</summary>
-<p>資料只存喺目前瀏覽器同網址嘅 IndexedDB。清除網站資料會遺失紀錄。轉裝置或由 localhost 搬去正式網站前，請先匯出。備份包含教材原文，請私人保存。</p>
-<button id="export">匯出全部教材及進度</button><label>匯入備份（合併，不覆蓋已有項目）<input type="file" id="restore" accept=".json"></label></details>
-</main>
-<footer>教材留喺呢部裝置。出題使用講義原文同規則，唔會傳畀 AI。</footer>
-<script src="learning/vendor/fflate.js"></script>
-<script src="learning/extract.js"></script>
+<link rel="manifest" href="learning/hub.webmanifest">
+<link rel="icon" href="learning/book.svg">
+</head>
+<body>
+<header><a href="index.html#study" aria-label="返回讀書地圖"><img src="learning/book.svg" width="34" height="34" alt="">Learning Hub</a><span id="net">本機練習</span></header>
+<div id="message" role="status"></div>
+<main id="app" tabindex="-1">正在開啟溫書室…</main>
+<nav id="nav" aria-label="主選單"></nav>
+<script src="learning/adapter.js"></script>
+<script src="learning/games.js"></script>
 <script src="learning/hub.js"></script>
-</html>
+</body></html>
