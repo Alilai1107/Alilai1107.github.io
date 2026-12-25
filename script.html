@@ -117,7 +117,7 @@
   <button class="backhub" type="button" data-back="tools" onclick="backToTools()">← 返回小工具</button>
   <h2 class="group">🎙️ 即時同語音</h2>
   <div class="hub">
-    <button class="card" type="button" data-tool="live" onclick="showTool(\'live\')"><span class="icon">🎙️</span><span class="txt"><span class="name">錄音轉文字<small class="code">live</small></span><span class="desc">連續錄，每 5 分鐘一段送去 Mac 轉文字</span></span></button>
+    <button class="card" type="button" data-tool="live" onclick="showTool(\'live\')"><span class="icon">🎙️</span><span class="txt"><span class="name">錄音轉文字<small class="code">live</small></span><span class="desc">連續錄，每 30 秒一段送去 Mac 轉文字</span></span></button>
     <button class="card" type="button" data-tool="m" onclick="showTool(\'m\')"><span class="icon">🗣️</span><span class="txt"><span class="name">文字轉語音<small class="code">m</small></span><span class="desc">打字入去，Ali 把聲讀返出嚟，攞返 mp3</span></span></button>
   </div>
 </section>
@@ -160,7 +160,7 @@
   <label class="drop" id="drop"><span id="drop-text">📁 撳呢度揀檔案</span><input type="file" id="file" hidden></label>
   <button class="go" id="go" type="button">開始</button>
   <div id="live-box" hidden>
-    <p class="live-note">🎙️ 分段即時：每 30 秒一段，送去 Mac 轉完先出字，唔係逐字 live。錄緊嗰陣唔好熄芒／轉走個頁面；停咗之後可以下載全份 txt。</p>
+    <p class="live-note">🎙️ 分段即時：每 30 秒一段，送去 Mac 轉完先出字，唔係逐字 live。錄緊嗰陣唔好熄芒／轉走個頁面；停咗之後可以下載全份 txt。轉到嘅錄音唔會留低，轉唔到先會留喺 Mac 嘅 work/live-failed。</p>
     <div class="live-timer" id="live-timer">00:00</div>
     <p class="live-state" id="live-state">未開始</p>
     <div class="live-btns">
@@ -491,13 +491,13 @@ goBtn.onclick = async function () {
    分段即時：每 30 秒停一次 recorder 再即刻開新一段，
    每段都係完整獨立檔案（timeslice 碎片第二段打後 ffmpeg 解唔到），
    之間只有好短嘅空隙。段與段經 queue 逐段送，唔會撞 server 一次一 job。 */
-var LIVE_SEG_MS = 300000;
+var LIVE_SEG_MS = 30000;
 var live = {
   stream: null, recorder: null, mime: "", ext: "webm",
   recording: false, paused: false,
   startedAt: 0, pausedTotal: 0, pauseBegan: 0,
   segOffset: 0, segBegan: 0, segTimer: null, tickTimer: null,
-  queue: [], processing: false, segNo: 0, doneSegs: [], wakeLock: null
+  queue: [], processing: false, segNo: 0, session: "", doneSegs: [], wakeLock: null
 };
 var liveTimerEl = document.getElementById("live-timer");
 var liveStateEl = document.getElementById("live-state");
@@ -565,7 +565,7 @@ function livePickMime() {
 }
 function liveStartSegment() {
   var parts = [];
-  var offset = liveElapsed();
+  var offset = liveElapsed(), session = live.session;
   var rec = new MediaRecorder(live.stream,
     live.mime ? { mimeType: live.mime } : undefined);
   live.recorder = rec;
@@ -576,7 +576,7 @@ function liveStartSegment() {
     if (!parts.length) return;
     var blob = new Blob(parts, { type: live.mime || "audio/webm" });
     if (blob.size < 1000) return; // 太短／靜音空段，唔送
-    live.queue.push({ blob: blob, offset: offset, no: ++live.segNo, tries: 0 });
+    live.queue.push({ blob: blob, offset: offset, no: ++live.segNo, tries: 0, session: session });
     liveRenderTranscript();
     liveProcessQueue();
   };
@@ -597,6 +597,8 @@ async function liveUploadChunk(item) {
   fd.append("mode", "live");
   fd.append("key", key);
   fd.append("lang", lang);
+  fd.append("session", item.session);
+  fd.append("offset", Math.floor(item.offset / 1000));
   fd.append("audio", item.blob, "live-" + item.no + "." + live.ext);
   var r = await fetch(base + "/run", { method: "POST", body: fd });
   var d = await r.json().catch(function () { return {}; });
@@ -676,6 +678,9 @@ async function liveStart() {
   live.doneSegs = []; live.queue = []; live.segNo = 0;
   live.recording = true; live.paused = false;
   live.startedAt = Date.now(); live.pausedTotal = 0;
+  // 成次錄音用同一個編號，Mac 會合成一個 live-<編號>.txt
+  live.session = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
   statusEl.textContent = "";
   resultEl.hidden = true; actionsEl.hidden = true;
   liveTranscriptEl.innerHTML = "";
