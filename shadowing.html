@@ -6,8 +6,9 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:18px;background:#000}
 button{background:#0f766e;color:#fff;border:0;border-radius:999px;padding:13px 18px;font-size:16px;margin:4px;font-weight:700;cursor:pointer}
 button.alt{background:#fff;color:#0f766e;border:2px solid #99d5c4}button.rec{background:#dc2626}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}</style></head><body>
-<a href="index.html#map" style="display:inline-block;margin:0 0 10px;padding:8px 16px;border-radius:999px;background:#fff;color:#0f766e;border:2px solid #99d5c4;font-weight:700;text-decoration:none">← 返回地圖</a>
-<h1>🎧 Shadowing 跟讀</h1><p class="sub">貼 YouTube link → 喺頁面入面播（用你手機/Brave 自己嘅登入狀態）→ 貼 Whisper txt/PDF 攞返嘅稿 → 跟住捲動讀 → 㩒住錄音，送去你部 Mac Whisper。</p>
+<nav><a href="learning.html">← 學習首頁</a><a href="study.html">讀寫挑戰</a><b>跟讀與重述</b></nav>
+<style>nav{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;padding:12px 0;border-bottom:1px solid #b6d7ca}nav a{color:#11665d}#script{white-space:pre-wrap;scroll-behavior:auto}audio{max-width:100%}</style>
+<h1>跟讀與重述</h1><p class="sub">貼一段逐字稿，跟讀一次。再收起原文，用英文講返主張、證據同限制。可以先錄音回聽，唔使連 Whisper。</p>
 <input id="yt" placeholder="貼 YouTube link…"><button onclick="loadYT()">▶️ 載入影片</button>
 <div id="player"></div>
 <textarea id="txt" rows="5" placeholder="貼 Whisper txt 稿，或者揀 .txt 檔…"></textarea>
@@ -15,10 +16,39 @@ button.alt{background:#fff;color:#0f766e;border:2px solid #99d5c4}button.rec{bac
 <div class="row"><span>捲動速度：</span><button class="alt" onclick="setWpm(80)">80 wpm</button><button class="alt" onclick="setWpm(120)">120 wpm</button><b id="wpmLabel">80 wpm</b>
 <button onclick="toggleScroll()" id="scrollBtn">▶️ 開始捲稿</button></div>
 <div id="script">稿會喺呢度捲…</div>
-<div class="row"><button id="hold" class="rec">🎙️ 㩒住講（放手送 Whisper）</button></div>
+<button class="alt" id="hideText">收起原文</button>
+<button id="localRec">錄音回聽</button><audio controls hidden id="playback"></audio>
+<p class="sub">對照原文：有冇漏咗條件，或者將「可能」講成「一定」？</p>
+<div class="row"><button id="hold" class="rec">按住錄音，放手送 Whisper</button></div>
 <p class="sub" id="status"></p><div id="result" class="sub"></div>
 <script>
 let wpm=80,timer=null,chunks=[],rec=null,stream=null;
+const hideText=document.querySelector('#hideText'),localRec=document.querySelector('#localRec'),playback=document.querySelector('#playback');
+hideText.onclick=()=>{
+ if(timer)toggleScroll();
+ const hide=!document.querySelector('#txt').hidden;
+ for(const el of document.querySelectorAll('#txt,#script,#scrollBtn,#result,input[type=file]'))el.hidden=hide;
+ hideText.textContent=hide?'對照原文':'收起原文';
+};
+let local;
+localRec.onclick=async()=>{
+ if(local?.state==='recording'){local.stop();return}
+ localRec.disabled=hold.disabled=true;
+ let mic;
+ try{
+ mic=await navigator.mediaDevices.getUserMedia({audio:true});
+ const parts=[];local=new MediaRecorder(mic);
+ local.ondataavailable=e=>parts.push(e.data);
+ local.onstop=()=>{
+ mic.getTracks().forEach(t=>t.stop());
+ if(playback.src)URL.revokeObjectURL(playback.src);
+ playback.src=URL.createObjectURL(new Blob(parts,{type:local.mimeType}));
+ playback.hidden=false;hold.disabled=false;localRec.textContent='再錄一次';status.textContent='只供本頁回聽，未上傳。';
+ };
+ local.start();localRec.textContent='停止錄音';status.textContent='錄音中';
+ }catch(e){mic?.getTracks().forEach(t=>t.stop());hold.disabled=false;status.textContent='請用 HTTPS 或 localhost 開啟，並允許使用咪高峰。'}
+ finally{localRec.disabled=false}
+};
 function ytId(u){const m=u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);return m?m[1]:''}
 function loadYT(){const id=ytId(document.getElementById('yt').value);if(!id){alert('認唔到 YouTube link');return}
 document.getElementById('player').innerHTML='<iframe src="https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}
@@ -30,7 +60,8 @@ function toggleScroll(){const el=document.getElementById('script'),btn=document.
 if(timer){clearInterval(timer);timer=null;btn.textContent='▶️ 開始捲稿';return}
 showScript();const words=(document.getElementById('txt').value.match(/\S+/g)||[]).length||100;
 const totalSec=words/wpm*60,dist=el.scrollHeight-el.clientHeight,step=dist/(totalSec*10);
-timer=setInterval(()=>{el.scrollTop+=step;if(el.scrollTop>=dist)toggleScroll()},100);btn.textContent='⏸️ 停'}
+if(dist<=0)return;let pos=el.scrollTop>=dist-1?0:el.scrollTop;
+timer=setInterval(()=>{pos+=step;el.scrollTop=pos;if(pos>=dist)toggleScroll()},100);btn.textContent='暫停'}
 const hold=document.getElementById('hold'),status=document.getElementById('status');
 async function startRec(e){e.preventDefault();try{stream=await navigator.mediaDevices.getUserMedia({audio:true});
 rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=sendWhisper;rec.start();status.textContent='🔴 錄緊…放手就送去 Whisper'}catch(err){status.textContent='開唔到咪：'+err.message}}

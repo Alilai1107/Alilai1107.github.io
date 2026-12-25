@@ -825,8 +825,8 @@ var PANELS = {
   running: { title: "🏃 跑步", bg: "running",
     text: "中環海濱長廊就係跑步路線。之後可以喺呢度放跑步紀錄、配速同賽事目標。" },
   study: { title: "📚 讀書", bg: "study",
-    text: "建築物嗰邊就係讀書頁。B2→C1 熱身遊戲：配對、Collocation 填空、Hedging 替換、Nuance Quiz、2 分鐘造句抽卡。",
-    links: [{ href: "study.html", label: "🎮 開 B2→C1 熱身遊戲" }, { href: "shadowing.html", label: "🎙️ 開 Shadowing 跟讀練習" }] },
+    text: "按學期同科目匯入講義，自動出題、重溫弱項，或者練英文讀寫同跟讀。",
+    links: [{ href: "learning.html", label: "進入 Learning Hub" }] },
   computer: { title: "💻 電腦", bg: "computer",
     text: "建築物入面就係電腦區。之後可以喺呢度放電腦工具、設定同心得。" },
   tools: { title: "🧰 小工具", bg: "tools",
@@ -897,14 +897,14 @@ $("detailBack").addEventListener("click", function () {
 
 /* #map 直接入地圖；#tools 直接入地圖小工具詳情（script.html 返回用，
    唔經雲端、唔經 script.html 重複入口頁） */
-if (location.hash === "#map" || location.hash === "#tools") {
+if (["#map","#tools","#study"].includes(location.hash)) {
   $("homeWrap").classList.add("home-hidden");
   $("mapPage").classList.add("show");
   document.body.classList.add("map-open");
   window.scrollTo(0, 0);
   if (typeof resetMapView === "function") resetMapView();
-  if (location.hash === "#tools") {
-    var toolsHotspot = document.querySelector('.hotspot[data-panel="tools"]');
+  if (location.hash === "#tools" || location.hash === "#study") {
+    var toolsHotspot = document.querySelector('.hotspot[data-panel="'+location.hash.slice(1)+'"]');
     if (toolsHotspot) toolsHotspot.click();
   }
 }
