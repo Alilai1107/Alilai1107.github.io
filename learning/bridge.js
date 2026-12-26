@@ -27,7 +27,8 @@
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const headers = { ...(opts.headers || {}) };
   if (key) headers['X-Access-Key'] = key;
-  if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  const isFormData = typeof FormData !== 'undefined' && opts.body instanceof FormData;
+  if (opts.body && !isFormData && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   try {
    const r = await fetch(base + path, { ...opts, headers, signal: ctrl.signal });
    let data = null;
@@ -57,6 +58,8 @@
    const api = {
     scope: info.scope,
     courses,
+    databases: Array.isArray(info.databases) && info.databases.length ? info.databases : ['Y2S1', 'Y2S2'],
+    obsidian: info.obsidian || null,
     get activeCourse() { return activeCourse; },
     setCourse(id) {
      activeCourse = id || '';
@@ -64,8 +67,54 @@
     },
     async refresh() {
      const fresh = await req('/studyos/health', { method: 'GET' }, 5000);
-     if (fresh?.ok) api.courses = fresh.courses || [];
+     if (fresh?.ok) {
+      api.courses = Array.isArray(fresh.courses) ? fresh.courses : [];
+      if (Array.isArray(fresh.databases) && fresh.databases.length) api.databases = fresh.databases;
+      api.obsidian = fresh.obsidian || null;
+      if (!api.courses.some(c => c.id === activeCourse)) {
+       activeCourse = (api.courses.find(c => c.due > 0) || api.courses[0] || {}).id || '';
+       try { localStorage.setItem('studyos-course', activeCourse); } catch {}
+      }
+     }
      return api.courses;
+    },
+    async cards(courseId, lesson = '') {
+     const p = new URLSearchParams();
+     const cid = courseId !== undefined ? courseId : activeCourse;
+     if (cid) p.set('course', cid);
+     if (lesson) p.set('lesson', lesson);
+     const q = p.toString() ? '?' + p.toString() : '';
+     const res = await req('/studyos/cards' + q, { method: 'GET' }, 15000);
+     if (res?.ok) {
+      if (Array.isArray(res.courses)) api.courses = res.courses;
+      if (Array.isArray(res.databases) && res.databases.length) api.databases = res.databases;
+     }
+     return res;
+    },
+    async upload({ database, course, files, saveToObsidian = true }) {
+     const fd = new FormData();
+     fd.append('database', String(database || '').trim());
+     fd.append('course', String(course || '').trim());
+     fd.append('saveToObsidian', saveToObsidian ? 'true' : 'false');
+     for (const f of (files || [])) fd.append('files', f, f.name);
+     const res = await req('/studyos/upload', { method: 'POST', body: fd }, 180000);
+     if (res?.ok) {
+      if (Array.isArray(res.courses)) api.courses = res.courses;
+      if (Array.isArray(res.databases) && res.databases.length) api.databases = res.databases;
+      if (res.courseId) api.setCourse(res.courseId);
+     }
+     return res;
+    },
+    async twin(courseId, firstId, secondId) {
+     const res = await req('/studyos/twin', {
+      method: 'POST',
+      body: JSON.stringify({
+       course: courseId || activeCourse,
+       first: firstId,
+       second: secondId
+      })
+     }, 30000);
+     return res ? res.prompt : null;
     },
     async next(lesson = '') {
      const p = new URLSearchParams();
@@ -84,14 +133,31 @@
      return out;
     },
     async search(query, opts = {}) {
-     return req('/studyos/ctx', {
+     const payload = {
+      query,
+      limit: opts.limit || 5,
+      literal: !!opts.literal,
+      all: !!opts.all
+     };
+     if (opts.term) payload.term = opts.term;
+     if (opts.course !== undefined) payload.course = opts.course;
+     else if (!opts.all && !opts.term) payload.course = activeCourse;
+     return req('/studyos/ctx', { method: 'POST', body: JSON.stringify(payload) }, 60000);
+    },
+    async listReflections(limit = 30) {
+     const q = '?limit=' + encodeURIComponent(limit);
+     return req('/studyos/reflections' + q, { method: 'GET' }, 15000);
+    },
+    async saveReflection(payload) {
+     return req('/studyos/reflections', { method: 'POST', body: JSON.stringify(payload || {}) }, 30000);
+    },
+    async searchReflections(query, opts = {}) {
+     return req('/studyos/reflections/search', {
       method: 'POST',
       body: JSON.stringify({
        query,
-       course: opts.course !== undefined ? opts.course : activeCourse,
-       limit: opts.limit || 5,
-       literal: !!opts.literal,
-       all: !!opts.all
+       limit: opts.limit || 8,
+       literal: !!opts.literal
       })
      }, 60000);
     }

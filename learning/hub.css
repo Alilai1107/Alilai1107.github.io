@@ -19,8 +19,18 @@ textarea.paper{min-height:clamp(210px,38dvh,430px);background:repeating-linear-g
 .primary{background:var(--ink);color:#fff;border-color:transparent}
 .hero{position:relative;isolation:isolate;overflow:hidden;background:var(--ink);padding:clamp(21px,5vw,32px);border-radius:24px;color:white;margin:6px 0 24px}
 .hero:after{content:'';position:absolute;z-index:-1;width:260px;height:260px;right:-95px;top:-100px;border-radius:46%;transform:rotate(36deg);background:repeating-radial-gradient(ellipse at center,transparent 0 10px,#cae9ad36 11px 12px)}
-.hero small{color:#d5ebdd;letter-spacing:1px}.hero h1{margin:12px 0 6px}.hero p{color:#d3e5dc;font-size:15px;max-width:80%}.hero button{background:var(--leaf);color:var(--ink);border:none;margin-top:10px;min-width:46%}
+.hero small{color:#d5ebdd;letter-spacing:.6px}.hero h1{margin:10px 0 8px}.hero p{color:#d3e5dc;font-size:15px;max-width:86%}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.hero button{background:var(--leaf);color:var(--ink);border:none;margin-top:0;min-width:0}
+.hero button.hero-main{min-width:46%}
+.hero button.hero-secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);font-size:14px;min-height:42px;padding:8px 14px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.badge{display:inline-flex;align-items:center;font-size:13px;font-weight:650;padding:4px 10px;border-radius:999px;background:#e4ede3;color:var(--ink)}
+.hero .badge{background:rgba(255,255,255,.16);color:#edf9f0}
+.hero .badge-warn{background:#f8d9a0;color:#4a2b07}
+.badge-warn{background:#fff0d6;color:#77451b}
 .grid,.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.filters-3{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr)}
 .tile,.card,details{border:1px solid var(--line);background:#fff;border-radius:19px;padding:clamp(15px,3vw,22px);margin:14px 0}
 .tile{text-align:left;margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:19px}
 .tile small{font-weight:450}.tile b{font:italic 18px Georgia;color:#25685d;background:#e5f0e9;border-radius:12px;padding:6px 10px;margin-bottom:8px}
@@ -35,8 +45,14 @@ nav [aria-current]{background:#dcebdc;color:var(--ink)}
 [hidden]{display:none!important}summary{cursor:pointer;font-weight:650;padding-block:6px}
 blockquote{border-left:3px solid #6d9b86;background:#edf4ec;padding:14px;white-space:pre-wrap;border-radius:0 10px 10px 0}
 #message:not(:empty),.warn{padding:12px;background:#fff0d6;color:#77451b;border-radius:12px;margin-bottom:14px;overflow-wrap:anywhere}
+.upload-result{padding:14px;background:#e8f5e9;border:1px solid #b9dfc0;color:var(--ink);border-radius:14px;margin:14px 0}
+.file-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.file-chip{font-size:13px;font-weight:600;background:#edf4ec;color:var(--ink);padding:5px 10px;border-radius:999px;border:1px solid var(--line)}
+.inline-check{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px 0 14px;cursor:pointer}
+.inline-check input[type=checkbox]{min-height:20px;width:20px;margin:0;flex:0 0 auto}
+.course-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 input[type=range]{accent-color:var(--ink);padding:0}input[type=checkbox]{display:inline-block;width:auto;vertical-align:middle;margin:0 10px 0 0;accent-color:var(--ink)}
 .list{width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}
 footer{margin-top:22px}.big{font: bold 44px Georgia;color:var(--ink)}.pre{white-space:pre-wrap}
-@media(max-width:500px){header{padding:14px 0;margin-bottom:15px}header a{font-size:19px}#net{font-size:12px}.grid,.filters{gap:9px}.tile{padding:14px;font-size:17px}.tile small{font-size:13px}nav{gap:5px}nav button{padding:8px}.hero p{max-width:93%}.row button{padding-inline:11px}}
+@media(max-width:500px){header{padding:14px 0;margin-bottom:15px}header a{font-size:19px}#net{font-size:12px}.grid,.filters{gap:9px}.filters-3{grid-template-columns:1fr}.tile{padding:14px;font-size:17px}.tile small{font-size:13px}nav{gap:5px}nav button{padding:8px}.hero p{max-width:100%}.hero button.hero-main{width:100%}.row button{padding-inline:11px}}
 @media(hover:hover){button:hover:not(:disabled){box-shadow:0 0 0 2px #79978b}}
