@@ -236,12 +236,12 @@ function library(preselectDb=''){
    for(const f of [...fileInput.files])el(chips,'span',f.name+' · '+fmtSize(f.size),'file-chip');
   };
 
-  const baseDbs=[...new Set(['Y2S1','Y2S2',...(api.databases||[])])];
+  const baseDbs=[...new Set(['Y2S1','Y2S2','Knowledge',...(api.databases||[])])];
   const dbOpts=[...baseDbs.map(d=>[d,d]),['__new__','＋ 新建 Database…']];
   const defaultDb=preselectDb&&baseDbs.includes(preselectDb)?preselectDb:(pack.isLive&&baseDbs.includes(pack.sem)?pack.sem:baseDbs[0]);
   const newDbWrap=el(uploadCard,'div');newDbWrap.hidden=true;
   const newDbInput=el(el(newDbWrap,'label','新 Database 名稱'),'input');
-  newDbInput.type='text';newDbInput.placeholder='例如：Y2S2、Y3S1、Exam';
+  newDbInput.type='text';newDbInput.placeholder='例如：Y2S2、Y3S1、Knowledge';
 
   const dbSelect=choose(uploadCard,'揀選 Database',dbOpts,defaultDb,v=>{
    newDbWrap.hidden=v!=='__new__';
@@ -250,9 +250,9 @@ function library(preselectDb=''){
   // Place newDbWrap right after dbSelect's label
   dbSelect.parentElement.after(newDbWrap);
 
-  const courseLabel=el(uploadCard,'label','科目代號');
+  const courseLabel=el(uploadCard,'label','科目代號 / 主題');
   const courseInput=el(courseLabel,'input');
-  courseInput.type='text';courseInput.placeholder='例如：PSY205、COUN200';
+  courseInput.type='text';courseInput.placeholder='例如：PSY205、COUN200、TED、Computer、Skill';
   if(pack.isLive&&pack.sub)courseInput.value=pack.sub;
   const dlId='studyos-course-codes';
   courseInput.setAttribute('list',dlId);
@@ -267,8 +267,9 @@ function library(preselectDb=''){
   const getDbVal=()=>dbSelect.value==='__new__'?newDbInput.value.trim():dbSelect.value;
   function updateObsLabel(){
    const dbv=getDbVal()||'<Database>';
-   const cv=courseInput.value.trim()||'<Course>';
-   obsSpan.textContent='同時將一手原檔存入 Obsidian（Academic/'+dbv+'/'+cv+'）';
+   const cv=courseInput.value.trim()||'<Topic>';
+   const target=dbv.toLowerCase()==='knowledge'?'Knowledge/'+cv:'Academic/'+dbv+'/'+cv;
+   obsSpan.textContent='同時將一手原檔存入 Obsidian（'+target+'）';
   }
   newDbInput.oninput=updateObsLabel;
   courseInput.oninput=updateObsLabel;
