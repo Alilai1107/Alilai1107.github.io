@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" sizes="180x180" href="favicon.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <title>小工具</title>
 <style>
   *{box-sizing:border-box}
@@ -81,6 +83,29 @@
   textarea#tts-text::placeholder{color:#b9a3dd}
   .tts-note{color:#d9c9f5;font-size:13px;margin:8px 0 0}
   #audio-player{width:100%;margin:14px 0 4px}
+  #url-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .url-row{display:flex;gap:8px;align-items:center}
+  .url-row input[type=url]{flex:1;margin:0}
+  .url-del{flex:none;width:40px;height:40px;border-radius:999px;border:1px solid rgba(216,191,255,.35);
+    background:rgba(255,255,255,.1);color:#e2d4fa;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+  .url-del:active{transform:scale(.95)}
+  #batch-results{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+  .batch-item{border-radius:18px;padding:15px 16px;
+    background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    border:1px solid rgba(216,191,255,.3);box-shadow:0 8px 22px rgba(10,4,30,.35)}
+  .batch-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+  .batch-title{font-weight:700;font-size:15px;word-break:break-word;min-width:0}
+  .batch-badge{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;
+    background:rgba(255,255,255,.12);color:#e2d4fa}
+  .batch-badge.run{background:rgba(192,132,252,.35);color:#fff}
+  .batch-badge.ok{background:rgba(74,222,128,.25);color:#bbf7d0}
+  .batch-badge.err{background:rgba(248,113,113,.25);color:#fecaca}
+  .batch-err{color:#fecaca;font-size:13.5px;margin-top:6px;line-height:1.5}
+  .batch-item .actions{margin:10px 0 0}
+  .batch-item audio{width:100%;margin-top:10px}
+  .batch-preview{margin-top:10px;font-size:13.5px;color:#e2d4fa}
+  .batch-preview summary{cursor:pointer;color:#d8bfff;font-weight:700}
+  .batch-preview pre{white-space:pre-wrap;font-family:inherit;line-height:1.65;margin:8px 0 0;max-height:260px;overflow:auto}
 
 </style>
 </head>
@@ -127,9 +152,9 @@
   <button class="backhub" type="button" data-back="tools" onclick="backToTools()">← 返回小工具</button>
   <h2 class="group">🔄 轉檔案</h2>
   <div class="hub">
-    <button class="card" type="button" data-tool="ff" onclick="showTool(\'ff\')"><span class="icon">📄</span><span class="txt"><span class="name">文件轉檔<small class="code">ff</small></span><span class="desc">Word、PowerPoint、Excel 嗰啲文件，自己揀轉咩格式</span></span></button>
-    <button class="card" type="button" data-tool="fp" onclick="showTool(\'fp\')"><span class="icon">🖼️</span><span class="txt"><span class="name">圖片轉檔<small class="code">fp</small></span><span class="desc">咩相都得，自己揀轉咩格式</span></span></button>
-    <button class="card" type="button" data-tool="fs" onclick="showTool(\'fs\')"><span class="icon">🎧</span><span class="txt"><span class="name">音訊轉檔<small class="code">fs</small></span><span class="desc">錄音轉格式，自己揀轉咩格式</span></span></button>
+    <button class="card" type="button" data-tool="ff" onclick="showTool('ff')"><span class="icon">📄</span><span class="txt"><span class="name">文件轉檔<small class="code">ff</small></span><span class="desc">Word / PPT / Excel、PDF 轉 MD（合併 pm）、MD 轉 PDF，支援多檔</span></span></button>
+    <button class="card" type="button" data-tool="fp" onclick="showTool('fp')"><span class="icon">🖼️</span><span class="txt"><span class="name">圖片轉檔<small class="code">fp</small></span><span class="desc">咩相都得，自己揀轉咩格式，支援多檔</span></span></button>
+    <button class="card" type="button" data-tool="fs" onclick="showTool('fs')"><span class="icon">🎧</span><span class="txt"><span class="name">音訊轉檔<small class="code">fs</small></span><span class="desc">錄音轉格式，自己揀轉咩格式，支援多檔</span></span></button>
   </div>
 </section>
 
@@ -155,7 +180,7 @@
     <p class="fmt">匯出格式：</p>
     <span class="pill fmtpill on" data-format="mp3">mp3</span><span class="pill fmtpill" data-format="wav">wav</span><span class="pill fmtpill" data-format="m4a">m4a</span><span class="pill fmtpill" data-format="flac">flac</span>
   </div>
-  <input type="url" id="url" placeholder="貼視頻 link（YouTube 等）" inputmode="url" autocomplete="off" hidden>
+  <div id="url-list" hidden></div>
   <p class="or" id="or" hidden>— 或者 —</p>
   <label class="drop" id="drop"><span id="drop-text">📁 撳呢度揀檔案</span><input type="file" id="file" hidden></label>
   <button class="go" id="go" type="button">開始</button>
@@ -192,6 +217,7 @@
   <button id="copy" type="button" hidden>📋 複製全文</button>
 </div>
 <div id="result" hidden></div>
+<div id="batch-results" hidden></div>
 
 <script>
 "use strict";
@@ -230,24 +256,106 @@ var TOOLS = {
   dlmp3: {group:"media", label:"⬇️ 下載 MP3", code:"mp3", mode:"download", fmt:"mp3", download:true},
   dlmp4: {group:"media", label:"🎞️ 下載 MP4", code:"mp4", mode:"download", fmt:"mp4", download:true},
   ff:  {group:"convert",  label:"📄 文件轉檔", code:"ff", mode:"convert",  tool:"ff",
-        accept:".pptx,.ppt,.odp,.xlsx,.xls,.ods,.docx,.doc,.odt", formats:["pdf","docx","odt","txt"], drop:"📁 撳呢度揀文件（Word / PowerPoint / Excel 等）"},
+        accept:".pptx,.ppt,.odp,.xlsx,.xls,.ods,.docx,.doc,.odt,.pdf,.md,.markdown,.txt,application/pdf", formats:["pdf","md","docx","odt","txt"], drop:"📁 撳呢度揀文件（支援多檔：Office / PDF→MD / MD→PDF）"},
   fp:  {group:"convert",  label:"🖼️ 圖片轉檔", code:"fp",   mode:"convert",  tool:"fp",
-        accept:"image/*,.heic,.heif", formats:["jpg","png","webp","heic"], drop:"📁 撳呢度揀相"},
+        accept:"image/*,.heic,.heif", formats:["jpg","png","webp","heic"], drop:"📁 撳呢度揀相（支援多張）"},
   fs:  {group:"convert",  label:"🎧 音訊轉檔", code:"fs",    mode:"convert",  tool:"fs",
-        accept:"audio/*,.m4a,.mp3,.wav,.flac,.aac,.ogg", formats:["mp3","wav","m4a","flac"], drop:"📁 撳呢度揀音訊檔"},
+        accept:"audio/*,.m4a,.mp3,.wav,.flac,.aac,.ogg", formats:["mp3","wav","m4a","flac"], drop:"📁 撳呢度揀音訊檔（支援多個）"},
   cpr: {group:"compress", label:"🗜️ 壓縮檔案", code:"cpr",    mode:"compress", tool:"cpr",
-        accept:".mp4,.mp3,.pdf,.docx,.png,.jpg,.jpeg", drop:"📁 撳呢度揀要壓縮嘅檔案"},
+        accept:".mp4,.mp3,.pdf,.docx,.png,.jpg,.jpeg", drop:"📁 撳呢度揀要壓縮嘅檔案（支援多個）"},
   cf:  {group:"compress", label:"📑 合併 PDF", code:"cf",     mode:"compress", tool:"cf",
-        accept:".pdf,application/pdf", multiple:true, drop:"📁 撳呢度揀多個 PDF（跟揀嘅順序合併）"}
+        accept:".pdf,application/pdf", mergeAll:true, drop:"📁 撳呢度揀多個 PDF（跟揀嘅順序合併）"}
 };
 var tool = "", lang = "auto", format = "mp3", files = [], ttsLang = "c";
 var statusEl = document.getElementById("status");
 var resultEl = document.getElementById("result");
+var batchEl = document.getElementById("batch-results");
 var actionsEl = document.getElementById("actions");
 var pdfLink = document.getElementById("pdf-link");
 var fileLink = document.getElementById("file-link");
 var goBtn = document.getElementById("go");
 var fileInput = document.getElementById("file");
+var urlListEl = document.getElementById("url-list");
+
+function selectFormatPill(fm) {
+  var row = document.getElementById("fmtrow");
+  var found = false;
+  row.querySelectorAll(".fmtpill").forEach(function (x) {
+    var on = x.dataset.format === fm;
+    x.classList.toggle("on", on);
+    if (on) found = true;
+  });
+  if (found) format = fm;
+}
+
+function makeUrlRow(val) {
+  var row = document.createElement("div");
+  row.className = "url-row";
+  var inp = document.createElement("input");
+  inp.type = "url";
+  inp.inputMode = "url";
+  inp.autocomplete = "off";
+  inp.value = val || "";
+  var del = document.createElement("button");
+  del.type = "button";
+  del.className = "url-del";
+  del.textContent = "✕";
+  del.setAttribute("aria-label", "刪除連結");
+  del.onclick = function () {
+    row.remove();
+    syncUrlRows();
+  };
+  inp.addEventListener("input", function () {
+    if (inp.value.indexOf("\n") >= 0) {
+      var lines = inp.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (lines.length) {
+        inp.value = lines[0];
+        var ref = row.nextSibling;
+        for (var i = 1; i < lines.length; i++) {
+          urlListEl.insertBefore(makeUrlRow(lines[i]), ref);
+        }
+      }
+    }
+    syncUrlRows();
+  });
+  row.appendChild(inp);
+  row.appendChild(del);
+  return row;
+}
+
+function syncUrlRows() {
+  var rows = Array.prototype.slice.call(urlListEl.querySelectorAll(".url-row"));
+  // 移除中間已經清空嘅多餘格，保留最後一格作為新增入口
+  for (var i = rows.length - 2; i >= 0; i--) {
+    var v = rows[i].querySelector("input").value.trim();
+    if (!v) { rows[i].remove(); rows.splice(i, 1); }
+  }
+  if (!rows.length || rows[rows.length - 1].querySelector("input").value.trim() !== "") {
+    var nr = makeUrlRow("");
+    urlListEl.appendChild(nr);
+    rows.push(nr);
+  }
+  rows.forEach(function (r, idx) {
+    var inp = r.querySelector("input");
+    var del = r.querySelector(".url-del");
+    var isLastEmpty = (idx === rows.length - 1) && !inp.value.trim();
+    inp.placeholder = idx === 0
+      ? "貼第 1 條影片 link（YouTube 等）"
+      : ("貼第 " + (idx + 1) + " 條 link（選填，完成上一條自動繼續）");
+    del.hidden = isLastEmpty || rows.length === 1;
+  });
+}
+
+function resetUrlList() {
+  urlListEl.innerHTML = "";
+  syncUrlRows();
+}
+
+function getUrls() {
+  return Array.prototype.slice.call(urlListEl.querySelectorAll("input"))
+    .map(function (inp) { return inp.value.trim(); })
+    .filter(Boolean);
+}
 
 document.querySelectorAll(".langpill").forEach(function (p) {
   p.onclick = function () {
@@ -323,19 +431,23 @@ function showTool(name) {
   tool = name;
   files = [];
   fileInput.value = "";
-  fileInput.multiple = !!t.multiple;   // 只有 cf 可以多檔
+  fileInput.multiple = true;           // 全部檔案工具都支援多檔匯入
   fileInput.accept = t.media ? "audio/*,.m4a,.mp3,.mp4,.wav,.qta" : (t.accept || "");
   document.getElementById("backgroup").textContent =
     "← 返回" + GROUP_LABELS[t.group];
   document.getElementById("panel-title").innerHTML = t.label +
     (t.code ? ' <small class="code">' + t.code + '</small>' : "");
   document.getElementById("langrow").hidden = !t.media;
-  document.getElementById("url").hidden = !(t.media || t.download) || !!t.live;
+  var showUrls = (t.media || t.download) && !t.live;
+  urlListEl.hidden = !showUrls;
+  if (showUrls) resetUrlList();
   document.getElementById("or").hidden = !t.media || !!t.live || !!t.download;
   document.getElementById("drop").hidden = !!t.live || !!t.tts || !!t.download;
   document.getElementById("live-box").hidden = !t.live;
   document.getElementById("tts-box").hidden = !t.tts;
   document.getElementById("audio-player").hidden = true;
+  batchEl.hidden = true;
+  batchEl.innerHTML = "";
   goBtn.hidden = !!t.live;
   document.getElementById("fmtrow").hidden = !t.formats;
   if (t.formats) {
@@ -353,7 +465,7 @@ function showTool(name) {
   fixed.hidden = !t.fixedFormat;
   if (t.fixedFormat) fixed.textContent = "匯出格式：" + t.fixedFormat;
   document.getElementById("drop-text").textContent =
-    t.media ? "📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav / qta）" : t.drop;
+    t.media ? "📁 撳呢度揀錄音檔（支援多個：m4a / mp3 / mp4 / wav / qta）" : t.drop;
   goBtn.textContent = t.label + "，開始";
   show("panel");
   try { history.replaceState(null, "", "#" + name); } catch (e) {}
@@ -385,17 +497,27 @@ window.addEventListener("hashchange", function () {
 
 fileInput.onchange = function (e) {
   files = Array.prototype.slice.call(e.target.files || []);
-  if (!TOOLS[tool] || !TOOLS[tool].multiple) files = files.slice(0, 1);
-  document.getElementById("drop-text").textContent = files.length
-    ? ("📁 " + files.map(function (f) { return f.name; }).join("、"))
-    : (TOOLS[tool] && !TOOLS[tool].media ? TOOLS[tool].drop
-       : "📁 撳呢度揀錄音檔（m4a / mp3 / mp4 / wav / qta）");
-  if (files.length) document.getElementById("url").value = "";
+  var t = TOOLS[tool];
+  if (files.length === 1) {
+    document.getElementById("drop-text").textContent = "📁 " + files[0].name;
+  } else if (files.length > 1) {
+    document.getElementById("drop-text").textContent =
+      "📁 已揀 " + files.length + " 個檔案：" + files.map(function (f) { return f.name; }).join("、");
+  } else {
+    document.getElementById("drop-text").textContent =
+      (t && !t.media) ? t.drop : "📁 撳呢度揀錄音檔（支援多個：m4a / mp3 / mp4 / wav / qta）";
+  }
+  // ff 自動切換目標格式：揀 PDF 自動預設輸出 md（原 pm），揀 MD/Office 就預設輸出 pdf
+  if (tool === "ff" && files.length) {
+    var firstExt = (files[0].name.split(".").pop() || "").toLowerCase();
+    if (firstExt === "pdf") selectFormatPill("md");
+    else if (format === "md") selectFormatPill("pdf");
+  }
 };
 
 function fail(message) { statusEl.textContent = "❌ " + message; }
 
-async function poll(job) {
+async function poll(job, prefix) {
   var stageText = {
     downloading: "⬇️ 下載緊視頻音訊…",
     transcribing: "🎙️ 轉錄緊…",
@@ -413,75 +535,216 @@ async function poll(job) {
     var j = await r.json().catch(function () { return {}; });
     if (!r.ok) throw new Error(j.error || ("查狀態失敗 HTTP " + r.status));
     var secs = Math.round((Date.now() - t0) / 1000);
-    statusEl.textContent = (stageText[j.stage] || "🎙️ 處理緊…") + " " + secs + " 秒" +
+    statusEl.textContent = (prefix ? prefix + "｜" : "") +
+      (stageText[j.stage] || "🎙️ 處理緊…") + " " + secs + " 秒" +
       (j.title ? "｜" + j.title : "");
     if (j.state === "done") return j;
     if (j.state === "error") throw new Error(j.error || "處理出錯");
   }
 }
 
+async function runOneTask(t, item, prefix) {
+  var fd = new FormData();
+  fd.append("mode", t.mode);
+  fd.append("key", key);
+  if (t.media) fd.append("lang", lang);
+  if (t.tool) fd.append("tool", t.tool);
+  var itemFmt = format;
+  if (t.tool === "ff" && item.file) {
+    var fext = (item.file.name.split(".").pop() || "").toLowerCase();
+    if (fext === "pdf") itemFmt = "md";
+    else if ((fext === "md" || fext === "markdown" || fext === "txt") || itemFmt === "md") itemFmt = "pdf";
+  }
+  if (t.formats) fd.append("format", itemFmt);
+  if (t.fixedFormat) fd.append("format", t.fixedFormat);
+  if (t.fmt) fd.append("format", t.fmt);
+  if (item.kind === "tts") { fd.append("text", item.text); fd.append("tts_lang", ttsLang); }
+  else if (item.kind === "url") fd.append("url", item.url);
+  else if (item.kind === "file") fd.append("audio", item.file);
+  else if (item.kind === "files") item.files.forEach(function (f) { fd.append("audio", f); });
+  var r = await fetch(base + "/run", { method: "POST", body: fd });
+  var d = await r.json().catch(function () { return {}; });
+  if (!r.ok) throw new Error(d.error || ("失敗 HTTP " + r.status));
+  var job = d.job_id;
+  if (!job) throw new Error("伺服器冇俾 job id");
+  statusEl.textContent = (prefix ? prefix + "｜" : "") + "✅ 已送達 Mac…";
+  var done = await poll(job, prefix);
+  return { job: job, done: done };
+}
+
+function makeBatchCard(idx, total, label) {
+  var card = document.createElement("div");
+  card.className = "batch-item";
+  var head = document.createElement("div");
+  head.className = "batch-head";
+  var title = document.createElement("div");
+  title.className = "batch-title";
+  title.textContent = "#" + (idx + 1) + "/" + total + " " + label;
+  var badge = document.createElement("span");
+  badge.className = "batch-badge";
+  badge.textContent = "⏳ 排隊中";
+  head.appendChild(title);
+  head.appendChild(badge);
+  card.appendChild(head);
+  var body = document.createElement("div");
+  card.appendChild(body);
+  return { el: card, title: title, badge: badge, body: body };
+}
+
+function fillBatchDone(card, idx, total, res) {
+  var job = res.job, done = res.done;
+  if (done.title) card.title.textContent = "#" + (idx + 1) + "/" + total + " " + done.title;
+  card.badge.className = "batch-badge ok";
+  card.badge.textContent = "✅ 完成";
+  card.body.innerHTML = "";
+  if (done.file && /\.mp3$/i.test(done.file)) {
+    var audio = document.createElement("audio");
+    audio.controls = true;
+    audio.src = base + "/file/" + job + "?inline=1&key=" + encodeURIComponent(key);
+    card.body.appendChild(audio);
+  }
+  var act = document.createElement("div");
+  act.className = "actions";
+  if (done.pdf) {
+    var aPdf = document.createElement("a");
+    aPdf.className = "pdf";
+    aPdf.href = base + "/pdf/" + job + "?key=" + encodeURIComponent(key);
+    aPdf.download = "";
+    aPdf.textContent = "📄 下載 PDF";
+    act.appendChild(aPdf);
+  }
+  if (done.file) {
+    var aFile = document.createElement("a");
+    aFile.className = "dl";
+    aFile.href = base + "/file/" + job + "?key=" + encodeURIComponent(key);
+    aFile.download = "";
+    aFile.textContent = "⬇️ 下載：" + done.file;
+    act.appendChild(aFile);
+  }
+  if (done.result) {
+    var btnCopy = document.createElement("button");
+    btnCopy.type = "button";
+    btnCopy.textContent = "📋 複製全文";
+    btnCopy.onclick = function () {
+      navigator.clipboard.writeText(done.result || "");
+      btnCopy.textContent = "✅ 已複製";
+      setTimeout(function () { btnCopy.textContent = "📋 複製全文"; }, 1800);
+    };
+    act.appendChild(btnCopy);
+  }
+  if (act.childNodes.length) card.body.appendChild(act);
+  if (done.result) {
+    var det = document.createElement("details");
+    det.className = "batch-preview";
+    var sum = document.createElement("summary");
+    sum.textContent = "睇文字結果";
+    var pre = document.createElement("pre");
+    pre.textContent = done.result;
+    det.appendChild(sum);
+    det.appendChild(pre);
+    card.body.appendChild(det);
+  }
+}
+
 goBtn.onclick = async function () {
   var t = TOOLS[tool];
   if (!t) { fail("揀個工具先"); return; }
-  var url = (t.media || t.download) ? document.getElementById("url").value.trim() : "";
+  var urls = (t.media || t.download) ? getUrls() : [];
   var ttsText = t.tts ? document.getElementById("tts-text").value.trim() : "";
   if (t.tts && !ttsText) { fail("打啲文字先"); return; }
   if (t.tts && ttsText.length > 2000) { fail("文字太長，上限 2000 字"); return; }
-  if (t.download && !url) { fail("貼影片 link 先"); return; }
-  if (t.media && !url && !files.length) { fail("貼視頻 link，或者揀錄音檔"); return; }
+  if (t.download && !urls.length) { fail("貼影片 link 先"); return; }
+  if (t.media && !urls.length && !files.length) { fail("貼視頻 link，或者揀錄音檔"); return; }
   if (!t.media && !t.tts && !t.download && !files.length) { fail("揀檔案先"); return; }
   if (tool === "cf" && files.length < 2) { fail("合併 PDF 要揀兩個或以上檔案"); return; }
+
+  var queue = [];
+  if (t.tts) {
+    queue.push({ kind: "tts", label: "文字轉語音", text: ttsText });
+  } else if (t.mergeAll) {
+    queue.push({ kind: "files", label: files.length + " 個 PDF 合併", files: files.slice() });
+  } else {
+    urls.forEach(function (u) { queue.push({ kind: "url", label: u, url: u }); });
+    files.forEach(function (f) { queue.push({ kind: "file", label: f.name, file: f }); });
+  }
+
   resultEl.hidden = true;
   actionsEl.hidden = true;
   pdfLink.hidden = true;
   fileLink.hidden = true;
   document.getElementById("audio-player").hidden = true;
   document.getElementById("copy").hidden = true;
+  batchEl.innerHTML = "";
+  batchEl.hidden = queue.length <= 1;
   goBtn.disabled = true;
-  statusEl.textContent = "送緊去 Mac…";
-  try {
-    var fd = new FormData();
-    fd.append("mode", t.mode);
-    fd.append("key", key);
-    if (t.media) fd.append("lang", lang);
-    if (t.tool) fd.append("tool", t.tool);
-    if (t.formats) fd.append("format", format);
-    if (t.fixedFormat) fd.append("format", t.fixedFormat);
-    if (t.fmt) fd.append("format", t.fmt);
-    if (t.tts) { fd.append("text", ttsText); fd.append("tts_lang", ttsLang); }
-    else if (url) fd.append("url", url);
-    else files.forEach(function (f) { fd.append("audio", f); });
-    var r = await fetch(base + "/run", { method: "POST", body: fd });
-    var d = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(d.error || ("失敗 HTTP " + r.status));
-    var job = d.job_id;
-    if (!job) throw new Error("伺服器冇俾 job id");
-    statusEl.textContent = "✅ 已送達 Mac…";
-    var done = await poll(job);
-    resultEl.textContent = done.result || "";
-    resultEl.hidden = !done.result;
-    actionsEl.hidden = false;
-    document.getElementById("copy").hidden = !done.result;
-    if (done.pdf) {
-      pdfLink.href = base + "/pdf/" + job + "?key=" + encodeURIComponent(key);
-      pdfLink.hidden = false;
+
+  if (queue.length === 1) {
+    statusEl.textContent = "送緊去 Mac…";
+    try {
+      var res = await runOneTask(t, queue[0], "");
+      var job = res.job, done = res.done;
+      resultEl.textContent = done.result || "";
+      resultEl.hidden = !done.result;
+      actionsEl.hidden = false;
+      document.getElementById("copy").hidden = !done.result;
+      if (done.pdf) {
+        pdfLink.href = base + "/pdf/" + job + "?key=" + encodeURIComponent(key);
+        pdfLink.hidden = false;
+      }
+      if (done.file) {
+        fileLink.href = base + "/file/" + job + "?key=" + encodeURIComponent(key);
+        fileLink.textContent = "⬇️ 下載返落手機：" + done.file;
+        fileLink.hidden = false;
+        if (/\.mp3$/i.test(done.file)) {
+          var player = document.getElementById("audio-player");
+          player.src = base + "/file/" + job + "?inline=1&key=" + encodeURIComponent(key);
+          player.hidden = false;
+        }
+      }
+      statusEl.textContent = "✅ 完成" + (done.title ? "｜" + done.title : "");
+    } catch (e) {
+      if (e instanceof TypeError) fail("please connect to tailscale");
+      else fail(e.message);
     }
-    if (done.file) {
-      fileLink.href = base + "/file/" + job + "?key=" + encodeURIComponent(key);
-      fileLink.textContent = "⬇️ 下載返落手機：" + done.file;
-      fileLink.hidden = false;
-      if (/\.mp3$/i.test(done.file)) {
-        var player = document.getElementById("audio-player");
-        player.src = base + "/file/" + job + "?inline=1&key=" + encodeURIComponent(key);
-        player.hidden = false;
+    goBtn.disabled = false;
+    return;
+  }
+
+  // 多項排隊順序執行：一條做完即出下載掣，跟住自動做下一條
+  var cards = queue.map(function (item, idx) {
+    var c = makeBatchCard(idx, queue.length, item.label);
+    batchEl.appendChild(c.el);
+    return c;
+  });
+  var okCount = 0, errCount = 0;
+  for (var i = 0; i < queue.length; i++) {
+    var prefix = "排隊第 " + (i + 1) + "/" + queue.length + " 項";
+    cards[i].badge.className = "batch-badge run";
+    cards[i].badge.textContent = "⚙️ 處理緊";
+    statusEl.textContent = prefix + "｜送緊去 Mac…";
+    try {
+      var bres = await runOneTask(t, queue[i], prefix);
+      fillBatchDone(cards[i], i, queue.length, bres);
+      okCount++;
+    } catch (e) {
+      errCount++;
+      var msg = (e instanceof TypeError) ? "please connect to tailscale" : (e.message || "處理出錯");
+      cards[i].badge.className = "batch-badge err";
+      cards[i].badge.textContent = "❌ 失敗";
+      var errEl = document.createElement("div");
+      errEl.className = "batch-err";
+      errEl.textContent = msg;
+      cards[i].body.appendChild(errEl);
+      if (e instanceof TypeError) {
+        fail("please connect to tailscale");
+        break;
       }
     }
-    statusEl.textContent = "✅ 完成" + (done.title ? "｜" + done.title : "");
-  } catch (e) {
-    // A failed fetch means the Mac cannot be reached at all:
-    // almost always Tailscale is off on this device.
-    if (e instanceof TypeError) fail("please connect to tailscale");
-    else fail(e.message);
+  }
+  if (errCount === 0) {
+    statusEl.textContent = "✅ 全部完成（" + okCount + "／" + queue.length + " 項）";
+  } else {
+    statusEl.textContent = "⚠️ 排隊完成：成功 " + okCount + " 項，失敗 " + errCount + " 項";
   }
   goBtn.disabled = false;
 };

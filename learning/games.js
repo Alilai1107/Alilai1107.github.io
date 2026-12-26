@@ -1,40 +1,4 @@
 const Games=(()=>{
- const concepts=[
-  ['Free Recall','Retrieving previously learned information from memory with no answer options or explicit retrieval cues. Note whether any hidden cue is present.'],
-  ['Recognition','Identifying previously encountered information when the item itself is presented among options. Correct recognition does not guarantee independent recall.'],
-  ['Negative Reinforcement','A behavior removes or avoids an aversive stimulus, increasing the future frequency of that behavior. Negative means removal; reinforcement means behavior increases.'],
-  ['Positive Reinforcement','A behavior adds a stimulus afterward, increasing the future frequency of that behavior. Positive means addition, not moral approval.'],
-  ['Negative Punishment','A behavior removes a valued stimulus afterward, decreasing the future frequency of that behavior. Must verify that the target behavior actually decreases.'],
-  ['Positive Punishment','A behavior adds an aversive stimulus afterward, decreasing the future frequency of that behavior. Classification depends on observed behavior frequency, not intent.'],
-  ['Random Assignment','Using a random procedure to allocate enrolled participants into experimental conditions so groups are comparable at baseline, supporting internal validity.'],
-  ['Random Sampling','Using a random procedure to select participants from a target population so the sample represents that population, supporting external validity.'],
-  ['Sensory Register','The initial, brief memory store that holds raw sensory input (iconic or echoic) for fractions of a second to a few seconds before attention selects information for further processing.'],
-  ['Working Memory','An active, limited-capacity system that temporarily holds and manipulates information during complex cognitive tasks such as reasoning, comprehension, and mental arithmetic.'],
-  ['Proactive Interference','Previously learned information disrupts the recall or learning of newer information (old interferes with new).'],
-  ['Retroactive Interference','Newly learned information disrupts the recall of previously learned information (new interferes with old).']
- ];
- const demo={
-  id:'demo',
-  sem:'Demo',
-  sub:'Psychology & Research Methods',
-  kind:'示範',
-  cards:concepts.map(([q,a],i)=>({
-   id:'demo-'+i,
-   q,
-   a,
-   source:'Demo Material · '+(i+1),
-   lesson:'Demo Practice',
-   due:0
-  }))
- };
- const twins=[
-  [0,1,'昨日聽過一批地名。今日測驗時只畀一張白紙，要求寫出記得嘅地名。','其餘條件不變，改成逐個顯示地名，要求判斷昨日有冇聽過。','第一輪冇選項、要自行提取，屬於 Free Recall；第二輪答案項目已呈現，任務係 Recognition。若只提供首字母，則可能係 Cued Recall，唔必然係 Recognition。'],
-  [2,3,'每次完成練習，刺耳提示音就會停止；之後完成練習嘅次數增加。','同樣完成得更多，但後果由停止提示音換成獲得一段喜愛嘅音樂。','兩次行為頻率都增加（Reinforcement）。關鍵分界在於前者移除厭惡刺激（Negative Reinforcement），後者加入刺激（Positive Reinforcement）。'],
-  [6,7,'研究員用隨機數決定已報名嘅學生分配去邊個實驗組。','隨機數改為決定全校名單上邊啲學生獲邀成為樣本，唔涉及分組。','睇隨機程序決定嘅係條件分配（Random Assignment，處理組間可比性）定係樣本入選（Random Sampling，處理代表性）。兩種程序可以同時存在。'],
-  [3,5,'每當有人留言，系統就加入一聲提示音；之後留言頻率增加。','唯一改變：觀察到留言頻率減少。','兩者都係加入刺激（Positive），但目標行為由增加變成減少，所以由 Positive Reinforcement 變成 Positive Punishment。唔可以靠估計個人喜好分類。'],
-  [2,4,'每次按掣，正在播放嘅聲音會停止；之後按掣次數增加。','聲音一樣會停止，但之後按掣次數減少。','兩者都係移除刺激（Negative），改判依據係行為變化方向：增加為 Negative Reinforcement，減少為 Negative Punishment。'],
-  [10,11,'學生上學期學完法文，今學期轉學西班牙文，考西班牙文時成日寫咗法文生字。','學生考完西班牙文之後，返去考法文時反而唔記得原本識嘅法文生字。','前者係舊知識干擾新知識（Proactive Interference）；後者係新知識干擾舊知識（Retroactive Interference）。要分清楚邊一份記憶受損。']
- ];
  const cases=[
   ['一位剪片師習慣喺收到客戶訊息時關閉通知。每次關閉後，緊張感即時減輕。幾星期後，佢愈來愈快關閉通知。','Negative Reinforcement 係合理假設：移除不適後，關閉通知嘅行為增加。但亦可能係為咗專注工作，需要比較冇緊張感時嘅行為頻率。'],
   ['救生員培訓入面，學員睇四張相就識指出危險訊號；但到口試，教練叫佢自己列出訊號，佢就講唔出。','相片提供已呈現項目，屬於 Recognition；口試要求主動提取，屬於 Free Recall。同時要排除口語緊張因素，例如改用無選項書面題測試。'],
@@ -58,5 +22,5 @@ const Games=(()=>{
    case 'connect':return ['兩者有咩關係？舉出反例或限制。']
   }
  }
- return {demo,twins,cases,make,twin,scenario,fields}
+ return {cases,make,twin,scenario,fields}
 })();

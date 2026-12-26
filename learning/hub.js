@@ -15,16 +15,16 @@ function choose(p,title,options,current,onchange){
  if(options.some(o=>o[0]===current))s.value=current;
  s.onchange=()=>onchange(s.value);return s
 }
-let localPacks=[],livePacks=[],packs=[Games.demo],pack=Games.demo,selectedTerm='',lesson='',userPickedDemo=false;
+let localPacks=[],livePacks=[],packs=[],pack=null,selectedTerm='',lesson='';
 let events=[],drafts=[],active=null,prepared=[],queue=[],daily=false,completed=0,working=false;
-const cards=()=>pack.cards.filter(c=>!lesson||lesson===c.lesson);
-const course=p=>p.sem+' · '+p.sub;
+const cards=()=>pack?pack.cards.filter(c=>!lesson||lesson===c.lesson):[];
+const course=p=>p?(p.sem+' · '+p.sub):'未選科目';
 const due=()=>cards().filter(c=>c.due==null||c.due<=Date.now());
 const getId=()=>crypto.randomUUID();
 const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 
 function rebuildPacks(){
- packs=[...livePacks,...localPacks,Games.demo];
+ packs=[...livePacks,...localPacks];
 }
 function mapLiveCard(c,lp){
  return {
@@ -53,9 +53,9 @@ async function loadLiveCards(lp,force=false){
  }
  return lp.cards;
 }
-async function selectPack(p,explicitDemo=false){
- pack=p;lesson='';
- userPickedDemo=explicitDemo&&p===Games.demo;
+async function selectPack(p){
+ pack=p||null;lesson='';
+ if(!p)return;
  try{localStorage.setItem('hub2-active',p.id)}catch{}
  if(p.isLive&&window.studyOSBridge){
   window.studyOSBridge.setCourse(p.courseId);
@@ -83,7 +83,7 @@ async function syncLiveCourses(forceSelect=false){
  });
  rebuildPacks();
  if(livePacks.length){
-  const shouldSwitch=forceSelect||(pack===Games.demo&&!userPickedDemo)||(pack.isLive&&!livePacks.some(p=>p.courseId===pack.courseId));
+  const shouldSwitch=forceSelect||!pack||(pack.isLive&&!livePacks.some(p=>p.courseId===pack.courseId));
   if(shouldSwitch){
    const target=livePacks.find(p=>p.courseId===api.activeCourse)||livePacks[0];
    pack=target;lesson='';
@@ -93,9 +93,11 @@ async function syncLiveCourses(forceSelect=false){
    pack=livePacks.find(p=>p.courseId===pack.courseId)||pack;
    api.setCourse(pack.courseId);
   }
-  if(pack.isLive){
+  if(pack?.isLive){
    await loadLiveCards(pack,forceSelect);
   }
+ }else if(pack?.isLive){
+  pack=localPacks[0]||null;lesson='';
  }
 }
 
@@ -123,23 +125,24 @@ function filterUI(){
  choose(f,'Database',[['','全部 Database'],...terms.map(t=>[t,t])],selectedTerm,async v=>{
   selectedTerm=v;
   const list=filteredPacks();
-  if(list.length&&!list.includes(pack)){
-   await selectPack(list[0],list[0]===Games.demo);
+  if(list.length&&(!pack||!list.includes(pack))){
+   await selectPack(list[0]);
   }
   home();
  });
  const list=filteredPacks();
  if(list.length){
+  const activePack=list.includes(pack)?pack:list[0];
   const opts=list.map(p=>[p.id,course(p)]);
-  choose(f,'科目',opts,list.includes(pack)?pack.id:list[0].id,async v=>{
+  choose(f,'科目',opts,activePack.id,async v=>{
    const next=list.find(p=>p.id===v);
-   if(next)await selectPack(next,next===Games.demo);
+   if(next)await selectPack(next);
    home();
   });
-  const lessons=[...new Set(pack.cards.map(c=>c.lesson).filter(Boolean))];
+  const lessons=[...new Set(activePack.cards.map(c=>c.lesson).filter(Boolean))];
   choose(f,'課堂',[['','全部課堂'],...lessons.map(l=>[l,l])],lesson,v=>{lesson=v;home()});
  }else{
-  choose(f,'科目',[['','此 Database 暫無科目']],'',()=>{});
+  choose(f,'科目',[['',selectedTerm?'此 Database 暫無科目':'暫無已載入科目']],'',()=>{});
   choose(f,'課堂',[['','全部課堂']],'',()=>{});
  }
 }
@@ -149,16 +152,19 @@ function home(){
  const pending=events.filter(e=>['pending','confirming','feedback'].includes(e.status));
  if(pending.length)button(root,'待處理 StudyOS 作答：'+pending.length,historyPage,'list');
  const list=filteredPacks();
- if(!list.length&&selectedTerm){
+ if(!list.length){
   const hero=el(root,'section',null,'hero');
-  el(hero,'small','Database · '+selectedTerm);
-  el(hero,'h1','暫未有科目講義');
-  el(hero,'p','呢個 Database 仲未有上載任何講義。你可以即刻手動上載 .md / .txt / .pdf，系統會自動建立概念卡並同步到 Obsidian。');
+  el(hero,'small',selectedTerm?'Database · '+selectedTerm:'StudyOS Learning Hub');
+  el(hero,'h1',selectedTerm?'暫未有科目講義':'暫無已載入課程');
+  el(hero,'p',selectedTerm?'呢個 Database 仲未有上載任何講義。你可以即刻手動上載 .md / .txt / .pdf，系統會自動建立概念卡並同步到 Obsidian。':'連線 Mac（Tailscale）後會自動載入 StudyOS 課程；亦可以手動上載講義或匯入離線快照。');
   const actions=el(hero,'div',null,'hero-actions');
-  button(actions,'上載講義到 '+selectedTerm,()=>library(selectedTerm),'hero-main');
-  button(actions,'顯示全部 Database',()=>{selectedTerm='';home()},'hero-secondary');
+  button(actions,selectedTerm?'上載講義到 '+selectedTerm:'手動上載講義／管理教材',()=>library(selectedTerm),'hero-main');
+  if(selectedTerm)button(actions,'顯示全部 Database',()=>{selectedTerm='';home()},'hero-secondary');
+  const links=el(root,'div',null,'links');
+  for(const [name,path] of [['英文讀寫','study.html'],['跟讀與重述','shadowing.html'],['反思 · Inner Weather','inner-weather.html'],['返回地圖','index.html#study']])el(links,'a',name).href=path;
   return;
  }
+ if(!pack||!list.includes(pack)){pack=list[0];lesson=''}
  const draft=drafts.filter(d=>d.pack===pack.id||(pack.isLive&&d.pack==='engine')).sort((a,b)=>b.time-a.time)[0];
  if(draft)button(root,'繼續未交嘅'+labels[draft.task.mode]+' →',()=>resume(draft),'list');
 
@@ -183,9 +189,9 @@ function home(){
   button(actions,'講義語意搜尋（Academic）',ctxPage,'hero-secondary');
   button(actions,'手動上載講義',()=>library(pack.sem),'hero-secondary');
  }else{
-  el(hero,'small',pack===Games.demo?'離線示範 · 只留於本機瀏覽器':pack.kind+' · 只留於本機瀏覽器');
-  el(hero,'h1',pack===Games.demo?'每日重溫（示範）':pack.kind==='舊版練習'?'自主重溫':localDue+' 項快照已到期');
-  el(hero,'p',pack===Games.demo?'12 個英文心理學與研究方法示範概念。連線 Mac 後會自動載入你嘅 StudyOS 課程。':pack.kind==='舊版練習'?'依照教材次序自主練習。':'跟快照日期練習，唔代表即時排程。正式補寫請用 StudyOS。');
+  el(hero,'small',pack.kind+' · 只留於本機瀏覽器');
+  el(hero,'h1',pack.kind==='舊版練習'?'自主重溫':localDue+' 項快照已到期');
+  el(hero,'p',pack.kind==='舊版練習'?'依照教材次序自主練習。':'跟快照日期練習，唔代表即時排程。正式補寫請用 StudyOS。');
   const actions=el(hero,'div',null,'hero-actions');
   const startBtn=button(actions,localDue?'開始重溫 →':'暫無到期題',()=>{daily=true;completed=0;queue=due().map(c=>Games.make('blank',[c]));nextDaily()},'hero-main');
   startBtn.disabled=!localDue;
@@ -346,18 +352,20 @@ function library(preselectDb=''){
  }
  renderLiveList();
 
- el(root,'h2','示範與本機快取課程');
- for(const g of [...localPacks,Games.demo]){
-  const box=card();el(box,'h3',course(g));para(box,g.kind+' · '+g.cards.length+' 項');
-  const r=row(box);button(r,'使用呢科',async()=>{selectedTerm='';await selectPack(g,g===Games.demo);home()});
-  if(g!==Games.demo)button(r,'移除快照',async()=>{
-   if(!confirm('只移除此瀏覽器嘅課程快照，作答及草稿仍會保留。確定？'))return;
-   await DB.remove('packs',g.id);localPacks=localPacks.filter(p=>p!==g);rebuildPacks();
-   if(pack===g){pack=livePacks[0]||Games.demo;lesson=''}
-   library();
-  });
-  const details=el(box,'details');el(details,'summary','查看教材原文');
-  for(const c of g.cards){el(details,'h3',c.q);el(details,'p',c.a);el(details,'small',c.source)}
+ if(localPacks.length){
+  el(root,'h2','本機快取課程');
+  for(const g of localPacks){
+   const box=card();el(box,'h3',course(g));para(box,g.kind+' · '+g.cards.length+' 項');
+   const r=row(box);button(r,'使用呢科',async()=>{selectedTerm='';await selectPack(g);home()});
+   button(r,'移除快照',async()=>{
+    if(!confirm('只移除此瀏覽器嘅課程快照，作答及草稿仍會保留。確定？'))return;
+    await DB.remove('packs',g.id);localPacks=localPacks.filter(p=>p!==g);rebuildPacks();
+    if(pack===g){pack=livePacks[0]||localPacks[0]||null;lesson=''}
+    library();
+   });
+   const details=el(box,'details');el(details,'summary','查看教材原文');
+   for(const c of g.cards){el(details,'h3',c.q);el(details,'p',c.a);el(details,'small',c.source)}
+  }
  }
 
  const adv=el(root,'details');
@@ -375,7 +383,7 @@ function library(preselectDb=''){
   button(target,'確認快取並開始練習',async()=>{
    for(const g of prepared){await DB.put('packs',g);localPacks=localPacks.filter(a=>a.id!==g.id);localPacks.push(g)}
    rebuildPacks();
-   await selectPack(prepared[0],false);prepared=[];home();msg('已讀取快照。呢度嘅作答唔會改動 StudyOS。')
+   await selectPack(prepared[0]);prepared=[];home();msg('已讀取快照。呢度嘅作答唔會改動 StudyOS。')
   },'primary')
  }
  file.onchange=async()=>{target.replaceChildren();try{const f=file.files[0];if(!f)return;if(f.size>25000000)throw Error('快照大過 25 MB，請按科目分開匯入。');preview(JSON.parse(await f.text()))}catch(e){error(e)}};
@@ -395,10 +403,6 @@ function single(mode){
 function pairs(mode){
  screen('首頁');bar(labels[mode]+' · '+course(pack));el(root,'h1',mode==='twin'?'邊個條件令你改判？':'點解兩者有關？');
  const list=cards();if(list.length<2){para(root,'請選全部課堂，或者上載至少兩個概念。');return}
- if(pack===Games.demo&&mode==='twin'){
-  para(root,'先判斷原情境，鎖定後先睇第二個版本。');
-  for(const t of Games.twins){const a=list[t[0]],b=list[t[1]];if(a&&b)button(root,a.q+' / '+b.q,()=>begin(Games.twin(a,b,t)),'list')}
- }
  const p=card();el(p,'h3','自選配對（共 '+list.length+' 個概念）');
  para(p,mode==='twin'?'揀兩個容易混淆嘅概念，造一對只差一個條件嘅例子並判斷分界。':'揀兩個有明確關係嘅概念，解釋連結同限制。');
  const options=list.map((c,i)=>[String(i),c.q+' · '+c.lesson]);
@@ -432,7 +436,7 @@ function caseStart(){
  const used=events.filter(e=>e.task.mode==='case').map(e=>e.task.ids[0]);
  const tasks=Games.cases.map((_,i)=>Games.scenario(i));
  const task=tasks.find(t=>!used.includes(t.ids[0]))||tasks.sort((a,b)=>used.lastIndexOf(a.ids[0])-used.lastIndexOf(b.ids[0]))[0];
- begin(task,Games.demo)
+ begin(task,pack||{id:'case',sem:'案例訓練',sub:'案例挑戰'})
 }
 function nextDaily(){if(queue.length)begin(queue.shift());else{screen('首頁');el(root,'h1','完成本輪重溫');para(root,'已交 '+completed+' 項本機練習。快照日期保持不變。');button(root,'返回首頁',home,'primary')}}
 function begin(task,owner=pack){
@@ -597,8 +601,7 @@ async function init(){
  rebuildPacks();
  try{
   const savedId=localStorage.getItem('hub2-active');
-  pack=packs.find(p=>p.id===savedId)||Games.demo;
-  if(savedId==='demo')userPickedDemo=true;
+  pack=packs.find(p=>p.id===savedId)||packs[0]||null;
  }catch{}
  if(window.studyOSBridge){
   try{await syncLiveCourses(false)}catch(e){error(e)}
@@ -622,7 +625,7 @@ function launchOfficialPrompt(raw){
  if(prior){official(prior);return}
  const old=drafts.find(matches);if(old){resume(old);return}
  daily=false;queue=[];
- play({id:getId(),task:model,prompt,scope:api.scope,course:raw.course||(pack.isLive?course(pack):'StudyOS'),pack:'engine',time:Date.now(),values:Games.fields(model).map(()=>''),step:'write',confidence:null,hintUsed:false})
+ play({id:getId(),task:model,prompt,scope:api.scope,course:raw.course||(pack?.isLive?course(pack):'StudyOS'),pack:'engine',time:Date.now(),values:Games.fields(model).map(()=>''),step:'write',confidence:null,hintUsed:false})
 }
 async function nextOfficial(targetLesson=''){
  const api=bridge(),raw=await api.next(targetLesson);
