@@ -185,7 +185,7 @@
   <label class="drop" id="drop"><span id="drop-text">📁 撳呢度揀檔案</span><input type="file" id="file" hidden></label>
   <button class="go" id="go" type="button">開始</button>
   <div id="live-box" hidden>
-    <p class="live-note">🎙️ 分段即時：每 30 秒一段，送去 Mac 轉完先出字，唔係逐字 live。錄緊嗰陣唔好熄芒／轉走個頁面；停咗之後可以下載全份 txt。轉到嘅錄音唔會留低，轉唔到先會留喺 Mac 嘅 work/live-failed。</p>
+    <p class="live-note">🎙️ 分段即時：每 30 秒一段，送去 Mac 轉完先出字，唔係逐字 live。錄緊嗰陣唔好熄芒／轉走個頁面，中途閂咗，下次開返會補送未轉嘅段；停咗之後可以下載全份 txt。轉到嘅錄音唔會留低，轉唔到先會留喺 Mac 嘅 work/live-failed。</p>
     <div class="live-timer" id="live-timer">00:00</div>
     <p class="live-state" id="live-state">未開始</p>
     <div class="live-btns">
@@ -219,6 +219,7 @@
 <div id="result" hidden></div>
 <div id="batch-results" hidden></div>
 
+<script src="learning/live-recorder.js?v=7"></script>
 <script>
 "use strict";
 // Server address is built in and never shown on the page.
@@ -751,267 +752,66 @@ goBtn.onclick = async function () {
 
 
 /* ===== 錄音轉文字 (live) =====
-   分段即時：每 30 秒停一次 recorder 再即刻開新一段，
-   每段都係完整獨立檔案（timeslice 碎片第二段打後 ffmpeg 解唔到），
-   之間只有好短嘅空隙。段與段經 queue 逐段送，唔會撞 server 一次一 job。 */
-var LIVE_SEG_MS = 30000;
-var live = {
-  stream: null, recorder: null, mime: "", ext: "webm",
-  recording: false, paused: false,
-  startedAt: 0, pausedTotal: 0, pauseBegan: 0,
-  segOffset: 0, segBegan: 0, segTimer: null, tickTimer: null,
-  queue: [], processing: false, segNo: 0, session: "", doneSegs: [], wakeLock: null
+   錄音、分段、補送邏輯全部喺 learning/live-recorder.js，呢度只係畫面。 */
+var liveEl = function (id) { return document.getElementById("live-" + id); };
+var liveRec = createLiveRecorder({
+  owner: "live",
+  connect: async function () { return { base: base, key: key }; },
+  lang: function () { return lang; },
+  onError: function (t) { fail(t); },
+  onChange: liveRender
+});
+function liveRender() {
+  var r = liveRec, bits = [], n = r.queue.length;
+  if (r.connecting) bits.push("連接緊 Mac…");
+  if (r.recording) bits.push(r.paused ? "⏸️ 暫停中" : "🔴 錄緊");
+  else if (r.segs.length || n) bits.push(n ? "⏹️ 已停止，未轉完唔好閂頁" : r.failed() ? "⚠️ 已停止，" + r.failed() + " 段轉唔到，錄音留住，重開呢頁會再試" : "⏹️ 已停止，全部轉完");
+  if (n) bits.push("排隊／轉緊 " + n + " 段");
+  if (r.segs.length) bits.push("已出 " + r.segs.length + " 段");
+  if (r.note) bits.push(r.note);
+  liveEl("timer").textContent = r.time();
+  liveEl("state").textContent = bits.join("｜") || "未開始";
+  liveEl("start").hidden = r.recording;
+  liveEl("start").disabled = r.connecting;
+  liveEl("pause").hidden = liveEl("stop").hidden = !r.recording;
+  liveEl("pause").textContent = r.paused ? "▶️ 繼續" : "⏸️ 暫停";
+  liveEl("download").hidden = liveEl("copy").hidden = !r.segs.length;
+  var box = liveEl("transcript");
+  box.hidden = !(r.segs.length || n);
+  box.replaceChildren();
+  r.segs.forEach(function (s) {
+    var ts = document.createElement("span");
+    ts.className = "ts"; ts.textContent = "[" + liveTime(s.offset) + "] ";
+    box.append(ts, s.text + "\n\n");
+  });
+  if (n) {
+    var w = document.createElement("span");
+    w.className = "pending"; w.textContent = "…轉緊 " + n + " 段"; box.append(w);
+  }
+}
+function liveStop() { if (typeof liveRec !== "undefined" && liveRec) liveRec.stop(); }
+liveEl("start").onclick = function () {
+  statusEl.textContent = ""; resultEl.hidden = true; actionsEl.hidden = true;
+  liveRec.start();
 };
-var liveTimerEl = document.getElementById("live-timer");
-var liveStateEl = document.getElementById("live-state");
-var liveTranscriptEl = document.getElementById("live-transcript");
-var liveStartBtn = document.getElementById("live-start");
-var livePauseBtn = document.getElementById("live-pause");
-var liveStopBtn = document.getElementById("live-stop");
-var liveDownloadBtn = document.getElementById("live-download");
-var liveCopyBtn = document.getElementById("live-copy");
-
-function liveElapsed() {
-  if (!live.startedAt) return 0;
-  var now = live.paused ? live.pauseBegan : Date.now();
-  return Math.max(0, now - live.startedAt - live.pausedTotal);
-}
-function liveFmt(ms) {
-  var s = Math.floor(ms / 1000);
-  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  var mm = (m < 10 ? "0" : "") + m, ss = (sec < 10 ? "0" : "") + sec;
-  return (h ? h + ":" : "") + mm + ":" + ss;
-}
-function liveRenderState() {
-  var bits = [];
-  if (live.recording) bits.push(live.paused ? "⏸️ 暫停中" : "🔴 錄緊");
-  else if (live.doneSegs.length || live.queue.length) bits.push("⏹️ 已停止");
-  if (live.queue.length) bits.push("排隊／轉緊 " + live.queue.length + " 段");
-  if (live.doneSegs.length) bits.push("已出 " + live.doneSegs.length + " 段");
-  liveStateEl.textContent = bits.join("｜") || "未開始";
-  liveStartBtn.hidden = live.recording;
-  livePauseBtn.hidden = !live.recording;
-  liveStopBtn.hidden = !live.recording;
-  livePauseBtn.textContent = live.paused ? "▶️ 繼續" : "⏸️ 暫停";
-  var hasText = live.doneSegs.length > 0;
-  liveDownloadBtn.hidden = !hasText;
-  liveCopyBtn.hidden = !hasText;
-  liveTranscriptEl.hidden = !(hasText || live.queue.length);
-}
-function liveRenderTranscript() {
-  var html = live.doneSegs.map(function (s) {
-    return '<span class="ts">[' + liveFmt(s.offset) + "]</span> " +
-      s.text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  }).join("\n\n");
-  if (live.queue.length)
-    html += (html ? "\n\n" : "") + '<span class="pending">…轉緊 ' +
-      live.queue.length + " 段</span>";
-  liveTranscriptEl.innerHTML = html;
-  liveRenderState();
-}
-function liveFullText() {
-  return live.doneSegs.map(function (s) {
-    return "[" + liveFmt(s.offset) + "] " + s.text;
-  }).join("\n\n");
-}
-function livePickMime() {
-  var cands = [
-    ["audio/mp4", "m4a"], ["audio/webm;codecs=opus", "webm"],
-    ["audio/webm", "webm"], ["audio/ogg;codecs=opus", "ogg"], ["", "webm"]
-  ];
-  for (var i = 0; i < cands.length; i++) {
-    if (!cands[i][0] || (window.MediaRecorder &&
-        MediaRecorder.isTypeSupported(cands[i][0])))
-      return cands[i];
-  }
-  return cands[cands.length - 1];
-}
-function liveStartSegment() {
-  var parts = [];
-  var offset = liveElapsed(), session = live.session;
-  var rec = new MediaRecorder(live.stream,
-    live.mime ? { mimeType: live.mime } : undefined);
-  live.recorder = rec;
-  live.segOffset = offset;
-  live.segBegan = Date.now();
-  rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
-  rec.onstop = function () {
-    if (!parts.length) return;
-    var blob = new Blob(parts, { type: live.mime || "audio/webm" });
-    if (blob.size < 1000) return; // 太短／靜音空段，唔送
-    live.queue.push({ blob: blob, offset: offset, no: ++live.segNo, tries: 0, session: session });
-    liveRenderTranscript();
-    liveProcessQueue();
-  };
-  rec.start();
-  liveArmSegTimer(LIVE_SEG_MS);
-}
-function liveArmSegTimer(ms) {
-  clearTimeout(live.segTimer);
-  live.segTimer = setTimeout(function () {
-    if (!live.recording || live.paused) return;
-    var old = live.recorder;
-    liveStartSegment();          // 先開新段，空隙最短
-    if (old && old.state !== "inactive") old.stop();
-  }, ms);
-}
-async function liveUploadChunk(item) {
-  var fd = new FormData();
-  fd.append("mode", "live");
-  fd.append("key", key);
-  fd.append("lang", lang);
-  fd.append("session", item.session);
-  fd.append("offset", Math.floor(item.offset / 1000));
-  fd.append("audio", item.blob, "live-" + item.no + "." + live.ext);
-  var r = await fetch(base + "/run", { method: "POST", body: fd });
-  var d = await r.json().catch(function () { return {}; });
-  if (r.status === 429) return { busy: true };
-  if (!r.ok) throw new Error(d.error || ("失敗 HTTP " + r.status));
-  if (!d.job_id) throw new Error("伺服器冇俾 job id");
-  while (true) {
-    await new Promise(function (s) { setTimeout(s, 1500); });
-    var sr = await fetch(base + "/status/" + d.job_id +
-      "?key=" + encodeURIComponent(key));
-    var j = await sr.json().catch(function () { return {}; });
-    if (!sr.ok) throw new Error(j.error || ("查狀態失敗 HTTP " + sr.status));
-    if (j.state === "done") return { text: (j.result || "").trim() };
-    if (j.state === "error") throw new Error(j.error || "呢段轉唔到");
-  }
-}
-async function liveProcessQueue() {
-  if (live.processing) return;
-  live.processing = true;
-  while (live.queue.length) {
-    var item = live.queue[0];
-    try {
-      var out = await liveUploadChunk(item);
-      if (out.busy) {           // server 忙緊，等陣再送同一段，唔跳序
-        liveStateEl.textContent = "⏳ Mac 忙緊，排隊等緊…";
-        await new Promise(function (s) { setTimeout(s, 3000); });
-        continue;
-      }
-      live.queue.shift();
-      live.doneSegs.push({ offset: item.offset,
-        text: out.text || "（呢段冇聽到說話）" });
-    } catch (e) {
-      var offline = e instanceof TypeError;   // 斷線唔計次數，留到連返為止
-      if (!offline) item.tries++;
-      if (offline || item.tries < 3) {
-        // 連唔到 Mac（多數 Tailscale 未開）或者暫時失敗：留住段，遲啲再送
-        liveStateEl.textContent = (e instanceof TypeError)
-          ? "please connect to tailscale（段會留住，連返自動再送）"
-          : "⚠️ 呢段送唔到，重試緊…";
-        await new Promise(function (s) { setTimeout(s, 5000); });
-        continue;
-      }
-      live.queue.shift();
-      live.doneSegs.push({ offset: item.offset,
-        text: "（呢段轉唔到：" + e.message + "）" });
-    }
-    liveRenderTranscript();
-  }
-  live.processing = false;
-  liveRenderTranscript();
-}
-async function liveStart() {
-  if (live.recording) return;
-  if (!navigator.mediaDevices || !window.MediaRecorder) {
-    fail("呢個瀏覽器唔支援錄音（要用 https 開呢頁）");
-    return;
-  }
-  liveStateEl.textContent = "check 緊 Mac 連接…";
-  try {
-    var ping = await fetch(base + "/status/ping?key=" + encodeURIComponent(key));
-    if (ping.status === 403) { fail("access code 唔啱"); liveRenderState(); return; }
-  } catch (e) {
-    fail("please connect to tailscale");
-    liveRenderState();
-    return;
-  }
-  try {
-    live.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true }
-    });
-  } catch (e) {
-    fail("攞唔到咪高峰權限，喺瀏覽器設定俾返呢頁用咪");
-    return;
-  }
-  var picked = livePickMime();
-  live.mime = picked[0]; live.ext = picked[1];
-  live.doneSegs = []; live.queue = []; live.segNo = 0;
-  live.recording = true; live.paused = false;
-  live.startedAt = Date.now(); live.pausedTotal = 0;
-  // 成次錄音用同一個編號，Mac 會合成一個 live-<編號>.txt
-  live.session = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
-  statusEl.textContent = "";
-  resultEl.hidden = true; actionsEl.hidden = true;
-  liveTranscriptEl.innerHTML = "";
-  try {
-    if (navigator.wakeLock) live.wakeLock = await navigator.wakeLock.request("screen");
-  } catch (e) { /* 冇 wake lock 都照錄 */ }
-  liveStartSegment();
-  clearInterval(live.tickTimer);
-  live.tickTimer = setInterval(function () {
-    liveTimerEl.textContent = liveFmt(liveElapsed());
-  }, 500);
-  liveTimerEl.textContent = "00:00";
-  liveRenderTranscript();
-}
-function livePauseToggle() {
-  if (!live.recording || !live.recorder) return;
-  if (!live.paused) {
-    live.paused = true;
-    live.pauseBegan = Date.now();
-    clearTimeout(live.segTimer);
-    if (live.recorder.state === "recording") live.recorder.pause();
-  } else {
-    live.paused = false;
-    live.pausedTotal += Date.now() - live.pauseBegan;
-    if (live.recorder.state === "paused") live.recorder.resume();
-    var segElapsed = liveElapsed() - live.segOffset;
-    liveArmSegTimer(Math.max(1000, LIVE_SEG_MS - segElapsed));
-  }
-  liveRenderState();
-}
-function liveStop() {
-  // live is declared further down; direct #media/#convert/#compress entry
-  // calls this before that assignment runs, so guard the hoisted undefined.
-  if (typeof live === "undefined" || !live || !live.recording) return;
-  live.recording = false;
-  if (live.paused) { live.pausedTotal += Date.now() - live.pauseBegan; live.paused = false; }
-  clearTimeout(live.segTimer);
-  clearInterval(live.tickTimer);
-  liveTimerEl.textContent = liveFmt(liveElapsed());
-  if (live.recorder && live.recorder.state !== "inactive") live.recorder.stop();
-  if (live.stream) live.stream.getTracks().forEach(function (t) { t.stop(); });
-  if (live.wakeLock) { live.wakeLock.release().catch(function () {}); live.wakeLock = null; }
-  liveRenderState();
-}
-liveStartBtn.onclick = liveStart;
-livePauseBtn.onclick = livePauseToggle;
-liveStopBtn.onclick = liveStop;
-liveDownloadBtn.onclick = function () {
-  var blob = new Blob([liveFullText() + "\n"], { type: "text/plain;charset=utf-8" });
+liveEl("pause").onclick = function () { liveRec.pause(); };
+liveEl("stop").onclick = liveStop;
+liveEl("download").onclick = function () {
   var a = document.createElement("a");
-  var d = new Date();
-  var pad = function (n) { return (n < 10 ? "0" : "") + n; };
-  a.href = URL.createObjectURL(blob);
-  a.download = "錄音-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
-    "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  a.href = URL.createObjectURL(new Blob([liveRec.text(true) + "\n"], { type: "text/plain;charset=utf-8" }));
+  a.download = "錄音-" + liveRec.session + ".txt";
+  document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
 };
-liveCopyBtn.onclick = async function () {
+liveEl("copy").onclick = async function () {
   try {
-    await navigator.clipboard.writeText(liveFullText());
-    liveStateEl.textContent = "✅ 已複製全文";
+    await navigator.clipboard.writeText(liveRec.text(true));
+    liveEl("state").textContent = "✅ 已複製全文";
   } catch (e) {
-    liveStateEl.textContent = "複製唔到，長撳文字自己揀";
+    liveEl("state").textContent = "複製唔到，長撳文字自己揀";
   }
 };
+liveRec.recover();
 
 document.getElementById("copy").onclick = async function () {
   try {

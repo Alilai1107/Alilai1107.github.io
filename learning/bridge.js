@@ -57,6 +57,7 @@
    }
    const api = {
     scope: info.scope,
+    base, key,
     courses,
     databases: Array.isArray(info.databases) && info.databases.length ? info.databases : ['Y2S1', 'Y2S2'],
     obsidian: info.obsidian || null,
@@ -107,6 +108,11 @@
     },
     async docs(database, course) {
      return req('/studyos/docs?' + new URLSearchParams({ term: database, course }), { method: 'GET' }, 15000);
+    },
+    async removeDoc(id) {
+     const res = await req('/studyos/docs/remove', { method: 'POST', body: JSON.stringify({ id }) }, 15000);
+     if (Array.isArray(res?.courses)) api.courses = res.courses;
+     return res;
     },
     // Transcribe a link with the existing txt tool; resolves to { title, text }.
     async transcript(url, lang, onStage) {

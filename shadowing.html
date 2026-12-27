@@ -1,125 +1,234 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadowing 跟讀</title>
-<style>body{font-family:-apple-system,sans-serif;background:#eef7f2;color:#12332a;margin:0;padding:18px;max-width:680px;margin:auto}
-h1{color:#0f766e}.sub{color:#5b7268;line-height:1.6}input,textarea{width:100%;box-sizing:border-box;border:2px solid #99d5c4;border-radius:14px;padding:12px;font:inherit;margin:6px 0;background:#fff}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>跟讀與重述</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang HK",sans-serif;background:#eef7f2;color:#12332a;margin:auto;padding:18px 18px 60px;max-width:680px}
+[hidden]{display:none!important}
+h1{color:#0f766e;margin:16px 0 6px;font-size:30px}h2{font-size:20px;margin:18px 0 6px}
+.sub{color:#4d665e;margin:6px 0}
+input,textarea,select,button{font:inherit;color:inherit}
+input:not([type=range]):not([type=file]),textarea,select{width:100%;border:2px solid #99d5c4;border-radius:14px;padding:12px;margin:6px 0;background:#fff}
+textarea{line-height:1.7;resize:vertical}
+button{background:#0f766e;color:#fff;border:2px solid #0f766e;border-radius:999px;padding:11px 18px;font-weight:700;cursor:pointer}
+button.alt{background:#fff;color:#0f766e;border-color:#99d5c4}
+button.rec{background:#b91c1c;border-color:#b91c1c}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ba7723;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+nav,.tabs{display:flex;gap:18px;flex-wrap:wrap}
+nav{font-size:15px;padding:8px 0 12px;border-bottom:1px solid #b6d7ca}nav a{color:#11665d}
+.tabs{gap:8px;margin:14px 0}.tabs button{flex:1}
+section,details{border-top:1px solid #b6d7ca;padding:8px 0;margin-top:12px}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
 iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:18px;background:#000}
-#script{background:#dff3ea;border:2px solid #0f766e;border-radius:20px;padding:20px;height:220px;overflow-y:auto;font-size:21px;line-height:1.7;scroll-behavior:smooth}
-button{background:#0f766e;color:#fff;border:0;border-radius:999px;padding:13px 18px;font-size:16px;margin:4px;font-weight:700;cursor:pointer}
-button.alt{background:#fff;color:#0f766e;border:2px solid #99d5c4}button.rec{background:#dc2626}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}</style></head><body>
-<nav><a href="learning.html">← 學習首頁</a><a href="study.html">讀寫挑戰</a><b>跟讀與重述</b></nav>
-<style>#daily{border-bottom:1px solid #b6d7ca;padding-bottom:12px;margin-bottom:12px}#daily h2{margin:14px 0 4px;font-size:20px}select{width:100%;box-sizing:border-box;border:2px solid #99d5c4;border-radius:14px;padding:12px;font:inherit;background:#fff;color:inherit}button:disabled{opacity:.45;cursor:default}nav{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;padding:12px 0;border-bottom:1px solid #b6d7ca}nav a{color:#11665d}#script{white-space:pre-wrap;scroll-behavior:auto}audio{max-width:100%}</style>
-<h1>跟讀與重述</h1><p class="sub">貼一段逐字稿，跟讀一次。再收起原文，用英文講返主張、證據同限制。可以先錄音回聽，唔使連 Whisper。</p>
-<section id="daily"><h2>今日讀稿</h2>
-<select id="saved" aria-label="已儲存讀稿"><option value="">未連 Mac，暫時只可以貼稿</option></select>
-<input id="yt" aria-label="YouTube 或 TED link" placeholder="貼 YouTube link…">
-<div class="row"><button id="fetchScript" disabled>攞英文原稿</button><button class="alt" onclick="loadYT()">載入影片</button></div></section>
+#window{background:#dff3ea;border:2px solid #0f766e;border-radius:20px;padding:20px;height:260px;overflow-y:auto;font-size:21px;line-height:1.7}
+#lines{white-space:pre-wrap;overflow-wrap:anywhere;will-change:transform}
+.speed{display:flex;align-items:center;gap:12px;margin:10px 0}.speed input{flex:1;min-width:0;accent-color:#0f766e;height:32px}
+.speed b{min-width:76px;text-align:right;font-variant-numeric:tabular-nums}
+.clock{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+audio{width:100%}
+.item{border:1px solid #b6d7ca;background:#fff;border-radius:14px;padding:10px 14px;margin:8px 0}.item p{margin:2px 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<nav><a href="index.html#study">← 地圖</a><a href="learning.html">Learning Hub</a></nav>
+<h1>跟讀與重述</h1>
+<div class="tabs" role="group" aria-label="練習模式">
+ <button id="tabRead">1 跟讀原文</button><button id="tabTell" class="alt">2 用自己說話重述</button>
+</div>
+
+<section id="source">
+ <h2>今日讀稿</h2>
+ <input id="yt" aria-label="YouTube 或 TED link" placeholder="貼 YouTube link…" inputmode="url">
+ <div class="row"><button id="fetchScript" disabled>攞英文原稿</button><button class="alt" id="loadVideo">只睇影片</button></div>
+ <select id="saved" aria-label="已儲存讀稿"><option value="">未連 Mac，暫時只可以貼稿</option></select>
+ <p class="sub" id="dailyMsg" role="status"></p>
+</section>
 <div id="player"></div>
-<input id="title" aria-label="讀稿標題" placeholder="讀稿標題">
-<textarea id="txt" rows="5" placeholder="貼 Whisper txt 稿，或者揀 .txt 檔…"></textarea>
-<input type="file" accept=".txt" onchange="loadFile(this)">
-<div class="row"><button id="saveScript" disabled>存入 Knowledge · TED</button></div>
-<p class="sub" id="dailyMsg" role="status"></p>
-<div class="row"><span>捲動速度：</span><button class="alt" onclick="setWpm(80)">80 wpm</button><button class="alt" onclick="setWpm(120)">120 wpm</button><b id="wpmLabel">80 wpm</b>
-<button onclick="toggleScroll()" id="scrollBtn">▶️ 開始捲稿</button></div>
-<div id="script">稿會喺呢度捲…</div>
-<button class="alt" id="hideText">收起原文</button>
-<button id="localRec">錄音回聽</button><audio controls hidden id="playback"></audio>
-<p class="sub">對照原文：有冇漏咗條件，或者將「可能」講成「一定」？</p>
-<div class="row"><button id="hold" class="rec">按住錄音，放手送 Whisper</button></div>
-<p class="sub" id="status"></p><div id="result" class="sub"></div>
+
+<main id="read">
+ <div id="window" tabindex="0" aria-label="捲動原文"><div id="lines"></div></div>
+ <div class="speed"><label for="wpm">速度</label><input id="wpm" type="range" min="60" max="350" step="5"><b id="wpmLabel"></b></div>
+ <div class="row"><button id="scrollBtn">開始捲動</button><button class="alt" id="toTop">返到開頭</button></div>
+</main>
+
+<main id="tell" hidden>
+ <p class="sub">原文已收起。睇完片就直接講，每 30 秒出一段字，停咗之後可以改。</p>
+ <textarea id="mine" rows="9" aria-label="我嘅重述" placeholder="你講嘅內容會喺呢度出現…"></textarea>
+ <div class="row"><button id="saveTell" disabled>存入資料庫</button><button class="alt" id="getTell">下載 txt</button><button class="alt" id="clearTell">清空</button></div>
+ <details id="peek"><summary>講完先對照原文</summary><p id="original" style="white-space:pre-wrap"></p></details>
+</main>
+
+<section id="recorder">
+ <div class="row"><button id="rec" class="rec">開始錄音</button><button class="alt" id="pause" hidden>暫停</button><span class="clock" id="clock">00:00</span>
+ <select id="lang" aria-label="錄音語言" style="width:auto;margin:0"><option value="en">English</option><option value="yue">廣東話</option><option value="auto">自動</option></select></div>
+ <p class="sub" id="recMsg" role="status"></p>
+ <div id="heard" hidden><h2>跟讀轉到嘅字</h2><p id="heardText" style="white-space:pre-wrap"></p></div>
+ <audio id="playback" controls hidden></audio>
+</section>
+
+<details id="edit"><summary>貼稿、改稿、下載、移除</summary>
+ <input id="title" aria-label="讀稿標題" placeholder="讀稿標題">
+ <textarea id="txt" rows="7" aria-label="讀稿原文" placeholder="貼英文稿，或者揀 .txt 檔…"></textarea>
+ <div class="row"><input type="file" id="file" accept=".txt,text/plain" aria-label="揀 txt 檔"><button class="alt" id="cancelFile">取消／清空</button></div>
+ <div class="row"><button id="saveScript" disabled>存入 Knowledge · TED</button><button class="alt" id="getTxt">下載 txt</button><button class="alt" id="removeScript" hidden>由資料庫移除呢篇</button></div>
+</details>
+<section id="past" hidden><h2>之前嘅重述</h2><div id="pastList"></div></section>
+
+<script src="learning/bridge.js?v=7"></script>
+<script src="learning/live-recorder.js?v=7"></script>
 <script>
-let wpm=80,timer=null,chunks=[],rec=null,stream=null;
-const hideText=document.querySelector('#hideText'),localRec=document.querySelector('#localRec'),playback=document.querySelector('#playback');
-hideText.onclick=()=>{
- if(timer)toggleScroll();
- const hide=!document.querySelector('#txt').hidden;
- for(const el of document.querySelectorAll('#txt,#script,#scrollBtn,#result,input[type=file]'))el.hidden=hide;
- hideText.textContent=hide?'對照原文':'收起原文';
-};
-let local;
-localRec.onclick=async()=>{
- if(local?.state==='recording'){local.stop();return}
- localRec.disabled=hold.disabled=true;
- let mic;
- try{
- mic=await navigator.mediaDevices.getUserMedia({audio:true});
- const parts=[];local=new MediaRecorder(mic);
- local.ondataavailable=e=>parts.push(e.data);
- local.onstop=()=>{
- mic.getTracks().forEach(t=>t.stop());
- if(playback.src)URL.revokeObjectURL(playback.src);
- playback.src=URL.createObjectURL(new Blob(parts,{type:local.mimeType}));
- playback.hidden=false;hold.disabled=false;localRec.textContent='再錄一次';status.textContent='只供本頁回聽，未上傳。';
- };
- local.start();localRec.textContent='停止錄音';status.textContent='錄音中';
- }catch(e){mic?.getTracks().forEach(t=>t.stop());hold.disabled=false;status.textContent='請用 HTTPS 或 localhost 開啟，並允許使用咪高峰。'}
- finally{localRec.disabled=false}
-};
-function ytId(u){const m=u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);return m?m[1]:''}
-function loadYT(){const id=ytId(document.getElementById('yt').value);if(!id){alert('認唔到 YouTube link');return}
-document.getElementById('player').innerHTML='<iframe src="https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}
-function loadFile(i){i.files[0].text().then(t=>{document.getElementById('txt').value=t;showScript()})}
-function showScript(){document.getElementById('script').textContent=document.getElementById('txt').value||'稿會喺呢度捲…'}
-document.getElementById('txt').addEventListener('input',showScript);
-function setWpm(v){wpm=v;document.getElementById('wpmLabel').textContent=v+' wpm'}
-function toggleScroll(){const el=document.getElementById('script'),btn=document.getElementById('scrollBtn');
-if(timer){clearInterval(timer);timer=null;btn.textContent='▶️ 開始捲稿';return}
-showScript();const words=(document.getElementById('txt').value.match(/\S+/g)||[]).length||100;
-const totalSec=words/wpm*60,dist=el.scrollHeight-el.clientHeight,step=dist/(totalSec*10);
-if(dist<=0)return;let pos=el.scrollTop>=dist-1?0:el.scrollTop;
-timer=setInterval(()=>{pos+=step;el.scrollTop=pos;if(pos>=dist)toggleScroll()},100);btn.textContent='暫停'}
-const hold=document.getElementById('hold'),status=document.getElementById('status');
-async function startRec(e){e.preventDefault();try{stream=await navigator.mediaDevices.getUserMedia({audio:true});
-rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=sendWhisper;rec.start();status.textContent='🔴 錄緊…放手就送去 Whisper'}catch(err){status.textContent='開唔到咪：'+err.message}}
-function stopRec(){if(rec&&rec.state==='recording')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop())}
-hold.addEventListener('pointerdown',startRec);hold.addEventListener('pointerup',stopRec);hold.addEventListener('pointerleave',stopRec);
-async function sendWhisper(){const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
-const api=localStorage.getItem('whisper-api')||'',key=localStorage.getItem('whisper-key')||'';
-if(!api){status.textContent='未連 Whisper：先喺小工具頁連一次（please connect to tailscale）';return}
-status.textContent='送緊去 Whisper…';const fd=new FormData();fd.append('audio',blob,'shadow.webm');fd.append('mode','txt');fd.append('lang','en');if(key)fd.append('key',key);
-try{const r=await fetch(api.replace(/\/$/,'')+'/run',{method:'POST',body:fd});const j=await r.json();
-status.textContent='Whisper 處理緊…';const poll=setInterval(async()=>{const s=await(await fetch(api.replace(/\/$/,'')+'/status/'+j.job_id+(key?'?key='+encodeURIComponent(key):''))).json();
-if(s.state==='done'){clearInterval(poll);status.textContent='✅ 完成';document.getElementById('result').textContent=s.result||''}
-if(s.state==='error'){clearInterval(poll);status.textContent='出錯：'+(s.error||'')}} ,2000)}
-catch(err){status.textContent='please connect to tailscale'}}
-</script>
-<script src="learning/bridge.js"></script>
-<script>
-// Daily scripts live in StudyOS: Database "Knowledge", course "TED". The stored text is the original script.
 (function(){
-const DB='Knowledge',COURSE='TED',$=id=>document.getElementById(id);
-let docs=[];
+'use strict';
+const $=id=>document.getElementById(id),DB='Knowledge',COURSE='TED';
+const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch{return ''}};
 const say=t=>{$('dailyMsg').textContent=t};
-// Caption lines are ~5 words each; join them into readable paragraphs without changing any word.
-function paragraphs(raw){
- const s=raw.replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[];
- const out=[];for(let i=0;i<s.length;i+=4)out.push(s.slice(i,i+4).join('').trim());
- return out.join('\n\n');
-}
-function put(title,text){$('title').value=title;$('txt').value=text;showScript()}
-async function list(){
+let docs=[],mode='read',link='';
+
+/* ---- 讀稿 ---- */
+const words=()=>($('txt').value.match(/\S+/g)||[]).length;
+function showScript(){$('original').textContent=$('txt').value||'未有原文。';paint();home()}
+// 冇原稿時，捲動窗口改為顯示你跟讀緊嘅內容。
+function paint(){$('lines').textContent=$('txt').value.trim()||(mode==='read'&&rec.text())||'未有稿。貼 link 攞稿，或者直接錄音，你講嘅內容會喺呢度出現。'}
+function put(title,text,id=''){$('title').value=title;$('txt').value=text;$('saved').value=id;$('removeScript').hidden=!id;showScript()}
+const videoId=u=>(u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1]||'';
+function video(u){const id=videoId(u);$('player').replaceChildren();if(!id)return false;
+ const f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='影片';$('player').append(f);return true}
+$('loadVideo').onclick=()=>{if(!video($('yt').value.trim()))say('認唔到 YouTube link。')};
+// 字幕每行得幾隻字，合返做段落，唔改任何字。
+function paragraphs(raw){const s=raw.replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[],out=[];
+ for(let i=0;i<s.length;i+=4)out.push(s.slice(i,i+4).join('').trim());return out.join('\n\n')}
+const cleanTitle=t=>t.replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\.{2,}/g,' ').replace(/\s+/g,' ').replace(/^[.\s]+/,'').trim().slice(0,110);
+function download(name,text){if(!text.trim())return false;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text+'\n'],{type:'text/plain;charset=utf-8'}));
+ a.download=(cleanTitle(name)||'稿')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true}
+async function list(pick=''){
  docs=(await window.studyOSBridge.docs(DB,COURSE)).docs;
  $('saved').replaceChildren(new Option(docs.length?'揀已儲存讀稿（'+docs.length+' 篇）':'未有讀稿，貼一條 link 開始',''),...docs.map(d=>new Option(d.title,d.id)));
+ $('saved').value=pick;$('removeScript').hidden=!pick;
 }
-$('saved').onchange=()=>{const d=docs.find(x=>x.id===$('saved').value);if(d)put(d.title,d.text)};
+async function saveScript(){
+ const text=$('txt').value.trim(),title=cleanTitle($('title').value);
+ if(!text||!title)throw Error('要有標題同稿先可以儲存。');
+ const api=window.studyOSBridge,before=api.activeCourse;
+ try{await api.upload({database:DB,course:COURSE,files:[new File([text],title+'.txt',{type:'text/plain'})]})}
+ finally{if(before)api.setCourse(before)} // 唔好搶咗 Hub 揀緊嘅科目
+ await list();const d=docs.find(x=>x.title===title)||docs.find(x=>x.text.trim()===text);if(d)await list(d.id);
+}
+$('saved').onchange=()=>{const d=docs.find(x=>x.id===$('saved').value);if(!d){$('removeScript').hidden=true;return}link='';$('player').replaceChildren();put(d.title,d.text,d.id);say('')};
 $('fetchScript').onclick=async()=>{
  const url=$('yt').value.trim();if(!/^https?:/.test(url)){say('請先貼 link。');return}
- $('fetchScript').disabled=true;say('攞緊英文稿…');
+ $('fetchScript').disabled=true;say('攞緊英文稿…');video(url);
  try{
   const r=await window.studyOSBridge.transcript(url,'en',s=>say(s==='transcribing'?'冇英文字幕，Whisper 轉緊…':'攞緊英文稿…'));
-  put(r.title,paragraphs(r.text));say('英文稿已載入，未儲存。');if(ytId(url))loadYT();
- }catch(e){say('攞唔到：'+e.message)}finally{$('fetchScript').disabled=false}
+  link=url;put(r.title,paragraphs(r.text));say('已攞到原稿，儲存緊…');
+  await saveScript();say('原稿已自動存入 Knowledge · TED。');
+ }catch(e){say('未完成：'+e.message)}finally{$('fetchScript').disabled=false}
 };
-$('saveScript').onclick=async()=>{
- const text=$('txt').value.trim(),title=$('title').value.replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\.{2,}/g,' ').replace(/^[.\s]+/,'').trim().slice(0,110);
- if(!text||!title){say('要有標題同稿先可以儲存。');return}
- const api=window.studyOSBridge,before=api.activeCourse;$('saveScript').disabled=true;say('儲存緊…');
+$('saveScript').onclick=async()=>{$('saveScript').disabled=true;say('儲存緊…');try{await saveScript();say('已存入 Knowledge · TED。')}catch(e){say('儲存失敗：'+e.message)}finally{$('saveScript').disabled=false}};
+$('removeScript').onclick=async()=>{
+ const d=docs.find(x=>x.id===$('saved').value);if(!d||!confirm('由資料庫移除「'+d.title+'」？相關題目會一齊收起，Obsidian 原檔會保留。'))return;
+ try{await window.studyOSBridge.removeDoc(d.id);await list();put('','');say('已移除。Obsidian 原檔仍然保留。')}
+ catch(e){say(e.status===404||e.status===405?'移除唔到，請先重開 tol 再試。':'移除失敗：'+e.message)}
+};
+$('file').onchange=async()=>{const f=$('file').files[0];if(f)put(f.name.replace(/\.txt$/i,''),await f.text())};
+$('cancelFile').onclick=()=>{$('file').value='';put('','');say('已清空，資料庫冇改動。')};
+$('getTxt').onclick=()=>{if(!download($('title').value,$('txt').value))say('未有稿可以下載。')};
+$('txt').oninput=showScript;
+
+/* ---- 捲動：每個畫面更新都郁，小數位用 transform 補，唔會一格格 ---- */
+const win=$('window'),lines=$('lines');let raf=0,pos=0,last=0,wpm=Math.min(350,Math.max(60,+keep('shadow-wpm')||130));
+$('wpm').value=wpm;
+function speed(){wpm=+$('wpm').value;keep('shadow-wpm',wpm);$('wpmLabel').textContent=wpm+' wpm'}
+$('wpm').oninput=speed;speed();
+function halt(){cancelAnimationFrame(raf);raf=0;lines.style.transform='';$('scrollBtn').textContent=pos>1?'繼續捲動':'開始捲動'}
+function home(){pos=0;win.scrollTop=0;halt()}
+function frame(now){
+ const max=win.scrollHeight-win.clientHeight,dt=Math.min(100,now-last)/1000;last=now;
+ if(Math.abs(win.scrollTop-Math.floor(pos))>2)pos=win.scrollTop; // 用手撥過就由嗰度繼續
+ pos+=lines.offsetHeight/(Math.max(1,words())/wpm*60)*dt;
+ if(pos>=max){pos=max;win.scrollTop=max;halt();pos=0;return}
+ win.scrollTop=Math.floor(pos);lines.style.transform='translateY('+-(pos%1)+'px)';raf=requestAnimationFrame(frame);
+}
+$('scrollBtn').onclick=()=>{
+ if(raf){halt();return}
+ if(!$('txt').value.trim()){say('未有稿可以捲。');return}
+ if(win.scrollTop>=win.scrollHeight-win.clientHeight-1)win.scrollTop=0;
+ pos=win.scrollTop;last=performance.now();$('scrollBtn').textContent='停止捲動';raf=requestAnimationFrame(frame);
+};
+$('toTop').onclick=home;
+
+/* ---- 錄音：同小工具 live 用同一份程式 ---- */
+let base='',target='read';
+const rec=window.createLiveRecorder({
+ owner:'shadow',lang:()=>$('lang').value,
+ async connect(){const a=window.studyOSBridge||await window.studyOSBridgeProbe();if(!a)throw Error('連唔到 Mac，請開 Tailscale 同確認 tol 行緊。');return {base:a.base,key:a.key}},
+ onError(t){$('recMsg').textContent=t},onChange:drawRec,
+ onAudio(b){if($('playback').src)URL.revokeObjectURL($('playback').src);$('playback').src=URL.createObjectURL(b);$('playback').hidden=false}
+});
+function drawRec(){
+ const n=rec.queue.length,b=$('rec'),text=rec.text();
+ b.textContent=rec.connecting?'連接緊 Mac…':rec.recording?'停止錄音':'開始錄音';b.disabled=rec.connecting||(!rec.recording&&rec.busy());
+ $('pause').hidden=!rec.recording;$('pause').textContent=rec.paused?'繼續':'暫停';$('clock').textContent=rec.time();
+ $('recMsg').textContent=[rec.recording?(rec.paused?'暫停中':'錄緊'):n?'已停止':rec.failed()?rec.failed()+' 段轉唔到，錄音留住，重開呢頁會再試':rec.segs.length?(text?'全部轉完':'冇聽到說話'):'',n?'轉緊 '+n+' 段':'',rec.note].filter(Boolean).join('｜');
+ for(const id of ['tabRead','tabTell','lang'])$(id).disabled=rec.busy();
+ if(target==='tell'){
+  $('mine').readOnly=rec.busy();
+  if(text){const v=[base,text].filter(Boolean).join('\n\n');if($('mine').value!==v&&rec.busy()||!rec.busy()&&!rec.settled){$('mine').value=v;keep('shadow-tell',v)}}
+  if(rec.busy())$('mine').scrollTop=$('mine').scrollHeight;
+  rec.settled=!rec.busy();
+ }else{
+  const has=!!$('txt').value.trim();$('heard').hidden=!text||!has;$('heardText').textContent=text;
+  if(!has&&lines.textContent!==text&&text){paint();win.scrollTop=win.scrollHeight}
+ }
+ ready();
+}
+$('rec').onclick=()=>{
+ if(!rec.recording){target=mode;base=$('mine').value.trim();rec.settled=false;$('playback').hidden=true}
+ rec.toggle();
+};
+$('pause').onclick=()=>rec.pause();
+
+/* ---- 重述 ---- */
+function show(m){
+ mode=m;keep('shadow-mode',m);halt();
+ $('read').hidden=m!=='read';$('tell').hidden=$('past').hidden=m!=='tell';$('peek').open=false;$('heard').hidden=true;
+ $('edit').hidden=m!=='read'; // 重述時唔可以由改稿位偷睇原文
+ $('tabRead').className=m==='read'?'':'alt';$('tabTell').className=m==='tell'?'':'alt';
+ $('tabRead').setAttribute('aria-pressed',m==='read');$('tabTell').setAttribute('aria-pressed',m==='tell');
+ paint();if(m==='tell')past();
+}
+$('tabRead').onclick=()=>show('read');$('tabTell').onclick=()=>show('tell');
+function ready(){$('saveTell').disabled=!window.studyOSBridge||rec.busy()||!$('mine').value.trim()}
+$('mine').oninput=()=>{keep('shadow-tell',$('mine').value);ready()};
+$('mine').value=keep('shadow-tell');
+$('clearTell').onclick=()=>{if(rec.busy()||!$('mine').value||!confirm('清空呢份未儲存嘅重述？'))return;$('mine').value='';keep('shadow-tell','');ready()};
+$('getTell').onclick=()=>{if(!download('重述 '+($('title').value||new Date().toLocaleDateString('sv')),$('mine').value))$('recMsg').textContent='未有內容可以下載。'};
+$('saveTell').onclick=async()=>{
+ const title=cleanTitle($('title').value),body=$('mine').value.trim();$('saveTell').disabled=true;
  try{
-  await api.upload({database:DB,course:COURSE,files:[new File([text],title+'.txt',{type:'text/plain'})]});
-  await list();say('已存入 Knowledge · TED。');
- }catch(e){say('儲存失敗：'+e.message)}
- finally{if(before)api.setCourse(before);$('saveScript').disabled=false} // keep the Hub on the course you were studying
+  await window.studyOSBridge.saveReflection({title:'重述｜'+(title||'未命名影片'),tags:['重述','TED'],body:body+(link?'\n\n影片：'+link:'')});
+  $('mine').value='';keep('shadow-tell','');$('recMsg').textContent='已存入 Obsidian · Reflection。';past();
+ }catch(e){$('recMsg').textContent='儲存失敗，內容仍然留喺度：'+e.message}
+ ready();
 };
-window.addEventListener('studyos-bridge-ready',()=>{$('fetchScript').disabled=$('saveScript').disabled=false;list().catch(e=>say('讀稿庫未載入：'+e.message))});
+async function past(){
+ if(!window.studyOSBridge)return;
+ const items=(await window.studyOSBridge.listReflections(200)).items.filter(x=>(x.tags||[]).includes('重述')).slice(0,20);
+ $('pastList').replaceChildren(...(items.length?items.map(x=>{const d=document.createElement('div');d.className='item';
+  for(const [t,v] of [['b',x.title.replace(/^重述｜/,'')],['p',x.date],['p',x.snippet]]){const e=document.createElement(t);e.textContent=v;d.append(e)}return d}):[document.createTextNode('未有紀錄。')]));
+}
+
+show(keep('shadow-mode')==='tell'?'tell':'read');showScript();
+let linked=false;
+function online(){if(linked)return;linked=true;$('fetchScript').disabled=$('saveScript').disabled=false;ready();
+ list($('saved').value).catch(e=>say('讀稿庫未載入：'+e.message));if(mode==='tell')past().catch(()=>{});
+ target=mode;base=$('mine').value.trim();rec.recover()}
+window.addEventListener('studyos-bridge-ready',online);if(window.studyOSBridge)online();
 })();
-</script></body></html>
+</script>
+</body>
+</html>

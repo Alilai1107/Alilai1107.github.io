@@ -255,7 +255,7 @@ footer{
 .tool-card:active{background:#3a2a5c}
 .tool-icon{font-size:28px;display:block;margin-bottom:8px}
 .tool-name{font-size:16px;font-weight:700;display:block}
-.tool-desc{font-size:13px;color:#c9b8e8;display:block;margin-top:4px;line-height:1.5}
+.tool-desc{font-size:13px;color:#655a7d;display:block;margin-top:4px;line-height:1.5}
 
 /* ---------- 手機 ---------- */
 @media (max-width:700px){
@@ -826,8 +826,13 @@ var PANELS = {
   running: { title: "🏃 跑步", bg: "running",
     text: "中環海濱長廊就係跑步路線。之後可以喺呢度放跑步紀錄、配速同賽事目標。" },
   study: { title: "📚 讀書", bg: "study",
-    text: "用 StudyOS 課程快照練白紙重建、概念辨析，或者試陌生案例、英文讀寫同跟讀。網頁練習唔計入正式排程。",
-    links: [{ href: "learning.html", label: "進入 Learning Hub" }] },
+    text: "揀一個入口：",
+    cards: [
+      ["📗", "Learning Hub", "白紙重建・概念辨析・個案練習・教材", "learning.html"],
+      ["🗣️", "跟讀與重述", "每日 TED 讀稿・跟讀・用自己說話講返", "shadowing.html"],
+      ["🪑", "Counselling Practice", "你做輔導員，練回應同覆盤", "session-lab.html"],
+      ["✍️", "英文讀寫", "研究判斷・搭配・改寫", "study.html"]
+    ] },
   computer: { title: "💻 電腦", bg: "computer",
     text: "建築物入面就係電腦區。之後可以喺呢度放電腦工具、設定同心得。" },
   tools: { title: "🧰 小工具", bg: "tools",
@@ -857,15 +862,15 @@ document.querySelectorAll(".hotspot").forEach(function (btn) {
       a.style.display = "block"; a.style.marginTop = "10px";
       action.appendChild(a);
     });
-    if (data.tools) {
+    if (data.tools || data.cards) {
       var grid = document.createElement("div");
       grid.className = "tool-grid";
-      [
+      (data.cards || [
         ["🎬", "影片轉寫下載", "轉做文字・字幕・影片總結・整理改寫・下載 mp3/mp4", "script.html#media"],
         ["🎙️", "即時同語音", "錄音即時轉文字・文字轉語音", "script.html#voice"],
         ["🔄", "轉檔案", "文件轉檔・圖片轉檔・音訊轉檔", "script.html#convert"],
         ["🗜️", "壓縮同合併", "壓縮檔案・合併 PDF", "script.html#compress"]
-      ].forEach(function (t) {
+      ]).forEach(function (t) {
         var a = document.createElement("a");
         a.className = "tool-card"; a.href = t[3];
         a.innerHTML = '<span class="tool-icon"></span><span class="tool-name"></span><span class="tool-desc"></span>';

@@ -418,7 +418,7 @@
 
   const links = el(root, 'div', null, 'links');
   for (const [name, path] of [
-   ['返回 Learning Hub', 'learning.html'],
+   ['返回個案練習', 'learning.html#case'],
    ['讀書地圖', 'index.html#study']
   ]) {
    el(links, 'a', name).href = path;
