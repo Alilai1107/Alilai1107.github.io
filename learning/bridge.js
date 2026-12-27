@@ -105,6 +105,22 @@
      }
      return res;
     },
+    async docs(database, course) {
+     return req('/studyos/docs?' + new URLSearchParams({ term: database, course }), { method: 'GET' }, 15000);
+    },
+    // Transcribe a link with the existing txt tool; resolves to { title, text }.
+    async transcript(url, lang, onStage) {
+     const fd = new FormData();
+     fd.append('mode', 'txt'); fd.append('lang', lang); fd.append('url', url);
+     const { job_id: id } = await req('/run', { method: 'POST', body: fd }, 30000);
+     for (;;) {
+      await new Promise(r => setTimeout(r, 1500));
+      const s = await req('/status/' + id, { method: 'GET' }, 15000);
+      if (s.state === 'done') return { title: s.title || '', text: s.result || '' };
+      if (s.state === 'error') throw new Error(s.error || '轉稿失敗');
+      if (onStage) onStage(s.stage || s.state);
+     }
+    },
     async twin(courseId, firstId, secondId) {
      const res = await req('/studyos/twin', {
       method: 'POST',

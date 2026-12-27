@@ -7,12 +7,18 @@ button{background:#0f766e;color:#fff;border:0;border-radius:999px;padding:13px 1
 button.alt{background:#fff;color:#0f766e;border:2px solid #99d5c4}button.rec{background:#dc2626}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}</style></head><body>
 <nav><a href="learning.html">← 學習首頁</a><a href="study.html">讀寫挑戰</a><b>跟讀與重述</b></nav>
-<style>nav{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;padding:12px 0;border-bottom:1px solid #b6d7ca}nav a{color:#11665d}#script{white-space:pre-wrap;scroll-behavior:auto}audio{max-width:100%}</style>
+<style>#daily{border-bottom:1px solid #b6d7ca;padding-bottom:12px;margin-bottom:12px}#daily h2{margin:14px 0 4px;font-size:20px}select{width:100%;box-sizing:border-box;border:2px solid #99d5c4;border-radius:14px;padding:12px;font:inherit;background:#fff;color:inherit}button:disabled{opacity:.45;cursor:default}nav{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;padding:12px 0;border-bottom:1px solid #b6d7ca}nav a{color:#11665d}#script{white-space:pre-wrap;scroll-behavior:auto}audio{max-width:100%}</style>
 <h1>跟讀與重述</h1><p class="sub">貼一段逐字稿，跟讀一次。再收起原文，用英文講返主張、證據同限制。可以先錄音回聽，唔使連 Whisper。</p>
-<input id="yt" placeholder="貼 YouTube link…"><button onclick="loadYT()">▶️ 載入影片</button>
+<section id="daily"><h2>今日讀稿</h2>
+<select id="saved" aria-label="已儲存讀稿"><option value="">未連 Mac，暫時只可以貼稿</option></select>
+<input id="yt" aria-label="YouTube 或 TED link" placeholder="貼 YouTube link…">
+<div class="row"><button id="fetchScript" disabled>攞英文原稿</button><button class="alt" onclick="loadYT()">載入影片</button></div></section>
 <div id="player"></div>
+<input id="title" aria-label="讀稿標題" placeholder="讀稿標題">
 <textarea id="txt" rows="5" placeholder="貼 Whisper txt 稿，或者揀 .txt 檔…"></textarea>
 <input type="file" accept=".txt" onchange="loadFile(this)">
+<div class="row"><button id="saveScript" disabled>存入 Knowledge · TED</button></div>
+<p class="sub" id="dailyMsg" role="status"></p>
 <div class="row"><span>捲動速度：</span><button class="alt" onclick="setWpm(80)">80 wpm</button><button class="alt" onclick="setWpm(120)">120 wpm</button><b id="wpmLabel">80 wpm</b>
 <button onclick="toggleScroll()" id="scrollBtn">▶️ 開始捲稿</button></div>
 <div id="script">稿會喺呢度捲…</div>
@@ -76,4 +82,44 @@ status.textContent='Whisper 處理緊…';const poll=setInterval(async()=>{const
 if(s.state==='done'){clearInterval(poll);status.textContent='✅ 完成';document.getElementById('result').textContent=s.result||''}
 if(s.state==='error'){clearInterval(poll);status.textContent='出錯：'+(s.error||'')}} ,2000)}
 catch(err){status.textContent='please connect to tailscale'}}
+</script>
+<script src="learning/bridge.js"></script>
+<script>
+// Daily scripts live in StudyOS: Database "Knowledge", course "TED". The stored text is the original script.
+(function(){
+const DB='Knowledge',COURSE='TED',$=id=>document.getElementById(id);
+let docs=[];
+const say=t=>{$('dailyMsg').textContent=t};
+// Caption lines are ~5 words each; join them into readable paragraphs without changing any word.
+function paragraphs(raw){
+ const s=raw.replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[];
+ const out=[];for(let i=0;i<s.length;i+=4)out.push(s.slice(i,i+4).join('').trim());
+ return out.join('\n\n');
+}
+function put(title,text){$('title').value=title;$('txt').value=text;showScript()}
+async function list(){
+ docs=(await window.studyOSBridge.docs(DB,COURSE)).docs;
+ $('saved').replaceChildren(new Option(docs.length?'揀已儲存讀稿（'+docs.length+' 篇）':'未有讀稿，貼一條 link 開始',''),...docs.map(d=>new Option(d.title,d.id)));
+}
+$('saved').onchange=()=>{const d=docs.find(x=>x.id===$('saved').value);if(d)put(d.title,d.text)};
+$('fetchScript').onclick=async()=>{
+ const url=$('yt').value.trim();if(!/^https?:/.test(url)){say('請先貼 link。');return}
+ $('fetchScript').disabled=true;say('攞緊英文稿…');
+ try{
+  const r=await window.studyOSBridge.transcript(url,'en',s=>say(s==='transcribing'?'冇英文字幕，Whisper 轉緊…':'攞緊英文稿…'));
+  put(r.title,paragraphs(r.text));say('英文稿已載入，未儲存。');if(ytId(url))loadYT();
+ }catch(e){say('攞唔到：'+e.message)}finally{$('fetchScript').disabled=false}
+};
+$('saveScript').onclick=async()=>{
+ const text=$('txt').value.trim(),title=$('title').value.replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\.{2,}/g,' ').replace(/^[.\s]+/,'').trim().slice(0,110);
+ if(!text||!title){say('要有標題同稿先可以儲存。');return}
+ const api=window.studyOSBridge,before=api.activeCourse;$('saveScript').disabled=true;say('儲存緊…');
+ try{
+  await api.upload({database:DB,course:COURSE,files:[new File([text],title+'.txt',{type:'text/plain'})]});
+  await list();say('已存入 Knowledge · TED。');
+ }catch(e){say('儲存失敗：'+e.message)}
+ finally{if(before)api.setCourse(before);$('saveScript').disabled=false} // keep the Hub on the course you were studying
+};
+window.addEventListener('studyos-bridge-ready',()=>{$('fetchScript').disabled=$('saveScript').disabled=false;list().catch(e=>say('讀稿庫未載入：'+e.message))});
+})();
 </script></body></html>

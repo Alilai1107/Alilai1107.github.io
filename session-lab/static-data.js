@@ -21,6 +21,7 @@ window.SESSION_LAB_STATIC = {
  decisionDrills: [
   {
    id: 'tree_cbt_avoidance',
+   level: 1,
    modality: 'CBT',
    title: 'CBT · 五格連結與防禦管理',
    clientName: 'Daniel（大學二年級 · 虛構個案）',
@@ -126,6 +127,7 @@ window.SESSION_LAB_STATIC = {
   },
   {
    id: 'tree_pct_worth',
+   level: 1,
    modality: 'PCT',
    title: 'PCT · Conditions of Worth 與同理邊界',
    clientName: 'Ken（大學三年級 · 虛構個案）',
@@ -226,6 +228,7 @@ window.SESSION_LAB_STATIC = {
   },
   {
    id: 'tree_sfbt_scaling',
+   level: 1,
    modality: 'SFBT',
    title: 'SFBT · 尺度問句（5→6）與資源聚焦',
    clientName: 'Chloe（大學二年級 · 虛構個案）',
@@ -326,6 +329,7 @@ window.SESSION_LAB_STATIC = {
   },
   {
    id: 'tree_pd_boundary',
+   level: 1,
    modality: 'PD',
    title: 'PD · Year 2 紅線（Observation vs Interpretation）',
    clientName: 'Maya（大學二年級 · 虛構個案）',
@@ -422,6 +426,163 @@ window.SESSION_LAB_STATIC = {
      client: '係咩……好似好複雜，我都唔知點答你。',
      summary: '治療同盟出現裂縫。覆盤重點：Observation 講「睇到／聽到嘅具體現象」；Interpretation 係「推斷潛在成因」——Year 2 階段切忌越線。'
     }
+   }
+  },
+  {
+   id: 'tree_cbt_evidence',
+   level: 2,
+   modality: 'CBT',
+   title: 'CBT · 幾時先問證據',
+   clientName: 'Daniel（大學二年級 · 虛構個案）',
+   courseRef: 'COUN200 CBT · Five-Part Box / Collaborative Empiricism',
+   brief: '每個選擇都似 CBT，分別在次序：想法未講清楚就問證據，會變成反駁。',
+   startNode: 'a1',
+   nodes: {
+    a1: {
+     client: '食飯嗰陣我成晚冇出聲。佢哋望一望我，我就知佢哋覺得我奇怪。',
+     cue: '行為線索：將「望一望」同「覺得我奇怪」當成同一件事。',
+     choices: [
+      { label: '有啲乜嘢可以證明佢哋真係覺得你奇怪？', intent: '太早問證據', next: 'a2_defend', verdict: 'flag', note: '問題本身開放，亦係 CBT 方向，但想法同情緒未講清楚，案主容易聽成「你諗錯咗」。', ref: 'COUN200 CBT · Assessment before Restructuring' },
+      { label: '佢哋望過嚟嗰一刻，你腦入面出現咗啲咩？身體有咩反應？', intent: '分開情境、想法、身體', next: 'a2_map', verdict: 'pass', note: '將「佢哋望」呢件事同「覺得我奇怪」呢個想法分開，由案主自己填內容。', ref: 'COUN200 200.pdf · CBT Five-Part Box' },
+      { label: '你覺得自己同佢哋有分別，所以先融入唔到？', intent: '代案主加入原因', next: 'a2_defend', verdict: 'flag', note: '案主只講咗被望同覺得奇怪，「有分別所以融入唔到」係輔導員加上去嘅因果。', ref: 'Ivey · Paraphrase vs Leading Question' }
+     ]
+    },
+    a2_map: {
+     client: '我諗緊「我一開口就會好奇怪」，個心跳得好快，之後就更加唔敢講。',
+     cue: '行為線索：想法、身體同行為已經齊，仲欠情緒同強度。',
+     choices: [
+      { label: '「一開口就會好奇怪」一出現，心跳快，跟住唔敢開口。當時係咩情緒，0 到 100 有幾強？', intent: '連結後補情緒與強度', next: 'a3_ready', verdict: 'pass', note: '用返案主原句連結三格，只補未有嘅資料，亦明確邀請評分。', ref: 'COUN200 200.pdf · CBT Rating' },
+      { label: '咁下次試吓主動講一句，睇吓係咪真係咁奇怪？', intent: '太快做行為實驗', next: 'a3_task', verdict: 'flag', note: '行為實驗係 CBT 技巧，但情緒同信念強度未有基線，之後冇嘢可以比較。', ref: 'COUN200 CBT · Behavioural Experiment' }
+     ]
+    },
+    a2_defend: {
+     client: '……佢哋冇講出口，但我感覺到囉。你唔喺度，好難明。',
+     cue: '行為線索：開始要保護自己嘅講法。',
+     choices: [
+      { label: '你當時真係感覺到被人咁樣望住。我想先明白嗰一刻，你個心入面發生咩事？', intent: '承接主觀經驗再探索', next: 'a3_repair', verdict: 'pass', note: '承接嘅係感受，冇同意「佢哋真係覺得你奇怪」呢個結論。', ref: 'Ivey · Reflection of Feeling' },
+      { label: '但你都話佢哋冇講出口，即係未必係真㗎。', intent: '用案主句子反駁', next: 'a3_task', verdict: 'flag', note: '邏輯可能成立，但時機令對話變成爭論邊個啱。', ref: 'COUN200 CBT · Collaborative Empiricism' }
+     ]
+    },
+    a3_ready: { end: true, client: '係驚，差唔多 80。講返出嚟先發現，其實佢哋真係淨係望咗一眼。', summary: '你先完成五格再評分，案主自己分開咗「望一眼」同「覺得我奇怪」。而家先適合一齊睇證據。' },
+    a3_repair: { end: true, client: '我覺得好驚，好似做咩都會錯。', summary: '你承接咗感受但冇確認未證實嘅結論。下一步可以補返自動想法同強度。' },
+    a3_task: { end: true, client: '……可能啦，我試吓囉。', summary: '技巧本身冇錯，次序太早。案主表面答應，但想法、情緒同強度未有清楚基線。' }
+   }
+  },
+  {
+   id: 'tree_pct_agree',
+   level: 2,
+   modality: 'PCT',
+   title: 'PCT · 同理唔等於同意',
+   clientName: 'Ken（大學三年級 · 虛構個案）',
+   courseRef: 'COUN200 PCT · Empathic Understanding / Conditions of Worth',
+   brief: '案主批評自己。你要貼近佢嘅感受，但唔好確認「我冇價值」係事實，亦唔好急住反駁。',
+   startNode: 'b1',
+   nodes: {
+    b1: {
+     client: '我個室友又攞獎學金。佢冇講咩，但我坐喺隔籬覺得自己好多餘。',
+     cue: '行為線索：焦點係「多餘」，唔係獎學金。',
+     choices: [
+      { label: '佢攞獎嗰刻，你好似連坐喺度都覺得自己唔應該存在。', intent: '加重咗案主意思', next: 'b2_correct', verdict: 'flag', note: '「多餘」同「唔應該存在」程度唔同。反映可以深少少，但唔可以替案主升級；如果真係擔心安全，要直接而清楚咁問。', ref: 'Ivey · Reflection Accuracy' },
+      { label: '佢冇講咩，但你坐喺隔籬，心入面有種自己好多餘嘅感覺。', intent: '準確反映感受', next: 'b2_deep', verdict: 'pass', note: '保留案主用字同程度，冇加原因，亦冇判斷呢個感覺啱唔啱。', ref: 'Ivey · Reflection of Feeling' },
+      { label: '每個人步伐唔同，你都有你嘅價值。', intent: '用肯定跳過感受', next: 'b2_correct', verdict: 'flag', note: '句嘢善意，但係輔導員畀價值判斷。PCT 重視案主由自己內在經驗評估，而唔係由你頒發價值。', ref: 'COUN200 PCT · Locus of Evaluation' }
+     ]
+    },
+    b2_deep: {
+     client: '係呀……好似我要有啲成績，先有資格坐喺度。',
+     cue: '行為線索：講出價值條件。',
+     choices: [
+      { label: '好似個位唔係本身屬於你，要用成績先換到。', intent: '反映意義', next: 'b3_own', verdict: 'pass', note: '貼住「有資格坐喺度」呢個意思，留返空間畀案主修正。', ref: 'COUN200 PCT · Conditions of Worth' },
+      { label: '呢個諗法係咪你屋企人由細灌輸畀你？', intent: '引導去未提過嘅成因', next: 'b3_lead', verdict: 'flag', note: '案主未提過屋企。句子係封閉式，亦由輔導員揀咗解釋方向。', ref: 'COUN200 PCT · Client-led Exploration' }
+     ]
+    },
+    b2_correct: {
+     client: '唔係咁嘅意思……我只係覺得有啲多餘。',
+     cue: '行為線索：案主修正緊你。',
+     choices: [
+      { label: '係，我講偏咗。你講嘅係「有啲多餘」。', intent: '接受修正', next: 'b3_own', verdict: 'pass', note: '直接接受案主修正，焦點返去佢嘅字眼，冇為自己解釋。', ref: 'COUN200 PCT · Congruence' },
+      { label: '我明，不過你有冇發現自己成日同人比較？', intent: '未修補就轉話題', next: 'b3_lead', verdict: 'flag', note: '「我明」之後即刻提出新判斷，案主嘅修正冇真正被接收。', ref: 'Ivey · Attending' }
+     ]
+    },
+    b3_own: { end: true, client: '我好少咁樣講出嚟。其實我都想唔使證明啲咩，就坐喺度。', summary: '案主自己講出需要。你冇反駁，亦冇同意佢冇價值，只係準確承接。' },
+    b3_lead: { end: true, client: '可能係啦……我都唔知。', summary: '對話開始跟住輔導員嘅解釋行。下次先確認案主原意，等佢決定往邊度探索。' }
+   }
+  },
+  {
+   id: 'tree_sfbt_nochange',
+   level: 3,
+   modality: 'SFBT',
+   title: 'SFBT · 案主話「冇例外」',
+   clientName: 'Chloe（大學一年級 · 虛構個案）',
+   courseRef: 'COUN200 SFBT · Exception / Coping / Scaling Question',
+   brief: '例外問句失效時，要識轉去應對問句，而唔係迫案主正面。',
+   startNode: 'c1',
+   nodes: {
+    c1: {
+     client: '成個星期都冇一日好過。你唔使問我幾時好啲，真係冇。',
+     cue: '',
+     choices: [
+      { label: '咁差嘅一個星期，你係點樣捱到今日，仲嚟到呢度？', intent: '應對問句', next: 'c2_cope', verdict: 'pass', note: '接受「冇好過」，由應對入手搵資源，冇要求案主證明有例外。', ref: 'COUN200 SFBT · Coping Question' },
+      { label: '你再諗真啲，總有一刻冇咁差啩？', intent: '硬搵例外', next: 'c2_push', verdict: 'flag', note: '例外問句係 SFBT，但案主已經清楚講冇，再追會變成否定佢。', ref: 'COUN200 SFBT · Exception Question' },
+      { label: '點解今個星期會差成咁？由頭講返我知。', intent: '轉入問題成因', next: 'c2_push', verdict: 'flag', note: '了解背景本身合理，但呢個「點解」將焦點帶去問題成因，未有承接佢仍然撐到嚟嘅資源。', ref: 'COUN200 SFBT · Solution-talk' }
+     ]
+    },
+    c2_cope: {
+     client: '冇呀，我夾硬起身啫。因為答應咗朋友一齊返學，唔想佢等。',
+     cue: '',
+     choices: [
+      { label: '你好叻呀，咁都起到身。', intent: '籠統稱讚', next: 'c3_flat', verdict: 'flag', note: '讚美冇指出案主做咗咩，佢好易否認。有效 compliment 要具體。', ref: 'COUN200 SFBT · Compliment' },
+      { label: '你好攰，但因為唔想朋友等，仍然起到身。0 到 10 分，今日你喺邊？係咩令佢唔係再低一分？', intent: '具體資源加尺度', next: 'c3_scale', verdict: 'pass', note: '講出具體行動同在乎嘅關係，再用尺度問「點解唔係再低」，由案主講自己嘅資源。', ref: 'COUN200 200.pdf · SFBT Scaling' }
+     ]
+    },
+    c2_push: {
+     client: '都話冇咯。你係咪覺得我講大咗？',
+     cue: '',
+     choices: [
+      { label: '你已經講得好清楚，係我追得太緊。咁難過嘅日子，有咩幫你撐到而家？', intent: '修補後轉應對問句', next: 'c3_scale', verdict: 'pass', note: '承認自己追問，唔要求案主安撫你，再改用符合佢現況嘅問句。', ref: 'COUN200 SFBT · Coping Question' },
+      { label: '我冇咁嘅意思，我只係想幫你睇返正面嘅嘢。', intent: '為自己解釋', next: 'c3_flat', verdict: 'flag', note: '焦點由案主轉咗去輔導員動機，仲暗示佢應該睇正面。', ref: 'Ivey · Attending & Alliance Repair' }
+     ]
+    },
+    c3_scale: { end: true, client: '2 分啦。冇再低，可能係因為仲有人等我一齊返學。', summary: '冇迫出例外，但案主自己講到關係係資源。下一步可以問「2.5 分會見到啲咩唔同」。' },
+    c3_flat: { end: true, client: '嗯，或者啦。', summary: '方向似正面，但冇接住案主現況。SFBT 係由案主實際做到嘅嘢開始，唔係要求佢樂觀。' }
+   }
+  },
+  {
+   id: 'tree_pd_tentative',
+   level: 3,
+   modality: 'PD',
+   title: 'PD · 用試探語氣包住嘅詮釋',
+   clientName: 'Maya（大學二年級 · 虛構個案）',
+   courseRef: 'COUN200 200.pdf · PD Observation | Interpretation 紅線',
+   brief: '「可能」「我好奇」唔會自動令詮釋變成觀察。睇內容，唔好只睇語氣。',
+   startNode: 'e1',
+   nodes: {
+    e1: {
+     client: '老師話我份報告可以再改。冇嘢呀，我都預咗，哈哈。之後成晚都瞓唔著。',
+     cue: '',
+     choices: [
+      { label: '我好奇，會唔會係老師令你諗起屋企某個要求好高嘅人？', intent: '試探語氣嘅詮釋', next: 'e2_theory', verdict: 'flag', note: '有「好奇」「會唔會」，但內容仍然係未有證據嘅過去關係推斷。', ref: 'COUN200 200.pdf · Observation | Interpretation' },
+      { label: '你講「冇嘢」嗰陣笑咗，跟住講成晚瞓唔著。兩樣放埋一齊，你留意到啲咩？', intent: '觀察言行不一致再邀請', next: 'e2_notice', verdict: 'pass', note: '兩樣都係剛剛聽到、見到嘅資料，意思由案主自己講。', ref: 'COUN200 PD · Observation' },
+      { label: '你笑住講，其實係想遮住自己好受傷。', intent: '將推斷講成觀察', next: 'e2_theory', verdict: 'flag', note: '「笑住講」係觀察，「遮住受傷」係推斷。前半句真，唔代表成句都係 observation。', ref: 'COUN200 200.pdf · PD Year 2 Boundary' }
+     ]
+    },
+    e2_notice: {
+     client: '……我成日都係咁。上次組員話我啲嘢要改，我都係笑住話冇所謂。',
+     cue: '',
+     choices: [
+      { label: '兩次都有人叫你改，兩次你都笑住話冇事。跟住嗰晚，你自己係點過？', intent: '連結案主提供嘅重複模式', next: 'e3_pattern', verdict: 'pass', note: '兩次例子都由案主提供，你只係排埋一齊，再返去經驗。', ref: 'COUN200 PD · Pattern Observation' },
+      { label: '你對批評咁敏感，應該係早期關係留低嘅模式。', intent: '用模式跳去早期成因', next: 'e3_label', verdict: 'flag', note: '重複模式有資料支持，早期成因冇。觀察到模式唔等於知道模式點嚟。', ref: 'COUN200 200.pdf · Interpretation Boundary' }
+     ]
+    },
+    e2_theory: {
+     client: '吓？冇呀……我只係瞓唔著咋。',
+     cue: '',
+     choices: [
+      { label: '我行快咗。返去你講嘅嗰晚，瞓唔著嗰陣，係點樣㗎？', intent: '收回推斷，返具體經驗', next: 'e3_pattern', verdict: 'pass', note: '清楚收回推斷，再回到案主確實講過嘅經驗。', ref: 'Ivey · Alliance Repair' },
+      { label: '你答得咁快，可能呢個話題對你嚟講有啲敏感。', intent: '將否認當成證據', next: 'e3_label', verdict: 'flag', note: '如果同意係證據、否認又係證據，呢個解釋就冇辦法被推翻。', ref: 'COUN200 PD · Resistance 概念要小心使用' }
+     ]
+    },
+    e3_pattern: { end: true, client: '我會不停諗嗰句「可以再改」，然後覺得係咪成份都唔得。', summary: '停留喺觀察，案主自己講出內在經驗。之後先有足夠資料討論意思。' },
+    e3_label: { end: true, client: '哦，或者啦。都係唔好講呢個。', summary: '輔導員嘅理論大過案主講過嘅資料。檢查方法：逐個字問自己，呢部分係見到、聽到，定係我估？' }
    }
   }
  ],

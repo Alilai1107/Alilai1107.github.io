@@ -161,7 +161,7 @@ function home(){
   button(actions,selectedTerm?'上載講義到 '+selectedTerm:'手動上載講義／管理教材',()=>library(selectedTerm),'hero-main');
   if(selectedTerm)button(actions,'顯示全部 Database',()=>{selectedTerm='';home()},'hero-secondary');
   const links=el(root,'div',null,'links');
-  for(const [name,path] of [['輔導模擬 · Session Lab','session-lab.html'],['英文讀寫','study.html'],['跟讀與重述','shadowing.html'],['反思 · Inner Weather','inner-weather.html'],['返回地圖','index.html#study']])el(links,'a',name).href=path;
+  for(const [name,path] of [['輔導模擬 · Session Lab','session-lab.html'],['英文讀寫','study.html'],['今日讀稿 · TED','shadowing.html'],['返回地圖','index.html#study']])el(links,'a',name).href=path;
   return;
  }
  if(!pack||!list.includes(pack)){pack=list[0];lesson=''}
@@ -204,9 +204,10 @@ function home(){
  tile(g,'01','白紙重建',isLive?'StudyOS 正式抽題，或自選概念':'唔睇提示，完整講返',()=>isLive?blankPicker():single('blank'));
  tile(g,'02','概念辨析',isLive?'從本課 '+cards().length+' 個概念揀一對辨析':'改一個條件，再判斷',()=>pairs('twin'));
  tile(g,'03','案例挑戰','陌生情境 · 英文概念案例',caseStart);
- tile(g,'04','進階練習','五詞壓縮、概念連線',advanced);
+ tile(g,'04','輔導模擬','Session Lab · 你做輔導員',()=>{location.href='session-lab.html'});
+ tile(g,'05','進階練習','五詞壓縮、概念連線',advanced);
  const links=el(root,'div',null,'links');
- for(const [name,path] of [['輔導模擬 · Session Lab','session-lab.html'],['英文讀寫','study.html'],['跟讀與重述','shadowing.html'],['反思 · Inner Weather','inner-weather.html'],['返回地圖','index.html#study']])el(links,'a',name).href=path;
+ for(const [name,path] of [['英文讀寫','study.html'],['今日讀稿 · TED','shadowing.html'],['返回地圖','index.html#study']])el(links,'a',name).href=path;
  el(root,'footer',isLive?'已接通 StudyOS 本機引擎。正式成績、10 分鐘補寫同 FSRS 排程由 StudyOS 管理。':'練習紀錄只留喺呢個瀏覽器。正式成績、補寫同排程由 StudyOS 管理。');
 }
 function bar(title,back=home){const r=row(root);button(r,'← 返回',back);el(r,'small',title)}

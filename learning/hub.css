@@ -13,6 +13,7 @@ button{font-weight:650;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.52;cursor:default}
 button:active:not(:disabled){transform:translateY(1px)}
 :focus-visible{outline:3px solid #ba7723;outline-offset:3px}
+#app:focus{outline:none}
 input,textarea,select{width:100%;display:block;color:var(--ink);margin:6px 0 13px}
 textarea{resize:vertical;line-height:1.7;scroll-margin:16vh;min-height:105px}
 textarea.paper{min-height:clamp(210px,38dvh,430px);background:repeating-linear-gradient(white 0 31px,#e8eee7 31px 32px);line-height:32px}

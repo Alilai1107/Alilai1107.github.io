@@ -69,7 +69,6 @@
     models: Array.isArray(info.models) ? info.models : [],
     defaultModel: info.default_model || 'qwen3.5:9b',
     whisperReady: !!info.whisper_ready,
-    ttsReady: !!info.tts_ready,
     sessionsCount: info.sessions_count || 0,
     cases() { return req('/sessionlab/cases', { method: 'GET' }, 10000); },
     start(payload) { return req('/sessionlab/start', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
@@ -98,29 +97,9 @@
       body: JSON.stringify({ modality, lang: lang || 'yue', use_llm: !!useLlm, model, transcript })
      }, 120000);
     },
-    // Reuses existing Mac mini tool/app.py /run (mode=tts -> ~/AI/bin/m) — zero extra TTS backend
-    async speakClient(text, lang = 'yue') {
-     const fd = new FormData();
-     fd.append('mode', 'tts');
-     fd.append('text', text);
-     fd.append('tts_lang', lang === 'en' ? 'e' : 'c');
-     const job = await req('/run', { method: 'POST', body: fd }, 30000);
-     if (!job?.job_id) throw new Error('未能建立語音任務');
-     const id = job.job_id;
-     for (let i = 0; i < 45; i++) {
-      await new Promise(res => setTimeout(res, 800));
-      const st = await req('/status/' + encodeURIComponent(id), { method: 'GET' }, 10000);
-      if (st.status === 'done') {
-       const headers = {};
-       if (key) headers['X-Access-Key'] = key;
-       const audioResp = await fetch(base + '/file/' + encodeURIComponent(id) + '?inline=1', { headers });
-       if (!audioResp.ok) throw new Error('讀取語音失敗');
-       const blob = await audioResp.blob();
-       return URL.createObjectURL(blob);
-      }
-      if (st.status === 'error') throw new Error(st.error || '本機語音合成失敗');
-     }
-     throw new Error('語音合成逾時');
+    // Load on page entry, release RAM when finished. keepalive lets it survive closing the tab.
+    setModel(model, loaded) {
+     return req('/sessionlab/model', { method: 'POST', body: JSON.stringify({ model, loaded }), keepalive: true }, 90000);
     }
    };
    window.sessionLabBridge = api;

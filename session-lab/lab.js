@@ -24,6 +24,7 @@
    lang: 'yue',
    model: 'qwen3.5:9b',
    turnLimit: 6,
+   level: 2,
    pressureMode: false
   },
   liveRun: null,
@@ -110,6 +111,40 @@
   }
   return String(val).slice(0, 16).replace('T', ' ');
  }
+ /* ---------- Model lifecycle: load on entry, release when done ---------- */
+ let loadedModel = '';
+ function warmModel() {
+  const m = state.liveConfig.model;
+  if (!state.bridge || loadedModel === m) return;
+  if (loadedModel) releaseModel();
+  loadedModel = m;
+  const label = t => { const n = document.getElementById('model-state'); if (n) n.textContent = t; };
+  state.modelNote = '案主準備緊…';
+  state.bridge.setModel(m, true)
+   .then(() => { if (loadedModel === m) label(state.modelNote = '案主已就緒'); })
+   .catch(() => { if (loadedModel === m) { loadedModel = ''; label(state.modelNote = '預載失敗，第一句會慢啲'); } });
+ }
+ function releaseModel() {
+  if (!state.bridge || !loadedModel) return;
+  const m = loadedModel;
+  loadedModel = '';
+  state.modelNote = '';
+  state.bridge.setModel(m, false).catch(() => {});
+ }
+ window.addEventListener('pagehide', releaseModel);
+ window.addEventListener('pageshow', e => { if (e.persisted && state.tab === 'live') { warmModel(); render(); } });
+
+ /* ---------- Client voice: the device's own voice, instant, no Mac model ---------- */
+ function speak(text, lang) {
+  const synth = window.speechSynthesis;
+  if (!synth) { flash('呢個瀏覽器冇內置語音。'); return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === 'en' ? 'en-US' : 'zh-HK';
+  const v = synth.getVoices().find(x => x.lang.replace('_', '-') === u.lang);
+  if (v) u.voice = v;
+  synth.speak(u);
+ }
  function tagDisplay(tag) {
   if (!tag) return '';
   return tag.zh || tag.label || tag.id;
@@ -154,6 +189,7 @@
   for (const [id, label] of tabs) {
    const b = btn(nav, label, () => {
     flash('');
+    if (id !== 'live') releaseModel();
     state.tab = id;
     try { history.replaceState(null, '', '#' + id); } catch {}
     render();
@@ -349,12 +385,24 @@
   el(hero, 'h1', '關鍵節點決策樹');
   el(hero, 'p', '按 COUN200 四大派別（CBT、PCT、SFBT、PD）同 200.pdf 邊界圖設計。練習期間零分數、唔彈評分，完結後先解鎖微技巧檢核與課程對照。');
 
-  const grid = el(root, 'div', null, 'modality-grid');
-  for (const drill of STATIC.decisionDrills) {
+  const best = {};
+  for (const r of loadLocalHistory()) if (r.kind === 'tree') {
+   const p = r.steps.filter(x => x.verdict === 'pass').length / r.steps.length;
+   best[r.title] = Math.max(best[r.title] || 0, p);
+  }
+  const LEVEL_TEXT = { 1: '第 1 級 · 分清明顯失誤', 2: '第 2 級 · 兩個選擇都似啱', 3: '第 3 級 · 冇行為線索提示' };
+  let grid, level = 0;
+  for (const drill of [...STATIC.decisionDrills].sort((a, b) => a.level - b.level)) {
+   if (drill.level !== level) {
+    level = drill.level;
+    el(root, 'h2', LEVEL_TEXT[level]);
+    grid = el(root, 'div', null, 'modality-grid');
+   }
    const card = el(grid, 'article', null, 'case-card');
    const meta = el(card, 'div', null, 'case-meta');
    el(meta, 'span', drill.modality, 'mod-tag mod-' + drill.modality);
    el(meta, 'small', drill.clientName);
+   if (drill.title in best) el(meta, 'span', best[drill.title] === 1 ? '全部合乎框架' : '玩過，可再試', 'pill pill-subtle');
    el(card, 'h3', drill.title);
    el(card, 'p', drill.brief);
    el(card, 'small', drill.courseRef);
@@ -371,7 +419,6 @@
   const links = el(root, 'div', null, 'links');
   for (const [name, path] of [
    ['返回 Learning Hub', 'learning.html'],
-   ['反思 · Inner Weather', 'inner-weather.html'],
    ['讀書地圖', 'index.html#study']
   ]) {
    el(links, 'a', name).href = path;
@@ -406,13 +453,13 @@
   el(cur, 'div', node.client);
 
   if (!node.end) {
-   if (node.cue) {
+   if (node.cue && drill.level < 3) {
     const cue = el(root, 'div', null, 'cue-strip');
     el(cue, 'span', node.cue);
    }
    el(root, 'h3', '你會點樣回應？（對話中唔顯示分數）');
    const list = el(root, 'div', null, 'choice-list');
-   for (const ch of node.choices) {
+   for (const ch of node.choices.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1])) {
     const b = btn(list, '', () => {
      run.steps.push({ clientText: node.client, choice: ch });
      run.nodeId = ch.next;
@@ -507,6 +554,8 @@
    btn(act, '先做離線決策樹', () => { state.tab = 'trees'; render(); });
    return;
   }
+  // Covers returning to a half-finished session; a finished one has already released its model.
+  if (state.liveRun && !state.liveRun.debrief) warmModel();
 
   if (state.liveRun) {
    renderLiveSession();
@@ -535,7 +584,7 @@
   for (const m of models) {
    const o = el(sMod, 'option', m); o.value = m; if (state.liveConfig.model === m) o.selected = true;
   }
-  sMod.onchange = () => { state.liveConfig.model = sMod.value; };
+  sMod.onchange = () => { state.liveConfig.model = sMod.value; render(); };
 
   const lTurns = el(filters, 'label', '短節回合數（防長對話崩壞）');
   const sTurns = el(lTurns, 'select');
@@ -544,6 +593,13 @@
    if (state.liveConfig.turnLimit === n) o.selected = true;
   }
   sTurns.onchange = () => { state.liveConfig.turnLimit = Number(sTurns.value); };
+
+  const lLv = el(cfg, 'label', '難度（案主一開場有幾防備）');
+  const sLv = el(lLv, 'select');
+  for (const [v, t] of [[1, '第 1 級 · 願意講'], [2, '第 2 級 · 有保留'], [3, '第 3 級 · 好防備']]) {
+   const o = el(sLv, 'option', t); o.value = String(v); if (state.liveConfig.level === v) o.selected = true;
+  }
+  sLv.onchange = () => { state.liveConfig.level = Number(sLv.value); };
 
   const chkLbl = el(cfg, 'label', null, 'inline-check');
   const chk = el(chkLbl, 'input');
@@ -554,7 +610,8 @@
 
   const capLine = el(cfg, 'div', null, 'pill-row');
   el(capLine, 'span', state.bridge.whisperReady ? '本機 Whisper 語音輸入：就緒' : '本機 Whisper：未偵測（請檢查外置 SSD）', 'pill ' + (state.bridge.whisperReady ? 'pill-pass' : 'pill-warn'));
-  el(capLine, 'span', state.bridge.ttsReady ? '案主語音朗讀 (m)：就緒' : '案主語音 (m)：未就緒', 'pill ' + (state.bridge.ttsReady ? 'pill-pass' : 'pill-subtle'));
+warmModel();
+  el(capLine, 'span', state.modelNote || '', 'pill pill-subtle').id = 'model-state';
 
   el(root, 'h2', '選擇虛構案主（對應四大派別）');
   const grid = el(root, 'div', null, 'modality-grid');
@@ -569,6 +626,7 @@
    el(card, 'small', c.course_ref || '');
    btn(card, '開始模擬對話 →', () => startLiveDrill(c), 'primary');
   }
+  renderRemoteHistory(root);
  }
 
  async function startLiveDrill(caseObj) {
@@ -580,7 +638,8 @@
     case_id: caseObj.id,
     lang: state.liveConfig.lang,
     model: state.liveConfig.model,
-    turn_limit: state.liveConfig.turnLimit
+    turn_limit: state.liveConfig.turnLimit,
+    level: state.liveConfig.level
    });
    state.liveRun = {
     sessionId: res.session_id,
@@ -614,7 +673,7 @@
   btn(top, '← 離開今節', () => {
    stopPressureTimers();
    state.liveRun = null;
-   render();
+   refreshHistory().then(render);
   });
   const badges = el(top, 'div', null, 'header-right');
   el(badges, 'span', run.modality, 'mod-tag mod-' + run.modality);
@@ -636,24 +695,8 @@
     el(hd, 'span', m.turn === 0 ? '案主（開場）' : '案主（第 ' + m.turn + ' 輪）');
     if (m.latency) el(hd, 'span', m.latency + 's');
     el(b, 'div', m.text);
-    if (state.bridge?.ttsReady) {
-     const act = el(b, 'div', null, 'bubble-actions');
-     const spk = btn(act, '播案主語音 (m)', async () => {
-      spk.disabled = true;
-      spk.textContent = '合成語音中…';
-      try {
-       const url = await state.bridge.speakClient(m.text, run.lang);
-       const audio = new Audio(url);
-       audio.play();
-       spk.textContent = '再播一次';
-      } catch (err) {
-       flash('語音朗讀失敗：' + err.message);
-       spk.textContent = '播案主語音 (m)';
-      } finally {
-       spk.disabled = false;
-      }
-     }, 'btn-mini');
-    }
+    const act = el(b, 'div', null, 'bubble-actions');
+    btn(act, '播案主語音', () => speak(m.text, run.lang), 'btn-mini');
    } else if (m.holdSilence) {
     const b = el(feed, 'div', null, 'bubble bubble-silence');
     el(b, 'div', '你選擇咗：保持沉默留白 5 秒（Hold Silence）');
@@ -675,6 +718,7 @@
      try {
       const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: true });
       run.debrief = res.debrief;
+      state.bridge.setModel(run.model, false).catch(() => {});
       flash('');
       render();
      } catch (err) {
@@ -890,6 +934,8 @@
   try {
    const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: !!useLlm });
    run.debrief = res.debrief;
+   releaseModel();
+   await refreshHistory();
    flash('');
   } catch (err) {
    flash('產生覆盤報告失敗：' + err.message);
@@ -1139,20 +1185,11 @@
  /* ============================================================
     TAB 4: PRACTICE HISTORY & AT4 PORTFOLIO EXPORT
     ============================================================ */
- function renderHistory() {
-  const top = el(root, 'div', null, 'row');
-  el(top, 'h1', '練習紀錄與 AT4 匯出');
+ function renderRemoteHistory(parent) {
   if (state.bridge) {
-   btn(top, '重新整理 Mac 紀錄', async () => {
-    await refreshHistory();
-    render();
-   });
-  }
-
-  if (state.bridge) {
-   const sec = el(root, 'section', null, 'card');
-   el(sec, 'h3', 'Mac 本機隔離資料庫紀錄（sessionlab/sessions.sqlite3）');
-   el(sec, 'small', '獨立於 StudyOS 同 Obsidian/Reflection。可一鍵匯出 Markdown 整理 AT4 Portfolio。');
+   const sec = el(parent, 'section', null, 'card');
+   el(sec, 'h3', '對話紀錄');
+   el(sec, 'small', '存喺你部 Mac，獨立於 StudyOS 同 Reflection。');
    if (!state.remoteHistory.length) {
     el(sec, 'p', '暫未有 Mac 本機自由對話或觀察者紀錄。');
    } else {
@@ -1163,6 +1200,14 @@
      el(head, 'span', fmtDate(item.created_at), 'pill pill-subtle');
      el(row, 'small', `輔導員回合：${item.counsellor_turns ?? item.turns_count ?? 0} ｜ 模型：${item.model} ｜ ${item.has_debrief ? '已完成覆盤' : '未完成覆盤'}`);
      const act = el(row, 'div', null, 'bubble-actions');
+     btn(act, '睇返對話', async e => {
+      const old = row.querySelector('.pre');
+      if (old) { old.remove(); return; }
+      e.target.disabled = true;
+      try { el(row, 'div', await state.bridge.exportMarkdown(item.id), 'pre'); }
+      catch (err) { flash('讀取失敗：' + err.message); }
+      finally { e.target.disabled = false; }
+     }, 'btn-mini');
      btn(act, '下載 Markdown (.md)', async () => {
       try {
        const md = await state.bridge.exportMarkdown(item.id);
@@ -1174,6 +1219,19 @@
     }
    }
   }
+ }
+
+ function renderHistory() {
+  const top = el(root, 'div', null, 'row');
+  el(top, 'h1', '練習紀錄與 AT4 匯出');
+  if (state.bridge) {
+   btn(top, '重新整理 Mac 紀錄', async () => {
+    await refreshHistory();
+    render();
+   });
+  }
+
+  renderRemoteHistory(root);
 
   const localSec = el(root, 'section', null, 'card');
   el(localSec, 'h3', '本機瀏覽器離線決策樹紀錄');
