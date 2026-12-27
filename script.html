@@ -894,9 +894,9 @@ async function liveProcessQueue() {
       live.doneSegs.push({ offset: item.offset,
         text: out.text || "（呢段冇聽到說話）" });
     } catch (e) {
-      item.tries++;
-      var retryable = (e instanceof TypeError) || item.tries < 3;
-      if (retryable && item.tries < 20) {
+      var offline = e instanceof TypeError;   // 斷線唔計次數，留到連返為止
+      if (!offline) item.tries++;
+      if (offline || item.tries < 3) {
         // 連唔到 Mac（多數 Tailscale 未開）或者暫時失敗：留住段，遲啲再送
         liveStateEl.textContent = (e instanceof TypeError)
           ? "please connect to tailscale（段會留住，連返自動再送）"
