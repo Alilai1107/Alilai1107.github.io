@@ -1,0 +1,1241 @@
+'use strict';
+(function () {
+ const STATIC = window.SESSION_LAB_STATIC || { intentTags: [], decisionDrills: [], observerCases: [] };
+ const LOCAL_KEY = 'sessionlab-local-history-v1';
+
+ const root = document.getElementById('app');
+ const nav = document.getElementById('nav');
+ const netEl = document.getElementById('net');
+ const msgEl = document.getElementById('message');
+
+ const VALID_TABS = new Set(['trees', 'live', 'observer', 'history']);
+ const initHash = (location.hash || '').replace(/^#/, '');
+
+ const state = {
+  tab: VALID_TABS.has(initHash) ? initHash : 'trees', // trees | live | observer | history
+  bridge: null,
+  cases: [],
+  intentTags: STATIC.intentTags,
+  // Tier 1 tree drill state
+  treeRun: null,
+  // Tier 2 live session state
+  liveConfig: {
+   caseId: 'cbt_avoidance',
+   lang: 'yue',
+   model: 'qwen3.5:9b',
+   turnLimit: 6,
+   pressureMode: false
+  },
+  liveRun: null,
+  liveDraft: '',
+  selectedIntent: '',
+  silenceTimer: null,
+  silenceLeft: 0,
+  pressureInterval: null,
+  sessionSecLeft: 480,
+  turnSecLeft: 20,
+  recorder: null,
+  recChunks: [],
+  isRecording: false,
+  busy: false,
+  // Observer state
+  obsSub: 'static', // static | upload
+  obsStaticIdx: 0,
+  obsSelected: new Set(),
+  obsRevealed: false,
+  obsResult: null,
+  obsTranscript: '',
+  obsModality: 'CBT',
+  obsLang: 'yue',
+  obsUseLlm: false,
+  // History state
+  remoteHistory: []
+ };
+
+ /* ---------- DOM Helpers (safe textContent only) ---------- */
+ function el(parent, tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== null && text !== undefined) node.textContent = String(text);
+  if (cls) node.className = cls;
+  if (parent) parent.appendChild(node);
+  return node;
+ }
+ function btn(parent, text, onClick, cls) {
+  const b = el(parent, 'button', text, cls);
+  b.type = 'button';
+  if (onClick) b.addEventListener('click', onClick);
+  return b;
+ }
+ function flash(text) {
+  msgEl.textContent = text || '';
+  if (text) msgEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+ }
+ function downloadMd(filename, content) {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+ }
+ function loadLocalHistory() {
+  try {
+   const arr = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+   return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+ }
+ function saveLocalRecord(rec) {
+  try {
+   const arr = loadLocalHistory();
+   arr.unshift(rec);
+   localStorage.setItem(LOCAL_KEY, JSON.stringify(arr.slice(0, 60)));
+  } catch {}
+ }
+ function fmtClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+ }
+ function fmtDate(val) {
+  if (!val) return '';
+  if (typeof val === 'number') {
+   const d = new Date(val > 1e12 ? val : val * 1000);
+   if (Number.isNaN(d.getTime())) return '';
+   const pad = n => String(n).padStart(2, '0');
+   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  return String(val).slice(0, 16).replace('T', ' ');
+ }
+ function tagDisplay(tag) {
+  if (!tag) return '';
+  return tag.zh || tag.label || tag.id;
+ }
+
+ /* ---------- Timers cleanup ---------- */
+ function stopPressureTimers() {
+  if (state.pressureInterval) {
+   clearInterval(state.pressureInterval);
+   state.pressureInterval = null;
+  }
+ }
+ function startPressureTimers() {
+  stopPressureTimers();
+  state.sessionSecLeft = 480;
+  state.turnSecLeft = 20;
+  state.pressureInterval = setInterval(() => {
+   if (!state.liveRun || state.liveRun.debrief) {
+    stopPressureTimers();
+    return;
+   }
+   state.sessionSecLeft = Math.max(0, state.sessionSecLeft - 1);
+   state.turnSecLeft = Math.max(0, state.turnSecLeft - 1);
+   const bar = document.getElementById('pressure-timer-bar');
+   if (bar) {
+    const label = 'AT5 壓力計時 · 總餘 ' + fmtClock(state.sessionSecLeft) + ' ｜ 本輪建議 ' + state.turnSecLeft + ' 秒';
+    bar.textContent = label + (state.turnSecLeft === 0 ? '（已過 20 秒，請直接作答）' : '');
+    bar.className = 'timer-bar' + (state.turnSecLeft <= 5 || state.sessionSecLeft <= 60 ? ' urgent' : '');
+   }
+  }, 1000);
+ }
+
+ /* ---------- Navigation ---------- */
+ function renderNav() {
+  nav.replaceChildren();
+  const tabs = [
+   ['trees', '決策樹'],
+   ['live', '自由對話'],
+   ['observer', '觀察者'],
+   ['history', '紀錄']
+  ];
+  for (const [id, label] of tabs) {
+   const b = btn(nav, label, () => {
+    flash('');
+    state.tab = id;
+    try { history.replaceState(null, '', '#' + id); } catch {}
+    render();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+   });
+   if (state.tab === id) b.setAttribute('aria-current', 'page');
+  }
+ }
+
+ /* ---------- SVG Telemetry Chart (Unlocked ONLY Post-Session) ---------- */
+ function renderTelemetryChart(parent, telemetry) {
+  if (!Array.isArray(telemetry) || !telemetry.length) return;
+  const wrap = el(parent, 'div', null, 'telemetry-wrap');
+  el(wrap, 'h3', '對話遙測曲線（完結後解鎖）');
+  el(wrap, 'small', '呈現每一輪防禦度（Defensiveness）、關係同盟（Rapport）與探索深度（Depth）嘅走勢，用來定位邊一句引發防禦或令案主鬆開。');
+
+  const W = 680, H = 220, padL = 42, padR = 22, padT = 18, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'telemetry-svg');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', '對話遙測曲線圖');
+
+  const n = telemetry.length;
+  const xAt = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+  const yAt = v => padT + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+
+  // Grid lines 0, 25, 50, 75, 100
+  for (const gv of [0, 25, 50, 75, 100]) {
+   const y = yAt(gv);
+   const line = document.createElementNS(ns, 'line');
+   line.setAttribute('x1', padL);
+   line.setAttribute('x2', W - padR);
+   line.setAttribute('y1', y);
+   line.setAttribute('y2', y);
+   line.setAttribute('stroke', gv === 50 ? '#c3d2c6' : '#e7eee7');
+   line.setAttribute('stroke-dasharray', gv === 50 ? '4 4' : '');
+   svg.appendChild(line);
+
+   const lbl = document.createElementNS(ns, 'text');
+   lbl.setAttribute('x', padL - 8);
+   lbl.setAttribute('y', y + 4);
+   lbl.setAttribute('text-anchor', 'end');
+   lbl.setAttribute('font-size', '11');
+   lbl.setAttribute('fill', '#4d665e');
+   lbl.textContent = String(gv);
+   svg.appendChild(lbl);
+  }
+
+  // X axis turn labels
+  telemetry.forEach((pt, i) => {
+   const lbl = document.createElementNS(ns, 'text');
+   lbl.setAttribute('x', xAt(i));
+   lbl.setAttribute('y', H - 10);
+   lbl.setAttribute('text-anchor', 'middle');
+   lbl.setAttribute('font-size', '11');
+   lbl.setAttribute('fill', '#4d665e');
+   lbl.textContent = pt.turn === 0 ? '開場' : 'R' + pt.turn;
+   svg.appendChild(lbl);
+  });
+
+  const series = [
+   { key: 'defensiveness', label: '防禦度 Defensiveness', color: '#b24c38' },
+   { key: 'rapport', label: '同盟 Rapport', color: '#1f6e5c' },
+   { key: 'depth', label: '探索深度 Depth', color: '#4a5aa8' }
+  ];
+
+  for (const s of series) {
+   const pts = telemetry.map((pt, i) => `${xAt(i).toFixed(1)},${yAt(pt[s.key] || 0).toFixed(1)}`).join(' ');
+   const poly = document.createElementNS(ns, 'polyline');
+   poly.setAttribute('fill', 'none');
+   poly.setAttribute('stroke', s.color);
+   poly.setAttribute('stroke-width', '2.8');
+   poly.setAttribute('stroke-linecap', 'round');
+   poly.setAttribute('stroke-linejoin', 'round');
+   poly.setAttribute('points', pts);
+   svg.appendChild(poly);
+
+   telemetry.forEach((pt, i) => {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', xAt(i).toFixed(1));
+    c.setAttribute('cy', yAt(pt[s.key] || 0).toFixed(1));
+    c.setAttribute('r', '4');
+    c.setAttribute('fill', '#fff');
+    c.setAttribute('stroke', s.color);
+    c.setAttribute('stroke-width', '2.2');
+    svg.appendChild(c);
+   });
+  }
+
+  wrap.appendChild(svg);
+  const leg = el(wrap, 'div', null, 'legend-row');
+  for (const s of series) {
+   const item = el(leg, 'span');
+   const dot = el(item, 'span', null, 'legend-dot');
+   dot.style.background = s.color;
+   item.appendChild(document.createTextNode(s.label));
+  }
+ }
+
+ /* ---------- Shared Debrief Renderer (Binary Checklist + Verbatim Quotes + Intent Mismatch) ---------- */
+ function renderDebriefPanel(parent, debrief, opts = {}) {
+  const box = el(parent, 'div');
+  const stats = debrief.stats || {};
+  const sr = el(box, 'div', null, 'stat-row');
+  const statPairs = [
+   [stats.counsellor_turns || 0, '輔導員回合'],
+   [stats.empathy_count || 0, '同理／反映'],
+   [stats.open_q_count || 0, '開放式提問'],
+   [(stats.why_count || 0) + (stats.advice_count || 0) + (stats.reassurance_count || 0) + (stats.interpretation_count || 0), '需留意訊號']
+  ];
+  for (const [val, lbl] of statPairs) {
+   const b = el(sr, 'div', null, 'stat-box');
+   el(b, 'b', String(val));
+   el(b, 'small', lbl);
+  }
+
+  if (debrief.telemetry && debrief.telemetry.length) {
+   renderTelemetryChart(box, debrief.telemetry);
+  }
+
+  // Binary Checklist
+  el(box, 'h3', '二分微技巧檢核表（不設模糊分數）');
+  if (debrief.note) el(box, 'small', debrief.note);
+  const cl = el(box, 'div', null, 'check-list');
+  for (const item of (debrief.checklist || [])) {
+   const isPass = item.passed !== undefined ? !!item.passed : item.status === 'pass';
+   const card = el(cl, 'div', null, 'check-item ' + (isPass ? 'pass' : 'flag'));
+   const top = el(card, 'div', null, 'check-top');
+   el(top, 'div', item.label, 'check-title');
+   el(top, 'span', isPass ? '通過' : '留意', 'pill ' + (isPass ? 'pill-pass' : 'pill-flag'));
+   if (item.quote) {
+    el(card, 'span', (item.turn ? '第 ' + item.turn + ' 輪原句：' : '原句：') + '「' + item.quote + '」', 'quote-chip');
+   }
+   el(card, 'p', item.note || '');
+   if (item.ref) el(card, 'div', '課程對照：' + item.ref, 'ref-line');
+  }
+
+  // Intent Mismatch (IPR)
+  if (Array.isArray(debrief.intent_mismatches) && debrief.intent_mismatches.length) {
+   el(box, 'h3', '意圖與實句落差（IPR 檢視）');
+   const ml = el(box, 'div', null, 'check-list');
+   for (const mm of debrief.intent_mismatches) {
+    const card = el(ml, 'div', null, 'check-item flag');
+    el(card, 'div', `第 ${mm.turn} 輪：意圖「${mm.stated}」→ 實句偏向「${mm.actual}」`, 'check-title');
+    if (mm.quote) el(card, 'span', '「' + mm.quote + '」', 'quote-chip');
+    el(card, 'p', mm.reason || '');
+    if (mm.ref) el(card, 'div', '課程對照：' + mm.ref, 'ref-line');
+   }
+  }
+
+  // Experimental 9B observations (strictly opt-in & clearly badged)
+  if (Array.isArray(debrief.llm_observations) && debrief.llm_observations.length) {
+   el(box, 'h3', '本機 9B 輔助文字觀察（實驗性）');
+   el(box, 'small', '此段由本機 9B 針對已觸發項目生成，只供參考，必須以上方課堂二分檢核表及講義自行核對。');
+   const ll = el(box, 'div', null, 'check-list');
+   for (const obs of debrief.llm_observations) {
+    const card = el(ll, 'div', null, 'check-item');
+    el(card, 'div', `第 ${obs.turn} 輪輔助觀察`, 'check-title');
+    el(card, 'span', '「' + obs.quote + '」', 'quote-chip');
+    el(card, 'p', obs.issue || '');
+    if (obs.rewrite_hint) el(card, 'p', '參考方向：' + obs.rewrite_hint);
+    if (obs.course_ref) el(card, 'div', obs.course_ref, 'ref-line');
+   }
+  }
+
+  // Action row
+  const act = el(box, 'div', null, 'composer-actions');
+  if (opts.onRequestLlm && !debrief.llm_used) {
+   btn(act, '加載 9B 輔助觀察（實驗性）', opts.onRequestLlm);
+  }
+  if (opts.onExport) {
+   btn(act, '匯出 Markdown（AT4 Portfolio）', opts.onExport, 'primary');
+  }
+  if (opts.onRestart) {
+   btn(act, '返回個案列表', opts.onRestart);
+  }
+ }
+
+ /* ============================================================
+    TAB 1: TIER 1 OFFLINE DECISION-TREE DRILLS
+    ============================================================ */
+ function renderTrees() {
+  if (state.treeRun) {
+   renderActiveTree();
+   return;
+  }
+  const hero = el(root, 'section', null, 'hero');
+  el(hero, 'small', 'Tier 1 · 100% 離線靜態練習（GitHub Pages / 手機隨時開）');
+  el(hero, 'h1', '關鍵節點決策樹');
+  el(hero, 'p', '按 COUN200 四大派別（CBT、PCT、SFBT、PD）同 200.pdf 邊界圖設計。練習期間零分數、唔彈評分，完結後先解鎖微技巧檢核與課程對照。');
+
+  const grid = el(root, 'div', null, 'modality-grid');
+  for (const drill of STATIC.decisionDrills) {
+   const card = el(grid, 'article', null, 'case-card');
+   const meta = el(card, 'div', null, 'case-meta');
+   el(meta, 'span', drill.modality, 'mod-tag mod-' + drill.modality);
+   el(meta, 'small', drill.clientName);
+   el(card, 'h3', drill.title);
+   el(card, 'p', drill.brief);
+   el(card, 'small', drill.courseRef);
+   btn(card, '開始呢節決策練習 →', () => {
+    state.treeRun = {
+     drill,
+     nodeId: drill.startNode,
+     steps: []
+    };
+    render();
+   }, 'primary');
+  }
+
+  const links = el(root, 'div', null, 'links');
+  for (const [name, path] of [
+   ['返回 Learning Hub', 'learning.html'],
+   ['反思 · Inner Weather', 'inner-weather.html'],
+   ['讀書地圖', 'index.html#study']
+  ]) {
+   el(links, 'a', name).href = path;
+  }
+ }
+
+ function renderActiveTree() {
+  const run = state.treeRun;
+  const drill = run.drill;
+  const node = drill.nodes[run.nodeId];
+
+  const top = el(root, 'div', null, 'row');
+  btn(top, '← 返回列表', () => { state.treeRun = null; render(); });
+  el(top, 'span', drill.modality + ' · ' + drill.clientName, 'pill pill-subtle');
+
+  el(root, 'h2', drill.title);
+
+  // Transcript so far
+  const feed = el(root, 'div', null, 'chat-feed');
+  for (const st of run.steps) {
+   const cb = el(feed, 'div', null, 'bubble bubble-client');
+   el(cb, 'div', '案主', 'bubble-head');
+   el(cb, 'div', st.clientText);
+
+   const mb = el(feed, 'div', null, 'bubble bubble-counsellor');
+   el(mb, 'div', '你（輔導員）· 選擇：' + st.choice.intent, 'bubble-head');
+   el(mb, 'div', st.choice.label);
+  }
+
+  const cur = el(feed, 'div', null, 'bubble bubble-client');
+  el(cur, 'div', node.end ? '案主（結尾反應）' : '案主（第 ' + (run.steps.length + 1) + ' 輪）', 'bubble-head');
+  el(cur, 'div', node.client);
+
+  if (!node.end) {
+   if (node.cue) {
+    const cue = el(root, 'div', null, 'cue-strip');
+    el(cue, 'span', node.cue);
+   }
+   el(root, 'h3', '你會點樣回應？（對話中唔顯示分數）');
+   const list = el(root, 'div', null, 'choice-list');
+   for (const ch of node.choices) {
+    const b = btn(list, '', () => {
+     run.steps.push({ clientText: node.client, choice: ch });
+     run.nodeId = ch.next;
+     if (drill.nodes[ch.next]?.end) {
+      saveLocalRecord({
+       id: 'tree-' + Date.now(),
+       kind: 'tree',
+       modality: drill.modality,
+       title: drill.title,
+       created_at: new Date().toISOString(),
+       steps: run.steps.map((s, i) => ({
+        turn: i + 1,
+        text: s.choice.label,
+        verdict: s.choice.verdict,
+        note: s.choice.note,
+        ref: s.choice.ref
+       })),
+       summary: drill.nodes[ch.next].summary
+      });
+     }
+     render();
+    }, 'choice-btn');
+    el(b, 'strong', ch.label);
+   }
+   return;
+  }
+
+  // Post-drill debrief unlocked!
+  const card = el(root, 'section', null, 'card');
+  el(card, 'h3', '練習完結 · 覆盤對照（已解鎖）');
+  el(card, 'p', node.summary);
+  el(card, 'small', '教材依據：' + drill.courseRef);
+
+  const cl = el(card, 'div', null, 'check-list');
+  run.steps.forEach((st, idx) => {
+   const isPass = st.choice.verdict === 'pass';
+   const item = el(cl, 'div', null, 'check-item ' + (isPass ? 'pass' : 'flag'));
+   const head = el(item, 'div', null, 'check-top');
+   el(head, 'div', `第 ${idx + 1} 輪：${st.choice.intent}`, 'check-title');
+   el(head, 'span', isPass ? '合乎框架' : '邊界留意', 'pill ' + (isPass ? 'pill-pass' : 'pill-flag'));
+   el(item, 'span', '「' + st.choice.label + '」', 'quote-chip');
+   el(item, 'p', st.choice.note);
+   el(item, 'div', '課程對照：' + st.choice.ref, 'ref-line');
+  });
+
+  const actions = el(card, 'div', null, 'composer-actions');
+  btn(actions, '重試呢個個案（試其他分支）', () => {
+   state.treeRun = { drill, nodeId: drill.startNode, steps: [] };
+   render();
+  });
+  btn(actions, '匯出 Markdown（AT4）', () => {
+   const md = [
+    `# Session Lab 決策樹覆盤：${drill.title}`,
+    `- 派別：${drill.modality}`,
+    `- 教材對照：${drill.courseRef}`,
+    `- 時間：${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+    '',
+    '## 對話與選擇紀錄',
+    ...run.steps.map((s, i) => `### 第 ${i + 1} 輪\n- 案主：${s.clientText}\n- 輔導員：「${s.choice.label}」\n- 判讀：${s.choice.verdict === 'pass' ? '合乎框架' : '邊界留意'}（${s.choice.intent}）\n- 說明：${s.choice.note}\n- 課程參考：${s.choice.ref}`),
+    '',
+    `## 結尾案主反應\n${node.client}`,
+    '',
+    `## 總結\n${node.summary}`,
+    ''
+   ].join('\n');
+   downloadMd(`sessionlab-${drill.id}.md`, md);
+  }, 'primary');
+ }
+
+ /* ============================================================
+    TAB 2: TIER 2 LIVE 9B CLIENT ACTOR (STUDENT = COUNSELLOR ONLY)
+    ============================================================ */
+ function renderLive() {
+  if (!state.bridge) {
+   const hero = el(root, 'section', null, 'hero');
+   el(hero, 'small', 'Tier 2 · 本機 Mac mini 連線模式');
+   el(hero, 'h1', '本機 9B 自由對話（待連線）');
+   el(hero, 'p', '呢個模式由你做輔導員，Mac mini 本機模型（qwen3.5:9b）只扮演虛構案主（唔會由 9B 扮演治療師）。目前偵測唔到本機 Mac mini 服務。');
+
+   const card = el(root, 'section', null, 'card');
+   el(card, 'h3', '點樣啟用本機自由對話？');
+   el(card, 'p', '1. 喺 Mac mini 確保已重啟 tol 服務（載入 /sessionlab 路由）同埋 Ollama 運作中。');
+   el(card, 'p', '2. 手機或電腦連上 Tailscale 後，用帶存取碼嘅私人連結開啟呢頁，系統會自動切換成「Mac 本機」狀態。');
+   el(card, 'p', '3. 未連線期間，你可以照常使用「決策樹」同「觀察者 · 靜態捉錯練習」，完全離線可用。');
+   const act = el(card, 'div', null, 'composer-actions');
+   btn(act, '重新偵測 Mac 連線', async () => {
+    flash('正在重新偵測 Mac mini…');
+    await bootBridge(true);
+    flash(state.bridge ? '已接通 Mac mini 本機引擎。' : '暫時未偵測到 Mac mini，請確認 tol 已啟動及 Tailscale 連線正常。');
+    render();
+   }, 'primary');
+   btn(act, '先做離線決策樹', () => { state.tab = 'trees'; render(); });
+   return;
+  }
+
+  if (state.liveRun) {
+   renderLiveSession();
+   return;
+  }
+
+  const hero = el(root, 'section', null, 'hero');
+  el(hero, 'small', 'Tier 2 · 本機 Mac 私有執行 · 隔離資料庫（唔會寫入 StudyOS 或 Reflection）');
+  el(hero, 'h1', '自由對話演練（你做輔導員）');
+  el(hero, 'p', '本機 9B 只扮演虛構案主，配合固定 5–8 輪短節演練、強制發送前意圖標籤（IPR）同 5 秒沉默留白。對話中零分數，完結後先解鎖遙測曲線與二分檢核表。');
+
+  const cfg = el(root, 'section', null, 'card');
+  el(cfg, 'h3', '設定今節演練參數');
+
+  const filters = el(cfg, 'div', null, 'filters filters-3');
+  const lLang = el(filters, 'label', '對話語言');
+  const sLang = el(lLang, 'select');
+  for (const [v, t] of [['yue', '香港廣東話'], ['en', 'English']]) {
+   const o = el(sLang, 'option', t); o.value = v; if (state.liveConfig.lang === v) o.selected = true;
+  }
+  sLang.onchange = () => { state.liveConfig.lang = sLang.value; render(); };
+
+  const lMod = el(filters, 'label', '本機案主模型');
+  const sMod = el(lMod, 'select');
+  const models = state.bridge.models.length ? state.bridge.models : ['qwen3.5:9b'];
+  for (const m of models) {
+   const o = el(sMod, 'option', m); o.value = m; if (state.liveConfig.model === m) o.selected = true;
+  }
+  sMod.onchange = () => { state.liveConfig.model = sMod.value; };
+
+  const lTurns = el(filters, 'label', '短節回合數（防長對話崩壞）');
+  const sTurns = el(lTurns, 'select');
+  for (const n of [5, 6, 8]) {
+   const o = el(sTurns, 'option', n + ' 輪（約 ' + (n <= 6 ? '5–6' : '8') + ' 分鐘）'); o.value = String(n);
+   if (state.liveConfig.turnLimit === n) o.selected = true;
+  }
+  sTurns.onchange = () => { state.liveConfig.turnLimit = Number(sTurns.value); };
+
+  const chkLbl = el(cfg, 'label', null, 'inline-check');
+  const chk = el(chkLbl, 'input');
+  chk.type = 'checkbox';
+  chk.checked = state.liveConfig.pressureMode;
+  chk.onchange = () => { state.liveConfig.pressureMode = chk.checked; };
+  chkLbl.appendChild(document.createTextNode('啟用 AT5 壓力模式（8 分鐘總倒數＋每輪 20 秒提示＋禁止 Backspace 改寫）'));
+
+  const capLine = el(cfg, 'div', null, 'pill-row');
+  el(capLine, 'span', state.bridge.whisperReady ? '本機 Whisper 語音輸入：就緒' : '本機 Whisper：未偵測（請檢查外置 SSD）', 'pill ' + (state.bridge.whisperReady ? 'pill-pass' : 'pill-warn'));
+  el(capLine, 'span', state.bridge.ttsReady ? '案主語音朗讀 (m)：就緒' : '案主語音 (m)：未就緒', 'pill ' + (state.bridge.ttsReady ? 'pill-pass' : 'pill-subtle'));
+
+  el(root, 'h2', '選擇虛構案主（對應四大派別）');
+  const grid = el(root, 'div', null, 'modality-grid');
+  const isEn = state.liveConfig.lang === 'en';
+  for (const c of state.cases) {
+   const card = el(grid, 'article', null, 'case-card');
+   const meta = el(card, 'div', null, 'case-meta');
+   el(meta, 'span', c.modality, 'mod-tag mod-' + c.modality);
+   el(meta, 'small', '建議 ' + (c.target_turns || 6) + ' 輪');
+   el(card, 'h3', isEn ? (c.title_en || c.title) : c.title);
+   el(card, 'p', isEn ? (c.brief_en || c.brief_yue || '') : (c.brief_yue || ''));
+   el(card, 'small', c.course_ref || '');
+   btn(card, '開始模擬對話 →', () => startLiveDrill(c), 'primary');
+  }
+ }
+
+ async function startLiveDrill(caseObj) {
+  if (state.busy) return;
+  state.busy = true;
+  flash('正在初始化虛構案主…');
+  try {
+   const res = await state.bridge.start({
+    case_id: caseObj.id,
+    lang: state.liveConfig.lang,
+    model: state.liveConfig.model,
+    turn_limit: state.liveConfig.turnLimit
+   });
+   state.liveRun = {
+    sessionId: res.session_id,
+    caseId: res.case_id,
+    title: res.title,
+    modality: res.modality,
+    lang: res.lang,
+    model: res.model,
+    turnIndex: 0,
+    turnLimit: res.turn_limit,
+    finished: false,
+    behaviorCue: res.behavior_cue,
+    pressureMode: state.liveConfig.pressureMode,
+    messages: [{ role: 'client', turn: 0, text: res.opening }],
+    debrief: null
+   };
+   state.selectedIntent = '';
+   flash('');
+   if (state.liveRun.pressureMode) startPressureTimers();
+   render();
+  } catch (err) {
+   flash('啟動模擬失敗：' + err.message);
+  } finally {
+   state.busy = false;
+  }
+ }
+
+ function renderLiveSession() {
+  const run = state.liveRun;
+  const top = el(root, 'div', null, 'row');
+  btn(top, '← 離開今節', () => {
+   stopPressureTimers();
+   state.liveRun = null;
+   render();
+  });
+  const badges = el(top, 'div', null, 'header-right');
+  el(badges, 'span', run.modality, 'mod-tag mod-' + run.modality);
+  el(badges, 'span', `第 ${run.turnIndex} / ${run.turnLimit} 輪 · ${run.model}`, 'pill pill-subtle');
+
+  el(root, 'h2', run.title);
+
+  if (run.pressureMode && !run.debrief) {
+   const bar = el(root, 'div', 'AT5 壓力計時 · 總餘 ' + fmtClock(state.sessionSecLeft) + ' ｜ 本輪建議 ' + state.turnSecLeft + ' 秒（已禁 Backspace）', 'timer-bar');
+   bar.id = 'pressure-timer-bar';
+  }
+
+  // Chat transcript
+  const feed = el(root, 'div', null, 'chat-feed');
+  for (const m of run.messages) {
+   if (m.role === 'client') {
+    const b = el(feed, 'div', null, 'bubble bubble-client');
+    const hd = el(b, 'div', null, 'bubble-head');
+    el(hd, 'span', m.turn === 0 ? '案主（開場）' : '案主（第 ' + m.turn + ' 輪）');
+    if (m.latency) el(hd, 'span', m.latency + 's');
+    el(b, 'div', m.text);
+    if (state.bridge?.ttsReady) {
+     const act = el(b, 'div', null, 'bubble-actions');
+     const spk = btn(act, '播案主語音 (m)', async () => {
+      spk.disabled = true;
+      spk.textContent = '合成語音中…';
+      try {
+       const url = await state.bridge.speakClient(m.text, run.lang);
+       const audio = new Audio(url);
+       audio.play();
+       spk.textContent = '再播一次';
+      } catch (err) {
+       flash('語音朗讀失敗：' + err.message);
+       spk.textContent = '播案主語音 (m)';
+      } finally {
+       spk.disabled = false;
+      }
+     }, 'btn-mini');
+    }
+   } else if (m.holdSilence) {
+    const b = el(feed, 'div', null, 'bubble bubble-silence');
+    el(b, 'div', '你選擇咗：保持沉默留白 5 秒（Hold Silence）');
+   } else {
+    const b = el(feed, 'div', null, 'bubble bubble-counsellor');
+    const tagObj = state.intentTags.find(t => t.id === m.intentTag);
+    el(b, 'div', '你（輔導員）' + (tagObj ? ' · 意圖：' + tagDisplay(tagObj) : ''), 'bubble-head');
+    el(b, 'div', m.text);
+   }
+  }
+
+  // If debrief unlocked, show post-session telemetry + binary checklist
+  if (run.debrief) {
+   const panel = el(root, 'section', null, 'card');
+   el(panel, 'h2', '覆盤報告（已解鎖遙測曲線與檢核表）');
+   renderDebriefPanel(panel, run.debrief, {
+    onRequestLlm: async () => {
+     flash('正在以本機 9B 針對已觸發項目補充實驗性觀察…');
+     try {
+      const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: true });
+      run.debrief = res.debrief;
+      flash('');
+      render();
+     } catch (err) {
+      flash('本機 9B 輔助觀察失敗：' + err.message);
+     }
+    },
+    onExport: async () => {
+     try {
+      const md = await state.bridge.exportMarkdown(run.sessionId);
+      downloadMd(`sessionlab-${run.sessionId}.md`, md);
+     } catch (err) {
+      flash('匯出失敗：' + err.message);
+     }
+    },
+    onRestart: () => {
+     state.liveRun = null;
+     render();
+    }
+   });
+   return;
+  }
+
+  // Live behaviour cue (strictly non-numeric!)
+  if (run.behaviorCue) {
+   const cue = el(root, 'div', null, 'cue-strip');
+   el(cue, 'span', run.behaviorCue);
+   el(cue, 'small', '對話期間隱藏所有數字分數');
+  }
+
+  // If reached turn limit, prompt unlock debrief
+  if (run.finished) {
+   const doneCard = el(root, 'section', null, 'card');
+   el(doneCard, 'h3', '已完成 ' + run.turnLimit + ' 輪短節演練');
+   el(doneCard, 'p', '按下方按鈕結束對話，即時解鎖整段對話嘅遙測曲線、二分微技巧檢核表同意圖落差（IPR）。');
+   btn(doneCard, '解鎖覆盤報告 →', () => finishLiveDebrief(false), 'primary');
+   return;
+  }
+
+  // Hold silence countdown overlay
+  if (state.silenceLeft > 0) {
+   const ov = el(root, 'div', null, 'silence-overlay');
+   el(ov, 'small', '正在留白沉默（Hold Silence）');
+   el(ov, 'b', state.silenceLeft + ' 秒');
+   el(ov, 'small', '忍住唔好急住補句或打圓場，觀察案主喺空間入面點反應…');
+   return;
+  }
+
+  // Mandatory IPR Intent Tag picker
+  const iBox = el(root, 'div', null, 'intent-box');
+  el(iBox, 'label', '步驟 1 · 先標記你呢一句嘅輔導意圖（IPR 必選）');
+  const ig = el(iBox, 'div', null, 'intent-grid');
+  for (const tag of state.intentTags.filter(t => t.id !== 'hold_silence' && t.id !== 'silence')) {
+   const b = btn(ig, tagDisplay(tag), () => {
+    state.selectedIntent = tag.id;
+    render();
+   }, 'intent-chip' + (state.selectedIntent === tag.id ? ' selected' : ''));
+   b.title = tag.en || tag.label || '';
+  }
+
+  // Composer
+  const comp = el(root, 'section', null, 'card');
+  el(comp, 'label', '步驟 2 · 輸入或講出你作為輔導員嘅回應');
+  const ta = el(comp, 'textarea');
+  ta.id = 'live-composer-input';
+  ta.value = state.liveDraft || '';
+  ta.oninput = () => { state.liveDraft = ta.value; };
+  ta.placeholder = run.lang === 'en'
+   ? 'Type your counsellor response here (keep it natural and concise)...'
+   : '直接寫出你對案主講嘅一句回應（口語即可，唔使太長）…';
+  ta.disabled = state.busy;
+  if (run.pressureMode) {
+   ta.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+     e.preventDefault();
+     flash('AT5 壓力模式：已停用 Backspace，模擬真實口試講出口冇得刪改。');
+    }
+   });
+  }
+
+  const actions = el(comp, 'div', null, 'composer-actions');
+  const sendBtn = btn(actions, state.busy ? '案主回應緊…' : '送出回應 →', () => {
+   submitLiveTurn(ta.value.trim(), false);
+  }, 'primary');
+  sendBtn.disabled = state.busy;
+
+  const silenceBtn = btn(actions, '保持沉默 5 秒', () => startSilenceHold());
+  silenceBtn.disabled = state.busy;
+
+  if (state.bridge.whisperReady && navigator.mediaDevices && typeof MediaRecorder !== 'undefined') {
+   const recBtn = btn(actions, state.isRecording ? '停止並轉文字…' : '錄音輸入 (Whisper)', () => toggleVoiceDictation(ta), 'btn-rec' + (state.isRecording ? ' recording' : ''));
+   recBtn.disabled = state.busy;
+  }
+
+  if (run.turnIndex >= 1) {
+   const endBtn = btn(actions, '提前結束並覆盤', () => finishLiveDebrief(false));
+   endBtn.disabled = state.busy;
+  }
+ }
+
+ async function toggleVoiceDictation(textarea) {
+  if (state.isRecording && state.recorder) {
+   state.recorder.stop();
+   state.isRecording = false;
+   render();
+   return;
+  }
+  try {
+   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+   const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+   const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+   state.recChunks = [];
+   mr.ondataavailable = e => { if (e.data && e.data.size > 0) state.recChunks.push(e.data); };
+   mr.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(state.recChunks, { type: mime || 'audio/webm' });
+    flash('正在傳送至 Mac 本機 Whisper 轉成文字…');
+    try {
+     const res = await state.bridge.transcribe(blob, 'turn.webm', state.liveRun?.lang || 'yue');
+     const box = document.getElementById('live-composer-input');
+     if (res?.text) {
+      state.liveDraft = (state.liveDraft ? state.liveDraft + ' ' : '') + res.text;
+      if (box) box.value = state.liveDraft;
+     }
+     flash('');
+    } catch (err) {
+     flash('Whisper 轉錄失敗：' + err.message);
+    }
+   };
+   state.recorder = mr;
+   state.isRecording = true;
+   mr.start();
+   flash('錄音中…講完再按一次「停止並轉文字」。');
+   render();
+  } catch (err) {
+   flash('無法啟用咪高峰：' + err.message);
+  }
+ }
+
+ function startSilenceHold() {
+  if (state.busy || state.silenceTimer) return;
+  state.silenceLeft = 5;
+  render();
+  state.silenceTimer = setInterval(() => {
+   state.silenceLeft -= 1;
+   if (state.silenceLeft <= 0) {
+    clearInterval(state.silenceTimer);
+    state.silenceTimer = null;
+    submitLiveTurn('', true);
+   } else {
+    render();
+   }
+  }, 1000);
+ }
+
+ async function submitLiveTurn(text, holdSilence) {
+  const run = state.liveRun;
+  if (!run || state.busy) return;
+  if (!holdSilence) {
+   if (!state.selectedIntent) {
+    flash('請先喺「步驟 1」揀一個輔導意圖標籤（IPR），再送出回應。');
+    return;
+   }
+   if (!text) {
+    flash('請輸入輔導員回應，或者按「保持沉默 5 秒」。');
+    return;
+   }
+  }
+  state.busy = true;
+  flash('案主思考緊點答你…');
+  run.messages.push({
+   role: 'counsellor',
+   turn: run.turnIndex + 1,
+   text: holdSilence ? '' : text,
+   intentTag: holdSilence ? 'silence' : state.selectedIntent,
+   holdSilence
+  });
+  render();
+  try {
+   const res = await state.bridge.turn({
+    session_id: run.sessionId,
+    message: text,
+    intent_tag: holdSilence ? 'silence' : state.selectedIntent,
+    hold_silence: holdSilence
+   });
+   run.turnIndex = res.turn_index;
+   run.finished = !!res.finished;
+   run.behaviorCue = res.behavior_cue;
+   run.messages.push({
+    role: 'client',
+    turn: res.turn_index,
+    text: res.client_reply,
+    latency: res.latency_s
+   });
+   state.selectedIntent = '';
+   state.liveDraft = '';
+   state.turnSecLeft = 20;
+   flash('');
+  } catch (err) {
+   run.messages.pop();
+   flash('送出失敗：' + err.message);
+  } finally {
+   state.busy = false;
+   render();
+  }
+ }
+
+ async function finishLiveDebrief(useLlm) {
+  const run = state.liveRun;
+  if (!run || state.busy) return;
+  stopPressureTimers();
+  state.busy = true;
+  flash('正在整理二分檢核表與遙測曲線…');
+  try {
+   const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: !!useLlm });
+   run.debrief = res.debrief;
+   flash('');
+  } catch (err) {
+   flash('產生覆盤報告失敗：' + err.message);
+  } finally {
+   state.busy = false;
+   render();
+  }
+ }
+
+ /* ============================================================
+    TAB 3: OBSERVER MODE (AT3 & CILO 5 · ZERO 9B AS THERAPIST)
+    ============================================================ */
+ function renderObserver() {
+  const hero = el(root, 'section', null, 'hero');
+  el(hero, 'small', '觀察者覆盤室 · 對應 AT3 Case Report 與 CILO 5 微技巧批判評估');
+  el(hero, 'h1', '觀察者模式（唔由 9B 扮治療師）');
+  el(hero, 'p', '呢度專注做「抽離觀察與捉錯」：可以用離線靜態個案練捉微技巧盲點，亦可以貼入 Open WebUI／同學 Role-play 逐字稿，或直接上載 8 分鐘錄音交由 Mac Whisper 轉稿同檢核。');
+
+  const sub = el(root, 'div', null, 'sub-tabs');
+  btn(sub, '靜態捉錯練習（離線）', () => { state.obsSub = 'static'; render(); }, state.obsSub === 'static' ? 'active' : '');
+  btn(sub, '貼逐字稿／上載 8 分鐘錄音', () => { state.obsSub = 'upload'; render(); }, state.obsSub === 'upload' ? 'active' : '');
+
+  if (state.obsSub === 'static') {
+   renderObserverStatic();
+  } else {
+   renderObserverUpload();
+  }
+ }
+
+ function renderObserverStatic() {
+  const list = STATIC.observerCases;
+  const pickRow = el(root, 'div', null, 'pill-row');
+  list.forEach((c, i) => {
+   btn(pickRow, `${c.modality} 練習 ${i + 1}`, () => {
+    state.obsStaticIdx = i;
+    state.obsSelected = new Set();
+    state.obsRevealed = false;
+    render();
+   }, 'pill' + (state.obsStaticIdx === i ? ' active' : ''));
+  });
+
+  const cur = list[state.obsStaticIdx] || list[0];
+  const card = el(root, 'section', null, 'card');
+  el(card, 'h3', cur.title);
+  el(card, 'small', cur.courseRef);
+  el(card, 'p', cur.instruction);
+
+  for (const ln of cur.lines) {
+   if (ln.role === 'client') {
+    const d = el(card, 'div', null, 'obs-line client');
+    el(d, 'div', '案主', 'obs-speaker');
+    el(d, 'div', ln.text, 'obs-text');
+    continue;
+   }
+   const picked = state.obsSelected.has(ln.id);
+   let cls = 'obs-line';
+   if (!state.obsRevealed && picked) cls += ' selected';
+   if (state.obsRevealed) {
+    if (ln.hasIssue && picked) cls += ' revealed-hit';
+    else if (ln.hasIssue && !picked) cls += ' revealed-miss';
+    else if (!ln.hasIssue && picked) cls += ' revealed-miss';
+    else cls += ' revealed-clean';
+   }
+   const b = btn(card, '', () => {
+    if (state.obsRevealed) return;
+    if (state.obsSelected.has(ln.id)) state.obsSelected.delete(ln.id);
+    else state.obsSelected.add(ln.id);
+    render();
+   }, cls);
+   el(b, 'div', '輔導員' + (picked ? ' · 已標記為有失誤' : '（點選標記失誤）'), 'obs-speaker');
+   el(b, 'div', ln.text, 'obs-text');
+   if (state.obsRevealed) {
+    const badge = ln.hasIssue
+     ? (picked ? '成功捉到：' : '漏捉失誤：') + ln.tag
+     : (picked ? '誤判（其實冇錯）：' : '正確放行：') + ln.tag;
+    el(b, 'div', badge + ' — ' + ln.explain, 'obs-note');
+   }
+  }
+
+  const act = el(card, 'div', null, 'composer-actions');
+  if (!state.obsRevealed) {
+   btn(act, '核對觀察結果 →', () => {
+    state.obsRevealed = true;
+    render();
+   }, 'primary');
+  } else {
+   const issues = cur.lines.filter(l => l.role === 'counsellor' && l.hasIssue);
+   const hits = issues.filter(l => state.obsSelected.has(l.id)).length;
+   const falsePos = cur.lines.filter(l => l.role === 'counsellor' && !l.hasIssue && state.obsSelected.has(l.id)).length;
+   el(card, 'p', `核對摘要：共 ${issues.length} 個失誤，成功捉到 ${hits} 個，誤判良好回應 ${falsePos} 個。`);
+   btn(act, '重做呢題', () => {
+    state.obsSelected = new Set();
+    state.obsRevealed = false;
+    render();
+   });
+  }
+ }
+
+ function renderObserverUpload() {
+  const card = el(root, 'section', null, 'card');
+  el(card, 'h3', '覆盤逐字稿或 8 分鐘 Role-play 錄音');
+  el(card, 'p', '支援直接貼入 Open WebUI 匯出檔（### USER / ### ASSISTANT）、「輔導員：／案主：」對話稿，或者上載同學練習錄音交由 Mac 本機 Whisper 轉文字再核對。');
+
+  const f = el(card, 'div', null, 'filters');
+  const lm = el(f, 'label', '對照派別／框架');
+  const sm = el(lm, 'select');
+  for (const [v, t] of [['CBT', 'CBT 五格與合作驗證'], ['PCT', 'PCT 同理與非指導'], ['SFBT', 'SFBT 資源與 5→6 尺度'], ['PD', 'PD Year 2 Observation 紅線'], ['MICROSKILLS', '通用 Ivey 微技巧']]) {
+   const o = el(sm, 'option', t); o.value = v; if (state.obsModality === v) o.selected = true;
+  }
+  sm.onchange = () => { state.obsModality = sm.value; };
+
+  const ll = el(f, 'label', '語言');
+  const sl = el(ll, 'select');
+  for (const [v, t] of [['yue', '廣東話'], ['en', 'English']]) {
+   const o = el(sl, 'option', t); o.value = v; if (state.obsLang === v) o.selected = true;
+  }
+  sl.onchange = () => { state.obsLang = sl.value; };
+
+  let fileInput = null;
+  if (state.bridge && state.bridge.whisperReady) {
+   const fl = el(card, 'label', '選項 A · 上載 Role-play 錄音（.m4a / .mp3 / .wav / .webm，由 Mac 本機 Whisper 轉稿）');
+   fileInput = el(fl, 'input');
+   fileInput.type = 'file';
+   fileInput.accept = '.m4a,.mp3,.wav,.webm,.ogg,.mp4';
+  } else {
+   el(card, 'small', '提示：連線 Mac mini（Tailscale）後會解鎖 8 分鐘錄音 Whisper 自動轉稿；離線時仍可於下方貼上逐字稿進行前端基本檢查。');
+  }
+
+  const tl = el(card, 'label', '選項 B · 貼上對話逐字稿（嚴禁貼入真人真實姓名或私隱資料）');
+  const ta = el(tl, 'textarea');
+  ta.value = state.obsTranscript;
+  ta.placeholder = '例如：\n輔導員：點解你會咁緊張呀？其實唔使驚。\n案主：我都唔知點解……\n\n（亦直接支援 Open WebUI ### USER / ### ASSISTANT 格式）';
+  ta.oninput = () => { state.obsTranscript = ta.value; };
+
+  if (state.bridge) {
+   const chkLbl = el(card, 'label', null, 'inline-check');
+   const chk = el(chkLbl, 'input');
+   chk.type = 'checkbox';
+   chk.checked = state.obsUseLlm;
+   chk.onchange = () => { state.obsUseLlm = chk.checked; };
+   chkLbl.appendChild(document.createTextNode('同時加上本機 9B 實驗性輔助文字觀察（預設關閉，只針對已觸發項目）'));
+  }
+
+  const act = el(card, 'div', null, 'composer-actions');
+  const goBtn = btn(act, state.busy ? '分析緊…' : '開始覆盤核對 →', async () => {
+   const audioFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+   const text = ta.value.trim();
+   if (!audioFile && !text) {
+    flash('請先上載錄音檔或者貼上逐字稿。');
+    return;
+   }
+   if (!state.bridge) {
+    // Offline fallback deterministic check
+    state.obsResult = {
+     sessionId: null,
+     transcript: text,
+     debrief: runOfflineObserverCheck(text, state.obsModality)
+    };
+    flash('目前為離線模式，已完成前端基本微技巧核對。');
+    render();
+    return;
+   }
+   state.busy = true;
+   flash(audioFile ? '正在用 Mac 本機 Whisper 轉錄錄音並核對微技巧（8 分鐘錄音約需數十秒）…' : '正在解析逐字稿並產生二分檢核表…');
+   render();
+   try {
+    const res = await state.bridge.observeAnalyze({
+     modality: state.obsModality,
+     lang: state.obsLang,
+     useLlm: state.obsUseLlm,
+     model: state.liveConfig.model,
+     transcript: text,
+     audioFile
+    });
+    state.obsResult = {
+     sessionId: res.session_id,
+     transcript: res.transcript,
+     debrief: res.debrief
+    };
+    flash('');
+   } catch (err) {
+    flash('覆盤分析失敗：' + err.message);
+   } finally {
+    state.busy = false;
+    render();
+   }
+  }, 'primary');
+  goBtn.disabled = state.busy;
+
+  if (state.obsResult) {
+   const out = el(root, 'section', null, 'card');
+   el(out, 'h2', '觀察者覆盤結果');
+   if (state.obsResult.transcript) {
+    const det = el(out, 'details');
+    el(det, 'summary', '檢視已解析／轉錄逐字稿');
+    el(det, 'p', state.obsResult.transcript, 'pre');
+   }
+   renderDebriefPanel(out, state.obsResult.debrief, {
+    onExport: async () => {
+     if (state.obsResult.sessionId && state.bridge) {
+      const md = await state.bridge.exportMarkdown(state.obsResult.sessionId);
+      downloadMd(`sessionlab-observe-${state.obsResult.sessionId}.md`, md);
+     } else {
+      const md = '# Session Lab 離線觀察覆盤\n\n' + JSON.stringify(state.obsResult.debrief.checklist, null, 2);
+      downloadMd('sessionlab-observe-offline.md', md);
+     }
+    }
+   });
+  }
+ }
+
+ function runOfflineObserverCheck(raw, modality) {
+  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const cLines = [];
+  for (const ln of lines) {
+   if (/^(案主|Client|ASSISTANT)\s*[:：]/i.test(ln)) continue;
+   cLines.push(ln.replace(/^(輔導員|治療師|Counsellor|Therapist|USER)\s*[:：]\s*/i, ''));
+  }
+  const findHit = re => {
+   for (let i = 0; i < cLines.length; i++) if (re.test(cLines[i])) return { turn: i + 1, quote: cLines[i] };
+   return null;
+  };
+  const why = findHit(/點解|為什麼|\bwhy\b/i);
+  const adv = findHit(/你應該|建議你|不如你|你試下|you should/i);
+  const reas = findHit(/唔使驚|唔好咁諗|睇開啲|一定會好|don't worry/i);
+  const interp = findHit(/潛意識|投射|防衛機制|移情|童年創傷|unconscious|projection/i);
+  const checklist = [
+   { label: '有否出現「點解／Why」盤問', passed: !why, turn: why?.turn, quote: why?.quote, ref: 'Ivey Ch.5', note: why ? '偵測到點解句，易觸發防衛。' : '未見點解式盤問。' },
+   { label: '有否過早畀建議', passed: !adv, turn: adv?.turn, quote: adv?.quote, ref: 'COUN200', note: adv ? '偵測到建議句式。' : '未見直接塞建議。' },
+   { label: '有否空泛安慰（Reassurance）', passed: !reas, turn: reas?.turn, quote: reas?.quote, ref: 'Ivey Ch.6', note: reas ? '偵測到安慰句式。' : '未見空泛安慰。' }
+  ];
+  if (modality === 'PD') {
+   checklist.push({ label: 'PD Year 2 紅線：有否越界做詮釋', passed: !interp, turn: interp?.turn, quote: interp?.quote, ref: '200.pdf PD Observation | Interpretation', note: interp ? '偵測到潛意識／詮釋詞彙，越過 Year 2 觀察紅線。' : '守住 Year 2 觀察邊界。' });
+  }
+  return {
+   modality,
+   stats: { counsellor_turns: cLines.length, empathy_count: 0, open_q_count: 0, why_count: why ? 1 : 0, advice_count: adv ? 1 : 0, reassurance_count: reas ? 1 : 0, interpretation_count: interp ? 1 : 0 },
+   checklist,
+   intent_mismatches: [],
+   telemetry: [],
+   llm_observations: [],
+   llm_used: false,
+   note: '離線前端簡化核對；連線 Mac mini 後可啟用完整解析與 Whisper 錄音轉稿。'
+  };
+ }
+
+ /* ============================================================
+    TAB 4: PRACTICE HISTORY & AT4 PORTFOLIO EXPORT
+    ============================================================ */
+ function renderHistory() {
+  const top = el(root, 'div', null, 'row');
+  el(top, 'h1', '練習紀錄與 AT4 匯出');
+  if (state.bridge) {
+   btn(top, '重新整理 Mac 紀錄', async () => {
+    await refreshHistory();
+    render();
+   });
+  }
+
+  if (state.bridge) {
+   const sec = el(root, 'section', null, 'card');
+   el(sec, 'h3', 'Mac 本機隔離資料庫紀錄（sessionlab/sessions.sqlite3）');
+   el(sec, 'small', '獨立於 StudyOS 同 Obsidian/Reflection。可一鍵匯出 Markdown 整理 AT4 Portfolio。');
+   if (!state.remoteHistory.length) {
+    el(sec, 'p', '暫未有 Mac 本機自由對話或觀察者紀錄。');
+   } else {
+    for (const item of state.remoteHistory) {
+     const row = el(sec, 'div', null, 'check-item');
+     const head = el(row, 'div', null, 'check-top');
+     el(head, 'div', `${item.kind === 'observer' ? '觀察者覆盤' : '自由對話'} · ${item.modality} · ${item.case_id}`, 'check-title');
+     el(head, 'span', fmtDate(item.created_at), 'pill pill-subtle');
+     el(row, 'small', `輔導員回合：${item.counsellor_turns ?? item.turns_count ?? 0} ｜ 模型：${item.model} ｜ ${item.has_debrief ? '已完成覆盤' : '未完成覆盤'}`);
+     const act = el(row, 'div', null, 'bubble-actions');
+     btn(act, '下載 Markdown (.md)', async () => {
+      try {
+       const md = await state.bridge.exportMarkdown(item.id);
+       downloadMd(`sessionlab-${item.id}.md`, md);
+      } catch (err) {
+       flash('下載失敗：' + err.message);
+      }
+     }, 'btn-mini');
+    }
+   }
+  }
+
+  const localSec = el(root, 'section', null, 'card');
+  el(localSec, 'h3', '本機瀏覽器離線決策樹紀錄');
+  const local = loadLocalHistory();
+  if (!local.length) {
+   el(localSec, 'p', '暫未有已完成嘅離線決策樹紀錄。');
+  } else {
+   for (const rec of local) {
+    const row = el(localSec, 'div', null, 'check-item');
+    const head = el(row, 'div', null, 'check-top');
+    el(head, 'div', rec.title || rec.modality, 'check-title');
+    el(head, 'span', fmtDate(rec.created_at), 'pill pill-subtle');
+    el(row, 'p', rec.summary || '');
+   }
+   btn(localSec, '清空瀏覽器離線紀錄', () => {
+    try { localStorage.removeItem(LOCAL_KEY); } catch {}
+    render();
+   });
+  }
+ }
+
+ /* ---------- Boot & Render ---------- */
+ async function refreshHistory() {
+  if (!state.bridge) return;
+  try {
+   const res = await state.bridge.history();
+   state.remoteHistory = Array.isArray(res?.items) ? res.items : [];
+  } catch {}
+ }
+
+ async function bootBridge(force = false) {
+  const p = force && typeof window.sessionLabProbe === 'function'
+   ? window.sessionLabProbe()
+   : (window.sessionLabReady || Promise.resolve(null));
+  const api = await p;
+  state.bridge = api;
+  if (api) {
+   netEl.textContent = 'Mac 本機 · ' + api.defaultModel;
+   netEl.className = 'online';
+   state.liveConfig.model = api.defaultModel;
+   try {
+    const cRes = await api.cases();
+    if (Array.isArray(cRes?.cases)) state.cases = cRes.cases;
+    if (Array.isArray(cRes?.intent_tags) && cRes.intent_tags.length) state.intentTags = cRes.intent_tags;
+   } catch {}
+   await refreshHistory();
+  } else {
+   netEl.textContent = '離線 · 決策樹';
+   netEl.className = 'offline';
+  }
+ }
+
+ function render() {
+  renderNav();
+  root.replaceChildren();
+  if (state.tab === 'trees') renderTrees();
+  else if (state.tab === 'live') renderLive();
+  else if (state.tab === 'observer') renderObserver();
+  else renderHistory();
+ }
+
+ // Initial render immediately (never blocks offline Tier 1 on network probe!)
+ render();
+ bootBridge().then(() => render());
+})();
