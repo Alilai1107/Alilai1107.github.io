@@ -306,3 +306,19 @@
 .fold-card summary::after{content:'展開 ▾';font-size:12.5px;color:var(--muted);font-weight:600}
 .fold-card[open] summary::after{content:'收起 ▴'}
 .fold-body{margin-top:12px;display:grid;gap:10px}
+
+/* 逐句重講 */
+.redo{scroll-margin-top:12px}
+.redo-item{margin-top:14px;scroll-margin-top:12px}
+.redo-item h4{margin:14px 0 4px;font-size:16px;color:var(--ink)}
+.redo-item textarea{min-height:0}
+.redo-line,.redo-note{margin:0 0 6px;font-size:15px}
+.redo-note{color:var(--muted)}
+.redo-mine{font-weight:650;color:var(--ink)}
+.redo-example{margin:10px 0 16px;padding:12px 14px;border-radius:12px;background:#f4f7f2}
+.redo-example p{margin:6px 0 0;font-size:15px}
+.redo-better{font-weight:650;color:var(--ink)}
+.redo-why{padding-top:8px;border-top:1px solid var(--line)}
+.redo-status{color:#8c2a1f}
+.redo-result{margin-top:12px}
+.redo-result p{margin-bottom:4px}

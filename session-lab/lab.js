@@ -38,7 +38,6 @@
   sessionSecLeft: 480,
   turnSecLeft: 20,
   recorder: null,
-  recChunks: [],
   isRecording: false,
   busy: false,
   // Observer state
@@ -374,6 +373,130 @@
   }
  }
 
+ /* ---------- 逐句重講：自己諗咗先，跟住睇對照，再講一次 ---------- */
+ const redoDone = x => x.skipped || !!x.revised;
+ const redoPending = run => (run.redo || []).some(x => x.picked && !redoDone(x));
+
+ function renderRedo(parent, run) {
+  if (!state.bridge || !run.sessionId || !(run.redo || []).length) return;
+  const box = el(parent, 'section', null, 'card redo');
+  const save = async (item, body, status) => {
+   status.textContent = '';
+   try {
+    const res = await state.bridge.redo({ session_id: run.sessionId, turn: item.turn, ...body });
+    Object.assign(item, res.item, { picked: item.picked, draft: null });
+    draw();
+   } catch (err) { status.textContent = err.message; }
+  };
+
+  function drawItem(item) {
+   const card = el(box, 'div', null, 'check-item redo-item');
+   const head = el(card, 'div', null, 'check-top');
+   el(head, 'div', `第 ${item.turn} 輪` + (item.intent ? ' · 你揀嘅意圖：' + item.intent : ''), 'check-title');
+   if (redoDone(item)) el(head, 'span', item.skipped ? '你話冇問題' : '講咗', 'pill pill-subtle');
+   if (item.client_before) el(card, 'p', '案主：' + item.client_before, 'redo-line');
+   el(card, 'p', '你：' + item.text, 'redo-line redo-mine');
+   if (item.client_after) el(card, 'p', '案主：' + item.client_after, 'redo-line');
+   if (item.skipped) {
+    const st = el(card, 'small', '', 'redo-status');
+    btn(card, '都係想重講', () => save(item, { skipped: false, intention: item.intention || '（未寫）', impact: item.impact || '（未寫）' }, st), 'btn-mini');
+    return;
+   }
+   const d = item.draft = item.draft || { intention: item.intention, impact: item.impact, revised: item.revised };
+   const field = (label, key, rows) => {
+    const l = el(card, 'label', label);
+    const t = el(l, 'textarea');
+    t.rows = rows;
+    t.value = d[key];
+    t.oninput = () => { d[key] = t.value; };
+    return t;
+   };
+
+   if (!item.reveal) {
+    field('嗰刻你想做到咩？', 'intention', 2);
+    field('案主聽到呢句，會有咩感覺？', 'impact', 2);
+    const act = el(card, 'div', null, 'composer-actions');
+    const st = el(card, 'small', '', 'redo-status');
+    st.setAttribute('role', 'status');
+    btn(act, '寫好，睇對照', () => save(item, { intention: d.intention, impact: d.impact }, st), 'primary');
+    btn(act, '呢句冇問題', () => save(item, { skipped: true }, st));
+    return;
+   }
+
+   el(card, 'p', '想做到：' + item.intention, 'redo-note');
+   el(card, 'p', '影響：' + item.impact, 'redo-note');
+   el(card, 'h4', item.reveal.label);
+   el(card, 'p', item.reveal.reason);
+   const w = item.reveal.worked;
+   const ex = el(card, 'div', null, 'redo-example');
+   el(ex, 'small', (w.same_case ? '同一個案主，另一刻' : '另一個例子') + '（AI 預先寫好，唔係答你呢句）');
+   el(ex, 'p', '案主：' + w.client);
+   el(ex, 'p', '弱：' + w.weak);
+   el(ex, 'p', '好：' + w.better, 'redo-better');
+   el(ex, 'p', w.why, 'redo-why');
+
+   const ta = field('輪到你：同一刻，再講一次', 'revised', 3);
+   const act = el(card, 'div', null, 'composer-actions');
+   const st = el(card, 'small', '', 'redo-status');
+   st.setAttribute('role', 'status');
+   btn(act, '講完，對一對', () => save(item, { intention: item.intention, impact: item.impact, revised: d.revised }, st), 'primary');
+   if (canRecord()) {
+    let mr = null;
+    const rb = btn(act, '用把口講', async () => {
+     if (mr) { mr.stop(); mr = null; rb.disabled = true; rb.textContent = '轉緊文字…'; return; }
+     try {
+      mr = await recordSpeech(run.lang, text => { d.revised = ta.value = text; }, msg => {
+       st.textContent = msg;
+       rb.disabled = false;
+       rb.textContent = '用把口講';
+       rb.classList.remove('recording');
+      });
+      rb.textContent = '停止錄音';
+      rb.classList.add('recording');
+     } catch (err) { st.textContent = '開唔到咪高峰：' + err.message; }
+    }, 'btn-rec');
+   }
+   if (item.check) {
+    const c = item.check;
+    const lines = [];
+    if (!c.resolved) lines.push(item.reveal.label + '：仲喺度。');
+    else if (c.issues.length) lines.push('原本嗰樣冇咗，但而家出現：' + c.issues.join('、') + '。');
+    else lines.push('冇再見到要留意嘅字眼。');
+    if (c.positives.length) lines.push(c.positives.join('、') + '。');
+    const out = el(card, 'div', null, 'check-item redo-result ' + (c.resolved && !c.issues.length ? 'pass' : 'flag'));
+    el(out, 'p', lines.join(''));
+    el(out, 'small', '只係對關鍵字，判斷唔到句嘢貼唔貼案主。讀出聲，對返你頭先寫嘅影響。');
+   }
+  }
+
+  function draw() {
+   box.replaceChildren();
+   el(box, 'h2', '重講最弱嗰幾句');
+   const shown = run.redo.filter(x => x.picked || x.added || x.revised || x.skipped);
+   const left = shown.filter(x => !redoDone(x)).length;
+   if (!shown.length) el(box, 'p', '規則冇捉到要重講嘅句子。喺對話揀一句你自己最唔滿意嘅，撳「重講呢句」。');
+   else el(box, 'p', left ? `仲有 ${left} 句。先寫自己點諗，之後先會見到對照。` : '呢節重講完。');
+   shown.forEach(drawItem);
+  }
+  run.addRedo = turn => {
+   const item = run.redo.find(x => x.turn === turn);
+   if (!item) return;
+   item.added = true;
+   draw();
+   box.querySelectorAll('.redo-item')[run.redo.filter(x => x.picked || x.added || x.revised || x.skipped).indexOf(item)]
+    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  draw();
+ }
+
+ // 有未重講嘅句子就先收埋報告，費事未諗就見到答案
+ function reportFold(parent, title, pending) {
+  const fold = el(parent, 'details', null, 'card fold-card');
+  fold.open = !pending;
+  el(fold, 'summary', title);
+  return el(fold, 'div', null, 'fold-body');
+ }
+
  /* ============================================================
     TAB 1: TIER 1 OFFLINE DECISION-TREE DRILLS
     ============================================================ */
@@ -615,10 +738,15 @@
 warmModel();
   el(capLine, 'span', state.modelNote || '', 'pill pill-subtle').id = 'model-state';
 
-  el(root, 'h2', '選擇虛構案主（對應四大派別）');
-  const grid = el(root, 'div', null, 'modality-grid');
   const isEn = state.liveConfig.lang === 'en';
-  for (const c of state.cases) {
+  let grid, group;
+  for (const c of [...state.cases].sort((a, b) => (b.modality === 'MICROSKILLS') - (a.modality === 'MICROSKILLS'))) {
+   const g = c.modality === 'MICROSKILLS' ? '微技巧（跟 COUN210 週次）' : '四大派別';
+   if (g !== group) {
+    group = g;
+    el(root, 'h2', g);
+    grid = el(root, 'div', null, 'modality-grid');
+   }
    const card = el(grid, 'article', null, 'case-card');
    const meta = el(card, 'div', null, 'case-meta');
    el(meta, 'span', c.modality, 'mod-tag mod-' + c.modality);
@@ -888,13 +1016,16 @@ warmModel();
     const tagObj = state.intentTags.find(t => t.id === m.intentTag);
     el(b, 'div', '你（輔導員）' + (tagObj ? ' · 意圖：' + tagDisplay(tagObj) : ''), 'bubble-head');
     el(b, 'div', m.text);
+    if (run.debrief && (run.redo || []).some(x => x.turn === m.turn)) {
+     btn(el(b, 'div', null, 'bubble-actions'), '重講呢句', () => run.addRedo(m.turn), 'btn-mini');
+    }
    }
   }
 
   // If debrief unlocked, show post-session telemetry + binary checklist
   if (run.debrief) {
-   const panel = el(root, 'section', null, 'card');
-   el(panel, 'h2', '覆盤報告（已解鎖遙測曲線與檢核表）');
+   renderRedo(root, run);
+   const panel = reportFold(root, '覆盤報告（曲線同檢核表）', redoPending(run));
    renderDebriefPanel(panel, run.debrief, {
     onRequestLlm: async () => {
      flash('正在以本機 9B 針對已觸發項目補充實驗性觀察…');
@@ -935,8 +1066,8 @@ warmModel();
   if (run.finished) {
    const doneCard = el(root, 'section', null, 'card');
    el(doneCard, 'h3', '已完成 ' + run.turnLimit + ' 輪短節演練');
-   el(doneCard, 'p', '按下方按鈕結束對話，即時解鎖整段對話嘅遙測曲線、二分微技巧檢核表同意圖落差（IPR）。');
-   btn(doneCard, '解鎖覆盤報告 →', () => finishLiveDebrief(false), 'primary');
+   el(doneCard, 'p', '按下方按鈕結束對話，先重講最弱嗰幾句（最多 3 句），之後先睇曲線同檢核表。');
+   btn(doneCard, '完結，開始重講 →', () => finishLiveDebrief(false), 'primary');
    return;
   }
 
@@ -990,49 +1121,55 @@ warmModel();
   const silenceBtn = btn(actions, '保持沉默 5 秒', () => startSilenceHold());
   silenceBtn.disabled = state.busy;
 
-  if (state.bridge.whisperReady && navigator.mediaDevices && typeof MediaRecorder !== 'undefined') {
-   const recBtn = btn(actions, state.isRecording ? '停止並轉文字…' : '錄音輸入 (Whisper)', () => toggleVoiceDictation(ta), 'btn-rec' + (state.isRecording ? ' recording' : ''));
+  if (canRecord()) {
+   const recBtn = btn(actions, state.isRecording ? '停止並轉文字…' : '錄音輸入 (Whisper)', () => toggleVoiceDictation(), 'btn-rec' + (state.isRecording ? ' recording' : ''));
    recBtn.disabled = state.busy;
   }
 
   if (run.turnIndex >= 1) {
-   const endBtn = btn(actions, '提前結束並覆盤', () => finishLiveDebrief(false));
+   const endBtn = btn(actions, '提前結束，開始重講', () => finishLiveDebrief(false));
    endBtn.disabled = state.busy;
   }
  }
 
- async function toggleVoiceDictation(textarea) {
+ function canRecord() {
+  return state.bridge?.whisperReady && navigator.mediaDevices && typeof MediaRecorder !== 'undefined';
+ }
+ // 錄一段，停咗就用 Mac 本機 Whisper 轉字。done('') 係成功，done(訊息) 係失敗。
+ async function recordSpeech(lang, onText, done) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+  const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  const chunks = [];
+  mr.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  mr.onstop = async () => {
+   stream.getTracks().forEach(t => t.stop());
+   const type = mr.mimeType || mime || 'audio/webm';
+   try {
+    const res = await state.bridge.transcribe(new Blob(chunks, { type }), type.includes('mp4') ? 'turn.m4a' : 'turn.webm', lang);
+    if (res?.text) onText(res.text);
+    done(res?.text ? '' : '聽唔到內容，再試一次。');
+   } catch (err) { done('轉錄失敗：' + err.message); }
+  };
+  mr.start();
+  return mr;
+ }
+
+ async function toggleVoiceDictation() {
   if (state.isRecording && state.recorder) {
    state.recorder.stop();
    state.isRecording = false;
+   flash('正在用 Mac 本機 Whisper 轉文字…');
    render();
    return;
   }
   try {
-   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-   const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
-   const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-   state.recChunks = [];
-   mr.ondataavailable = e => { if (e.data && e.data.size > 0) state.recChunks.push(e.data); };
-   mr.onstop = async () => {
-    stream.getTracks().forEach(t => t.stop());
-    const blob = new Blob(state.recChunks, { type: mime || 'audio/webm' });
-    flash('正在傳送至 Mac 本機 Whisper 轉成文字…');
-    try {
-     const res = await state.bridge.transcribe(blob, 'turn.webm', state.liveRun?.lang || 'yue');
-     const box = document.getElementById('live-composer-input');
-     if (res?.text) {
-      state.liveDraft = (state.liveDraft ? state.liveDraft + ' ' : '') + res.text;
-      if (box) box.value = state.liveDraft;
-     }
-     flash('');
-    } catch (err) {
-     flash('Whisper 轉錄失敗：' + err.message);
-    }
-   };
-   state.recorder = mr;
+   state.recorder = await recordSpeech(state.liveRun?.lang || 'yue', text => {
+    const box = document.getElementById('live-composer-input');
+    state.liveDraft = (state.liveDraft ? state.liveDraft + ' ' : '') + text;
+    if (box) box.value = state.liveDraft;
+   }, flash);
    state.isRecording = true;
-   mr.start();
    flash('錄音中…講完再按一次「停止並轉文字」。');
    render();
   } catch (err) {
@@ -1117,6 +1254,7 @@ warmModel();
   try {
    const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: !!useLlm });
    run.debrief = res.debrief;
+   run.redo = res.redo || [];
    releaseModel();
    await refreshHistory();
    flash('');
@@ -1296,7 +1434,9 @@ warmModel();
     state.obsResult = {
      sessionId: res.session_id,
      transcript: res.transcript,
-     debrief: res.debrief
+     debrief: res.debrief,
+     lang: state.obsLang,
+     redo: res.redo || []
     };
     flash('');
    } catch (err) {
@@ -1316,7 +1456,8 @@ warmModel();
     el(det, 'summary', '檢視已解析／轉錄逐字稿');
     el(det, 'p', state.obsResult.transcript, 'pre');
    }
-   renderDebriefPanel(out, state.obsResult.debrief, {
+   renderRedo(root, state.obsResult);
+   renderDebriefPanel(reportFold(root, '檢核表', redoPending(state.obsResult)), state.obsResult.debrief, {
     onExport: async () => {
      if (state.obsResult.sessionId && state.bridge) {
       const md = await state.bridge.exportMarkdown(state.obsResult.sessionId);
@@ -1387,6 +1528,7 @@ warmModel();
      el(head, 'span', fmtDate(item.created_at), 'pill pill-subtle');
      el(row, 'small', `輔導員回合：${item.counsellor_turns ?? item.turns_count ?? 0} ｜ 模型：${item.model} ｜ ${item.has_debrief ? '已完成覆盤' : '未完成覆盤'}`);
      const act = el(row, 'div', null, 'bubble-actions');
+     if (item.counsellor_turns) btn(act, '重講弱句', () => reopenSession(item.id), 'btn-mini');
      btn(act, '睇返對話', async e => {
       const old = row.querySelector('.pre');
       if (old) { old.remove(); return; }
@@ -1417,6 +1559,23 @@ warmModel();
     }
    }
   }
+ }
+
+ async function reopenSession(id) {
+  try {
+   const r = await state.bridge.openSession(id);
+   state.liveRun = {
+    sessionId: r.session_id, caseId: r.case_id, title: r.title, modality: r.modality, lang: r.lang, model: r.model,
+    turnIndex: r.turns.filter(t => t.role === 'counsellor').length, turnLimit: r.turn_limit, finished: true,
+    messages: r.turns.map(t => ({ role: t.role, turn: t.turn, text: t.text, holdSilence: !!t.hold_silence, intentTag: t.intent_tag })),
+    debrief: r.debrief, redo: r.redo
+   };
+   state.tab = 'live';
+   try { history.replaceState(null, '', '#live'); } catch {}
+   flash('');
+   render();
+   document.querySelector('.redo')?.scrollIntoView({ block: 'start' });
+  } catch (err) { flash('開唔返：' + err.message); }
  }
 
  function renderHistory() {

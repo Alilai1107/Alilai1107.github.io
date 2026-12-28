@@ -74,6 +74,8 @@
     start(payload) { return req('/sessionlab/start', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
     turn(payload) { return req('/sessionlab/turn', { method: 'POST', body: JSON.stringify(payload) }, 120000); },
     debrief(payload) { return req('/sessionlab/debrief', { method: 'POST', body: JSON.stringify(payload) }, 120000); },
+    redo(payload) { return req('/sessionlab/redo', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
+    openSession(id) { return req('/sessionlab/session/' + encodeURIComponent(id), { method: 'GET' }, 15000); },
     history() { return req('/sessionlab/history', { method: 'GET' }, 15000); },
     deleteSession(id) { return req('/sessionlab/delete', { method: 'POST', body: JSON.stringify({ session_id: id }) }, 15000); },
     extractMaterial({ file, modality, useLlm, model }) {
