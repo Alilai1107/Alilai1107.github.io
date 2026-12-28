@@ -685,6 +685,36 @@ window.SESSION_LAB_STATIC = {
      explain: '案主已經搵到有效條件，輔導員反而推走資源、強行拉返去分析「點解拖延」。'
     }
    ]
+  },
+  {
+   id: 'obs_pct_boundary',
+   modality: 'PCT',
+   title: '觀察者練習 4 · PCT 非指導邊界與反映感受',
+   courseRef: 'COUN200 L4–L5 & COUN210 W8–W9 · Rogers Core Conditions',
+   instruction: '點選違反 PCT 非指導原則（急住建議、空泛安慰或評價）嘅輔導員回合。',
+   lines: [
+    { id: 1, role: 'client', text: '今次份報告攞咗 B-，屋企人冇鬧我，但我自己覺得好失禮，好似做咩都唔夠好。' },
+    {
+     id: 2, role: 'counsellor', text: 'B- 其實已經好好啦，你唔使咁緊張，大把人攞 C 添，睇開啲啦。',
+     hasIssue: true,
+     tag: '空泛安慰＋淡化主觀經驗（Reassurance / Minimizing）',
+     explain: 'PCT 重視無條件正向接納同貼近案主當下主觀感受；用外部標準去安慰只會令案主覺得自己嘅難過唔被接住。'
+    },
+    { id: 3, role: 'client', text: '我知道唔算好差，但一攞返份卷就覺得自己點努力都追唔上期望。' },
+    {
+     id: 4, role: 'counsellor', text: '聽落即使知道分數唔算差，你心入面嗰份覺得自己點努力都唔夠好嘅挫敗同壓力仍然好重。',
+     hasIssue: false,
+     tag: '良好微技巧（Reflection of Feeling & Meaning）',
+     explain: '準確接住案主嘅內在經驗與核心價值衝突（條件性自我價值），冇加評價或搶方向。'
+    },
+    { id: 5, role: 'client', text: '係呀，我甚至唔知自己究竟想讀落去，定係只係驚令屋企人失望。' },
+    {
+     id: 6, role: 'counsellor', text: '咁你應該今晚就寫低十個優點，同埋同屋企人傾一次，話畀佢哋聽唔好畀咁大壓力你。',
+     hasIssue: true,
+     tag: '指導式建議（Directive Advice）',
+     explain: '案主啱啱觸及深層自我探索，輔導員即刻轉去派功課同指揮行動，搶走案主嘅主導權。'
+    }
+   ]
   }
  ]
 };

@@ -154,6 +154,25 @@
      api.refresh().catch(() => {});
      return out;
     },
+    async analytics(opts = {}) {
+     const q = new URLSearchParams();
+     const cid = opts.course !== undefined ? opts.course : activeCourse;
+     if (cid) q.set('course', cid);
+     if (opts.term) q.set('term', opts.term);
+     return req('/studyos/analytics' + (q.toString() ? '?' + q.toString() : ''), { method: 'GET' }, 15000);
+    },
+    async generateCase(opts = {}) {
+     return req('/studyos/case/generate', {
+      method: 'POST',
+      body: JSON.stringify({
+       course: opts.course !== undefined ? opts.course : activeCourse,
+       term: opts.term || '',
+       lesson: opts.lesson || '',
+       level: opts.level || 2,
+       card_ids: opts.cardIds || []
+      })
+     }, 180000);
+    },
     async search(query, opts = {}) {
      const payload = {
       query,

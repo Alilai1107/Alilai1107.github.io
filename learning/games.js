@@ -27,6 +27,7 @@ const Games=(()=>{
    case 'case':return ['你點解釋呢個情境？','邊項觀察支持你？','另一個可能解釋，或者要再查嘅資料？'];
    case 'compress':return ['用提示詞重建原意'];
    case 'connect':return ['兩者有咩關係？舉出反例或限制。']
+   case 'why':return ['收斂結論：用自己說話答返原本問題']
   }
  }
  return {cases,levels,make,twin,scenario,fields}

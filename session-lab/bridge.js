@@ -75,6 +75,19 @@
     turn(payload) { return req('/sessionlab/turn', { method: 'POST', body: JSON.stringify(payload) }, 120000); },
     debrief(payload) { return req('/sessionlab/debrief', { method: 'POST', body: JSON.stringify(payload) }, 120000); },
     history() { return req('/sessionlab/history', { method: 'GET' }, 15000); },
+    deleteSession(id) { return req('/sessionlab/delete', { method: 'POST', body: JSON.stringify({ session_id: id }) }, 15000); },
+    extractMaterial({ file, modality, useLlm, model }) {
+     const fd = new FormData();
+     fd.append('file', file, file.name || 'material.txt');
+     fd.append('modality', modality || 'MICROSKILLS');
+     fd.append('use_llm', useLlm ? 'true' : 'false');
+     if (model) fd.append('model', model);
+     return req('/sessionlab/cases/extract', { method: 'POST', body: fd }, 240000);
+    },
+    importCaseDraft(payload) { return req('/sessionlab/cases/import', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
+    approveCase(id) { return req('/sessionlab/cases/' + encodeURIComponent(id) + '/approve', { method: 'POST' }, 15000); },
+    unpublishCase(id) { return req('/sessionlab/cases/' + encodeURIComponent(id) + '/unpublish', { method: 'POST' }, 15000); },
+    deleteCase(id) { return req('/sessionlab/cases/' + encodeURIComponent(id) + '/delete', { method: 'POST' }, 15000); },
     exportMarkdown(id) { return reqText('/sessionlab/export/' + encodeURIComponent(id)); },
     transcribe(blob, filename = 'turn.webm', lang = 'yue') {
      const fd = new FormData();

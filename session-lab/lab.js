@@ -15,6 +15,8 @@
   tab: VALID_TABS.has(initHash) ? initHash : 'trees', // trees | live | observer | history
   bridge: null,
   cases: [],
+  drafts: [],
+  extractedMaterial: null,
   intentTags: STATIC.intentTags,
   // Tier 1 tree drill state
   treeRun: null,
@@ -147,7 +149,7 @@
  }
  function tagDisplay(tag) {
   if (!tag) return '';
-  return tag.zh || tag.label || tag.id;
+  return tag.en || (tag.zh ? tag.label : '') || tag.label || tag.id;
  }
 
  /* ---------- Timers cleanup ---------- */
@@ -624,9 +626,176 @@ warmModel();
    el(card, 'h3', isEn ? (c.title_en || c.title) : c.title);
    el(card, 'p', isEn ? (c.brief_en || c.brief_yue || '') : (c.brief_yue || ''));
    el(card, 'small', c.course_ref || '');
-   btn(card, '開始模擬對話 →', () => startLiveDrill(c), 'primary');
+   const cAct = el(card, 'div', null, 'composer-actions');
+   btn(cAct, '開始模擬對話 →', () => startLiveDrill(c), 'primary');
+   if (c.custom) {
+    btn(cAct, '下架回草稿', async () => {
+     try {
+      await state.bridge.unpublishCase(c.id);
+      await refreshCases();
+      flash('已下架回待批核草稿。');
+      render();
+     } catch (err) { flash('操作失敗：' + err.message); }
+    }, 'btn-mini');
+   }
   }
+  renderMaterialStudio(root);
   renderRemoteHistory(root);
+ }
+
+ async function refreshCases() {
+  if (!state.bridge) return;
+  try {
+   const cRes = await state.bridge.cases();
+   if (Array.isArray(cRes?.cases)) state.cases = cRes.cases;
+   if (Array.isArray(cRes?.drafts)) state.drafts = cRes.drafts;
+   if (Array.isArray(cRes?.intent_tags) && cRes.intent_tags.length) state.intentTags = cRes.intent_tags;
+  } catch {}
+ }
+
+ function buildCloudCasePrompt(extracted) {
+  const existing = (extracted.existing_cases || []).map(x => '- ' + x).join('\n');
+  return [
+   '請根據以下輔導課程教材（例如 COUN210），起草 1 個 100% 虛構輔導演練個案。先對照現有個案，避免重複舊情境，專練新教材嘅微技巧。',
+   '',
+   '【現有個案】',
+   existing || '（無）',
+   '',
+   '【嚴格只輸出純 JSON object，可直接貼入 Session Lab 匯入】',
+   '{"title":"廣東話標題","title_en":"English Title","modality":"MICROSKILLS","course_ref":"COUN210 W? · 技巧名","target_turns":6,"opening_yue":"案主第一句地道廣東話（無括號動作）","opening_en":"English opening","brief_yue":"給輔導員學生嘅演練目標","brief_en":"English brief","persona_yue":"給本機9B案主模型嘅角色規則（1-3短句、無括號動作、唔自療）","persona_en":"English persona rules"}',
+   '',
+   `【新教材：${extracted.source_name}】`,
+   extracted.extracted_text || ''
+  ].join('\n');
+ }
+
+ function renderMaterialStudio(parent) {
+  const box = el(parent, 'details', null, 'card fold-card');
+  if (state.drafts.length || state.extractedMaterial) box.open = true;
+  el(box, 'summary', `上載新教材／匯入個案（批核先上架 · 待批核 ${state.drafts.length}）`);
+  const body = el(box, 'div', null, 'fold-body');
+  el(body, 'small', '支援 PowerPoint (.pptx)、文字 PDF、Markdown 或 TXT。系統會先抽字同現有個案對照，由雲端 AI 或本機 9B 起草為草稿，等你檢查批核先會上架。');
+
+  const row1 = el(body, 'div', null, 'filters');
+  const fLbl = el(row1, 'label', '揀教材檔（.pptx / .pdf / .md / .txt）');
+  const fIn = el(fLbl, 'input');
+  fIn.type = 'file';
+  fIn.accept = '.pptx,.pdf,.md,.markdown,.txt';
+
+  const mLbl = el(row1, 'label', '目標派別／模組');
+  const mSel = el(mLbl, 'select');
+  for (const [v, t] of [
+   ['MICROSKILLS', 'COUN210 Micro-Skills（Ivey 階梯）'],
+   ['PCT', 'PCT 個人中心'],
+   ['CBT', 'CBT 認知行為'],
+   ['SFBT', 'SFBT 尋解導向'],
+   ['PD', 'PD 心理動力']
+  ]) {
+   const o = el(mSel, 'option', t); o.value = v;
+  }
+
+  const upAct = el(body, 'div', null, 'composer-actions');
+  async function runExtract(useLlm) {
+   const file = fIn.files && fIn.files[0];
+   if (!file) { flash('請先揀一個教材檔案。'); return; }
+   flash(useLlm ? '正在抽字並由本機 9B 起草個案草稿…' : '正在由教材抽出文字…');
+   try {
+    const res = await state.bridge.extractMaterial({
+     file, modality: mSel.value, useLlm, model: state.liveConfig.model
+    });
+    state.extractedMaterial = res;
+    if (useLlm) await refreshCases();
+    flash(useLlm ? '已由本機 9B 起草並存入待批核草稿（未上架）。' : `已抽出 ${res.chars} 字，可複製 Prompt 俾雲端 AI 出個案。`);
+    render();
+   } catch (err) {
+    flash('處理教材失敗：' + err.message);
+   }
+  }
+  btn(upAct, '抽字＋產生雲端 AI 出題 Prompt', () => runExtract(false), 'primary');
+  btn(upAct, '抽字＋本機 9B 起草草稿', () => runExtract(true));
+
+  if (state.extractedMaterial) {
+   const ex = state.extractedMaterial;
+   const exBox = el(body, 'div', null, 'check-item');
+   el(exBox, 'strong', `已抽出：${ex.source_name}（${ex.chars} 字）`);
+   const pAct = el(exBox, 'div', null, 'bubble-actions');
+   btn(pAct, '複製雲端 AI 出題 Prompt', async () => {
+    try {
+     await navigator.clipboard.writeText(buildCloudCasePrompt(ex));
+     flash('已複製雲端 AI 出題 Prompt，直接貼去雲端模型即可。');
+    } catch { flash('請手動複製下方文字。'); }
+   }, 'btn-mini');
+   btn(pAct, '清除預覽', () => { state.extractedMaterial = null; render(); }, 'btn-mini');
+   el(exBox, 'div', ex.extracted_text.slice(0, 600) + (ex.extracted_text.length > 600 ? '…' : ''), 'pre');
+  }
+
+  // Import JSON from cloud AI or manual edit
+  const impLbl = el(body, 'label', '貼上雲端 AI 生成嘅個案 JSON（先存草稿，批核先上架）');
+  const impTa = el(impLbl, 'textarea');
+  impTa.rows = 4;
+  impTa.placeholder = '{"title":"阿軒 · 反映混合感受","modality":"MICROSKILLS","course_ref":"COUN210 W8","opening_yue":"...","brief_yue":"...","persona_yue":"..."}';
+  btn(body, '匯入為待批核草稿', async () => {
+   const raw = impTa.value.trim();
+   if (!raw) { flash('請先貼上 JSON。'); return; }
+   let parsed;
+   try {
+    const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    parsed = JSON.parse(cleaned);
+   } catch (e) { flash('JSON 格式有誤：' + e.message); return; }
+   try {
+    await state.bridge.importCaseDraft({ case: parsed, source_name: state.extractedMaterial?.source_name || '雲端 AI 匯入' });
+    impTa.value = '';
+    await refreshCases();
+    flash('已存入待批核草稿，檢視完按「批核上架」就練得。');
+    render();
+   } catch (err) { flash('匯入失敗：' + err.message); }
+  });
+
+  if (state.drafts.length) {
+   el(body, 'h4', '待你批核嘅個案草稿');
+   for (const d of state.drafts) {
+    const c = d.case || {};
+    const card = el(body, 'div', null, 'check-item');
+    const head = el(card, 'div', null, 'check-top');
+    el(head, 'div', `${c.modality || 'MICROSKILLS'} · ${c.title || d.id}`, 'check-title');
+    el(head, 'span', d.source_name || '草稿', 'pill pill-warn');
+    el(card, 'small', c.course_ref || '');
+    el(card, 'p', '開場：' + (c.opening_yue || ''));
+    el(card, 'p', '目標：' + (c.brief_yue || ''));
+    const editDet = el(card, 'details');
+    el(editDet, 'summary', '檢視／微調完整角色設定（JSON）');
+    const ta = el(editDet, 'textarea');
+    ta.rows = 6;
+    ta.value = JSON.stringify(c, null, 2);
+    const dAct = el(card, 'div', null, 'bubble-actions');
+    btn(dAct, '批核上架', async () => {
+     try {
+      await state.bridge.approveCase(d.id);
+      await refreshCases();
+      flash('已批核上架，而家可以即刻揀呢個案主練習。');
+      render();
+     } catch (err) { flash('上架失敗：' + err.message); }
+    }, 'btn-mini');
+    btn(dAct, '儲存修改', async () => {
+     try {
+      const updated = JSON.parse(ta.value);
+      await state.bridge.importCaseDraft({ id: d.id, case: updated, source_name: d.source_name });
+      await refreshCases();
+      flash('已更新草稿內容。');
+      render();
+     } catch (err) { flash('儲存失敗：' + err.message); }
+    }, 'btn-mini');
+    btn(dAct, '刪除草稿', async () => {
+     if (!confirm('刪除呢份草稿？')) return;
+     try {
+      await state.bridge.deleteCase(d.id);
+      await refreshCases();
+      flash('已刪除草稿。');
+      render();
+     } catch (err) { flash('刪除失敗：' + err.message); }
+    }, 'btn-mini btn-danger-mini');
+   }
+  }
  }
 
  async function startLiveDrill(caseObj) {
@@ -670,11 +839,25 @@ warmModel();
  function renderLiveSession() {
   const run = state.liveRun;
   const top = el(root, 'div', null, 'row');
-  btn(top, '← 離開今節', () => {
+  const topLeft = el(top, 'div', null, 'header-right');
+  btn(topLeft, '← 離開', () => {
    stopPressureTimers();
    state.liveRun = null;
    refreshHistory().then(render);
   });
+  btn(topLeft, '捨棄呢段對話', async () => {
+   if (!confirm('確定捨棄並永久刪除呢段對話紀錄？')) return;
+   stopPressureTimers();
+   try {
+    if (state.bridge && run.sessionId) await state.bridge.deleteSession(run.sessionId);
+    flash('已捨棄並刪除呢段對話。');
+   } catch (err) {
+    flash('刪除失敗：' + err.message);
+   }
+   state.liveRun = null;
+   await refreshHistory();
+   render();
+  }, 'btn-mini btn-danger-mini');
   const badges = el(top, 'div', null, 'header-right');
   el(badges, 'span', run.modality, 'mod-tag mod-' + run.modality);
   el(badges, 'span', `第 ${run.turnIndex} / ${run.turnLimit} 輪 · ${run.model}`, 'pill pill-subtle');
@@ -768,7 +951,7 @@ warmModel();
 
   // Mandatory IPR Intent Tag picker
   const iBox = el(root, 'div', null, 'intent-box');
-  el(iBox, 'label', '步驟 1 · 先標記你呢一句嘅輔導意圖（IPR 必選）');
+  el(iBox, 'label', '步驟 1 · IPR Intent（必選）');
   const ig = el(iBox, 'div', null, 'intent-grid');
   for (const tag of state.intentTags.filter(t => t.id !== 'hold_silence' && t.id !== 'silence')) {
    const b = btn(ig, tagDisplay(tag), () => {
@@ -1170,6 +1353,10 @@ warmModel();
   if (modality === 'PD') {
    checklist.push({ label: 'PD Year 2 紅線：有否越界做詮釋', passed: !interp, turn: interp?.turn, quote: interp?.quote, ref: '200.pdf PD Observation | Interpretation', note: interp ? '偵測到潛意識／詮釋詞彙，越過 Year 2 觀察紅線。' : '守住 Year 2 觀察邊界。' });
   }
+  if (modality === 'PCT') {
+   const judge = findHit(/你太|唔應該|好正常|已經好好|你錯/i);
+   checklist.push({ label: 'PCT 非指導邊界：有否評價、指導或淡化主觀經驗', passed: !adv && !reas && !judge, turn: (adv || reas || judge)?.turn, quote: (adv || reas || judge)?.quote, ref: 'COUN200 L4–L5 · Rogers Core Conditions', note: (adv || reas || judge) ? '出現建議、空泛安慰或評價語氣，偏離 PCT 無條件接納與非指導立場。' : '守住 PCT 非指導與同理邊界。' });
+  }
   return {
    modality,
    stats: { counsellor_turns: cLines.length, empathy_count: 0, open_q_count: 0, why_count: why ? 1 : 0, advice_count: adv ? 1 : 0, reassurance_count: reas ? 1 : 0, interpretation_count: interp ? 1 : 0 },
@@ -1216,6 +1403,17 @@ warmModel();
        flash('下載失敗：' + err.message);
       }
      }, 'btn-mini');
+     btn(act, '刪除', async () => {
+      if (!confirm('確定刪除呢段對話紀錄？')) return;
+      try {
+       await state.bridge.deleteSession(item.id);
+       await refreshHistory();
+       flash('已刪除對話紀錄。');
+       render();
+      } catch (err) {
+       flash('刪除失敗：' + err.message);
+      }
+     }, 'btn-mini btn-danger-mini');
     }
    }
   }
@@ -1239,13 +1437,19 @@ warmModel();
   if (!local.length) {
    el(localSec, 'p', '暫未有已完成嘅離線決策樹紀錄。');
   } else {
-   for (const rec of local) {
+   local.forEach((rec, idx) => {
     const row = el(localSec, 'div', null, 'check-item');
     const head = el(row, 'div', null, 'check-top');
     el(head, 'div', rec.title || rec.modality, 'check-title');
     el(head, 'span', fmtDate(rec.created_at), 'pill pill-subtle');
     el(row, 'p', rec.summary || '');
-   }
+    const lAct = el(row, 'div', null, 'bubble-actions');
+    btn(lAct, '刪除', () => {
+     const next = loadLocalHistory().filter((_, i) => i !== idx);
+     try { localStorage.setItem(LOCAL_KEY, JSON.stringify(next)); } catch {}
+     render();
+    }, 'btn-mini btn-danger-mini');
+   });
    btn(localSec, '清空瀏覽器離線紀錄', () => {
     try { localStorage.removeItem(LOCAL_KEY); } catch {}
     render();
@@ -1275,6 +1479,7 @@ warmModel();
    try {
     const cRes = await api.cases();
     if (Array.isArray(cRes?.cases)) state.cases = cRes.cases;
+    if (Array.isArray(cRes?.drafts)) state.drafts = cRes.drafts;
     if (Array.isArray(cRes?.intent_tags) && cRes.intent_tags.length) state.intentTags = cRes.intent_tags;
    } catch {}
    await refreshHistory();

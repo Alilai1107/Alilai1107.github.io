@@ -153,26 +153,28 @@
 }
 .timer-bar.urgent{background:#fdecea;border-color:#ebb2ab;color:#8c2d23}
 
-/* Intent Tag Selector */
+/* Intent Tag Selector (compact English IPR chips) */
 .intent-box{
  border:1px solid var(--line);
  background:#fff;
- border-radius:16px;
- padding:13px 14px;
- margin:12px 0;
+ border-radius:12px;
+ padding:8px 10px;
+ margin:8px 0;
 }
+.intent-box label{font-size:12.5px;margin:0}
 .intent-grid{
  display:flex;
  flex-wrap:wrap;
- gap:7px;
- margin-top:8px;
+ gap:5px;
+ margin-top:6px;
 }
 .intent-chip{
- font-size:13.5px;
+ font-size:12px;
  font-weight:600;
- min-height:38px;
- padding:6px 11px;
- border-radius:11px;
+ line-height:1.25;
+ min-height:28px;
+ padding:4px 8px;
+ border-radius:8px;
  border:1px solid var(--line);
  background:#f6f7f1;
  color:var(--ink);
@@ -296,3 +298,11 @@
  nav{gap:4px;padding-inline:8px}
  nav button{font-size:14px;padding:8px 4px;min-width:0}
 }
+
+.mod-MICROSKILLS{background:#e7f2ef;color:#0f5145}
+.btn-danger-mini{border-color:#d9b5b0;color:#8c2a1f;background:#fff7f6}
+.fold-card summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.fold-card summary::-webkit-details-marker{display:none}
+.fold-card summary::after{content:'展開 ▾';font-size:12.5px;color:var(--muted);font-weight:600}
+.fold-card[open] summary::after{content:'收起 ▴'}
+.fold-body{margin-top:12px;display:grid;gap:10px}

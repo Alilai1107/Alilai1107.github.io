@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),root=$('app'),nav=$('nav'),DB=HubStore,adapter=StudyAdapter;
-const labels={blank:'白紙重建',retry:'延遲補寫',twin:'概念辨析',case:'概念案例',compress:'五詞壓縮',connect:'概念連線'};
+const labels={blank:'白紙重建',retry:'延遲補寫',twin:'概念辨析',case:'概念案例',compress:'多級壓縮',connect:'概念連線',why:'Why Ladder'};
 const el=(parent,tag,text,cls)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;parent.append(x);return x};
 const msg=text=>$('message').textContent=text;
 function error(e){msg(e.message||String(e));$('message').scrollIntoView({block:'nearest'})}
@@ -131,7 +131,7 @@ async function recoverVoice(){
 }
 function screen(page){
  active=null;voice.stop();root.replaceChildren();nav.replaceChildren();msg('');nav.hidden=!page;
- if(page)for(const [name,f] of [['首頁',home],['教材',()=>library()],['紀錄',historyPage]]){
+ if(page)for(const [name,f] of [['首頁',home],['搜尋',ctxPage],['教材',()=>library()],['紀錄',historyPage]]){
   const b=button(nav,name,f);if(name===page)b.setAttribute('aria-current','page')
  }
  root.focus({preventScroll:true});window.scrollTo(0,0)
@@ -148,19 +148,26 @@ function filteredPacks(){
  return selectedTerm?packs.filter(p=>p.sem===selectedTerm):packs;
 }
 function filterUI(){
- const f=el(root,'div',null,'filters filters-3');
  const terms=allTerms();
+ const list=filteredPacks();
+ const activePack=list.length?(list.includes(pack)?pack:list[0]):null;
+ const summaryParts=[
+  selectedTerm||'全部 Database',
+  activePack?course(activePack):(selectedTerm?'此 Database 暫無科目':'未選科目'),
+  lesson||'全部課堂'
+ ];
+ const det=el(root,'details',null,'filter-fold');
+ el(det,'summary','篩選 · '+summaryParts.join(' · '));
+ const f=el(det,'div',null,'filters filters-3');
  choose(f,'Database',[['','全部 Database'],...terms.map(t=>[t,t])],selectedTerm,async v=>{
   selectedTerm=v;
-  const list=filteredPacks();
-  if(list.length&&(!pack||!list.includes(pack))){
-   await selectPack(list[0]);
+  const nextList=filteredPacks();
+  if(nextList.length&&(!pack||!nextList.includes(pack))){
+   await selectPack(nextList[0]);
   }
   home();
  });
- const list=filteredPacks();
  if(list.length){
-  const activePack=list.includes(pack)?pack:list[0];
   const opts=list.map(p=>[p.id,course(p)]);
   choose(f,'科目',opts,activePack.id,async v=>{
    const next=list.find(p=>p.id===v);
@@ -196,43 +203,26 @@ function home(){
  const draft=drafts.filter(d=>d.pack===pack.id||(pack.isLive&&d.pack==='engine')).sort((a,b)=>b.time-a.time)[0];
  if(draft)button(root,'繼續未交嘅'+labels[draft.task.mode]+' →',()=>resume(draft),'list');
 
- const hero=el(root,'section',null,'hero');
+ const hero=el(root,'section',null,'hero hero-slim');
  const isLive=!!pack.isLive&&!!window.studyOSBridge;
  const localDue=due().length;
- const liveDue=isLive?(lesson?localDue:(pack.meta?.due??localDue)):localDue;
 
  if(isLive){
   const total=pack.meta?.total??pack.cards.length;
-  el(hero,'small','StudyOS 資料庫 · '+pack.sem+' · '+pack.sub+' · 共 '+total+' 題');
-  el(hero,'h1',liveDue+' 題待重溫');
-  const repair=pack.meta?.repair||0,blind=pack.meta?.blind||0;
-  if(repair||blind){
-   const b=el(hero,'div',null,'badges');
-   if(repair)el(b,'span','待補寫 '+repair,'badge badge-warn');
-   if(blind)el(b,'span','盲點 '+blind,'badge');
-  }
-  el(hero,'p','FSRS 排程 ＋ 10 分鐘延遲補寫 ＋ Ollama 紅筆核對'+(lesson?' · 課堂：'+lesson:''));
-  const actions=el(hero,'div',null,'hero-actions');
-  button(actions,liveDue?'開始正式重溫 →':'暫無到期題（仍可自由練習）',()=>nextOfficial(lesson),'hero-main');
-  button(actions,'講義語意搜尋（Academic）',ctxPage,'hero-secondary');
-  button(actions,'手動上載講義',()=>library(pack.sem),'hero-secondary');
+  el(hero,'small','StudyOS 資料庫 · '+pack.sem+' · '+pack.sub+' · 共 '+total+' 題'+(lesson?' · '+lesson:''));
+  button(hero,'開始正式重溫',()=>nextOfficial(lesson),'hero-main');
  }else{
-  el(hero,'small',pack.kind+' · 只留於本機瀏覽器');
-  el(hero,'h1',pack.kind==='舊版練習'?'自主重溫':localDue+' 項快照已到期');
-  el(hero,'p',pack.kind==='舊版練習'?'依照教材次序自主練習。':'跟快照日期練習，唔代表即時排程。正式補寫請用 StudyOS。');
-  const actions=el(hero,'div',null,'hero-actions');
-  const startBtn=button(actions,localDue?'開始重溫 →':'暫無到期題',()=>{daily=true;completed=0;queue=due().map(c=>Games.make('blank',[c]));nextDaily()},'hero-main');
+  el(hero,'small',pack.kind+' · '+pack.sem+' · '+pack.sub+' · 共 '+pack.cards.length+' 題');
+  const startBtn=button(hero,'開始重溫',()=>{daily=true;completed=0;queue=due().map(c=>Games.make('blank',[c]));nextDaily()},'hero-main');
   startBtn.disabled=!localDue;
-  if(window.studyOSBridge)button(actions,'講義語意搜尋（Academic）',ctxPage,'hero-secondary');
-  button(actions,'手動上載講義',()=>library(selectedTerm),'hero-secondary');
  }
 
  const r=row(root);el(r,'h2','練習模式 · '+course(pack));button(r,'教材與上載',()=>library(selectedTerm||(pack.isLive?pack.sem:'')));
  const g=el(root,'div',null,'grid');
  tile(g,'01','白紙重建',isLive?'StudyOS 正式抽題，或自選概念':'唔睇提示，完整講返',()=>isLive?blankPicker():single('blank'));
  tile(g,'02','概念辨析',isLive?'從本課 '+cards().length+' 個概念揀一對辨析':'改一個條件，再判斷',()=>pairs('twin'));
- tile(g,'03','個案練習','概念案例五級 · 輔導模擬',casePage);
- tile(g,'04','進階練習','五詞壓縮、概念連線',advanced);
+ tile(g,'03','個案練習','概念案例五級 · 講義出案例 · 輔導模擬',casePage);
+ tile(g,'04','進階練習','多級壓縮 · Why Ladder · Exam Arena',advanced);
  const links=el(root,'div',null,'links');
  for(const [name,path] of [['英文讀寫','study.html'],['跟讀與重述','shadowing.html'],['返回地圖','index.html#study']])el(links,'a',name).href=path;
  el(root,'footer',isLive?'已接通 StudyOS 本機引擎。正式成績、10 分鐘補寫同 FSRS 排程由 StudyOS 管理。':'練習紀錄只留喺呢個瀏覽器。正式成績、補寫同排程由 StudyOS 管理。');
@@ -436,9 +426,245 @@ function library(preselectDb=''){
  button(adv,'讀取此瀏覽器舊版教材',async()=>{const old=await DB.legacy();if(!old.length)throw Error('此網址冇舊版資料，可改用匯入 JSON。');preview({version:1,cards:old})});
 }
 function advanced(){
- screen('首頁');bar('進階練習 · '+course(pack));el(root,'h1','重組與連結');
- button(root,'五詞壓縮 · 保留意思，再重建',()=>single('compress'),'list');
+ screen('首頁');bar('進階練習 · '+course(pack));el(root,'h1','進階練習');
+ button(root,'多級壓縮 · 原文 → 30 字一句 → 1–5 詞 → 延遲重建',()=>single('compress'),'list');
+ button(root,'Why Ladder · 逐層追問機制＋未解問題停車場',whyLadderPage,'list');
+ button(root,'Exam Arena · 錯題盲點＋雲端 AI 操卷包',examArenaPage,'list');
  button(root,'概念連線 · 自選有關係嘅一對',()=>pairs('connect'),'list');
+}
+
+/* ---------- Why Ladder & Parking Lot ---------- */
+const PARKING_KEY='hub-parking-v1';
+function loadParking(){try{const x=JSON.parse(localStorage.getItem(PARKING_KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+function saveParking(arr){try{localStorage.setItem(PARKING_KEY,JSON.stringify(arr.slice(0,60)))}catch{}}
+let whySession=null;
+
+function whyLadderPage(){
+ screen('首頁');bar('Why Ladder · '+course(pack),advanced);
+ el(root,'h1','Why Ladder');
+ para(root,'圍繞一個核心概念逐層追問原因、邊界同反例，唔好偏離主線；答唔出嘅延伸疑問先丟入「未解問題停車場」，最後收斂答返原問題。');
+
+ if(!whySession){
+  const box=card();
+  el(box,'h3','揀一個起點概念或自訂問題');
+  const list=cards();
+  let sel=null;
+  if(list.length){
+   sel=choose(box,'從本課講義揀概念',[['','（改用手動輸入問題）'],...list.map((c,i)=>[String(i),c.q+' · '+c.lesson])],'0',()=>{});
+  }
+  const qIn=el(el(box,'label','或者直接輸入你想拆深嘅問題'),'input');
+  qIn.placeholder='例如：點解 Negative Reinforcement 成日同 Punishment 撈亂？';
+  button(box,'開始第一層追問 →',()=>{
+   const chosen=(sel&&sel.value!=='')?list[+sel.value]:null;
+   const rootQ=qIn.value.trim()||(chosen?('點解／點運作：'+chosen.q):'');
+   if(!rootQ)throw Error('請先揀概念或輸入一個起點問題。');
+   whySession={
+    rootQ,
+    concept:chosen?{title:chosen.q,body:chosen.a,source:chosen.source,id:chosen.id}:null,
+    steps:[],
+    dir:'Why'
+   };
+   whyLadderPage();
+  },'primary');
+ }else{
+  const ws=whySession;
+  const topCard=card();
+  el(topCard,'small','核心問題（共 '+ws.steps.length+' 層）');
+  el(topCard,'h3',ws.rootQ);
+  if(ws.concept){
+   const det=el(topCard,'details');el(det,'summary','有需要時先翻開講義原文');
+   el(det,'blockquote',ws.concept.body);el(det,'small',ws.concept.source);
+  }
+  ws.steps.forEach((st,idx)=>{
+   const b=el(topCard,'div',null,'stat-box');
+   el(b,'small','第 '+(idx+1)+' 層 · '+st.dir+'：'+st.q);
+   el(b,'p',st.a,'pre');
+  });
+
+  const stepCard=card();
+  el(stepCard,'h3','下一層追問（第 '+(ws.steps.length+1)+' 層）');
+  const dirs=[
+   ['Why','Why 原因／機制'],
+   ['How','How 點運作'],
+   ['Evidence','Evidence 講義證據'],
+   ['Exception','Exception 邊界／反例'],
+   ['Connect','Connect 跨概念連結']
+  ];
+  const rowChip=el(stepCard,'div',null,'chip-row');
+  for(const [k,lbl] of dirs){
+   const cb=button(rowChip,lbl,()=>{ws.dir=k;whyLadderPage()},'chip-btn'+(ws.dir===k?' active':''));
+   cb.type='button';
+  }
+  const qNext=el(el(stepCard,'label','你問自己嘅呢一層問題'),'input');
+  qNext.placeholder=ws.dir==='Exception'?'邊個條件下呢個講法會失效？':'再問深一層：點解會咁？';
+  const aNext=el(el(stepCard,'label','你嘅推論或解釋（先靠自己諗）'),'textarea');
+  aNext.rows=3;
+  const act=row(stepCard);
+  button(act,'記低呢一層，繼續追問',()=>{
+   if(!qNext.value.trim()||!aNext.value.trim())throw Error('請填呢一層嘅問題同你嘅解釋。');
+   ws.steps.push({dir:ws.dir,q:qNext.value.trim(),a:aNext.value.trim()});
+   whyLadderPage();
+  },'primary');
+  button(act,'答唔出 → 丟入停車場',()=>{
+   const pq=qNext.value.trim()||ws.rootQ;
+   const arr=loadParking();
+   arr.unshift({id:getId(),course:course(pack),q:pq,time:Date.now(),done:false});
+   saveParking(arr);
+   qNext.value='';
+   msg('已存入未解問題停車場，繼續主線。');
+   whyLadderPage();
+  });
+
+  const conv=card();
+  el(conv,'h3','收斂：用自己說話答返原本問題');
+  const finalTa=el(el(conv,'label','最終一句至一段總結'),'textarea');
+  finalTa.rows=4;
+  const cAct=row(conv);
+  button(cAct,'完成收斂並存入紀錄',async()=>{
+   if(!finalTa.value.trim())throw Error('請寫收斂結論先儲存。');
+   const trace=ws.steps.map((st,i)=>`[L${i+1} ${st.dir}] ${st.q}\n→ ${st.a}`).join('\n\n');
+   const fullAns=(trace?trace+'\n\n':'')+'【收斂結論】\n'+finalTa.value.trim();
+   const task=Games.make('why',ws.concept?[{id:ws.concept.id,q:ws.concept.title,a:ws.concept.body,source:ws.concept.source}]:[],{topics:[ws.rootQ],ids:[ws.concept?.id||'why-'+Date.now()]});
+   const ev={id:getId(),task,pack:pack?pack.id:'why',course:course(pack),time:Date.now(),values:[fullAns],answer:fullAns,confidence:null,result:'已完成 Why Ladder（'+ws.steps.length+' 層）',step:'locked'};
+   await DB.lock(ev);events.push(ev);
+   whySession=null;
+   msg('已保存 Why Ladder 紀錄。');
+   review(ev,false);
+  },'primary');
+  button(cAct,'重設起點',()=>{whySession=null;whyLadderPage()});
+ }
+
+ // Parking lot list
+ const park=loadParking();
+ const pCard=card();
+ el(pCard,'h3','未解問題停車場（'+park.filter(x=>!x.done).length+' 待查）');
+ if(!park.length){para(pCard,'遇到答唔出但唔想打斷主線嘅疑問，可以暫存喺度。');}
+ else{
+  for(const item of park){
+   const r=row(pCard);
+   el(r,'span',(item.done?'[已解] ':'')+item.q+' ('+item.course+')');
+   const grp=el(r,'div',null,'row');
+   button(grp,item.done?'重開':'標記已解',()=>{
+    const next=loadParking().map(x=>x.id===item.id?{...x,done:!x.done}:x);saveParking(next);whyLadderPage();
+   });
+   button(grp,'刪',()=>{
+    saveParking(loadParking().filter(x=>x.id!==item.id));whyLadderPage();
+   });
+  }
+ }
+}
+
+/* ---------- Exam Arena ---------- */
+const EXAM_CFG_KEY='hub-exam-config-v1';
+function loadExamCfg(){
+ try{return Object.assign({mc:30,saq:30,laq:20,casePct:20,examDate:''},JSON.parse(localStorage.getItem(EXAM_CFG_KEY)||'{}'))}
+ catch{return {mc:30,saq:30,laq:20,casePct:20,examDate:''}}
+}
+function saveExamCfg(c){try{localStorage.setItem(EXAM_CFG_KEY,JSON.stringify(c))}catch{}}
+
+async function examArenaPage(){
+ screen('首頁');bar('Exam Arena · '+course(pack),advanced);
+ el(root,'h1','Exam Arena');
+ para(root,'自動抽出呢科嘅盲點、待補寫同重覆錯題，打包成「雲端 AI 操卷 Prompt」或者直接本機弱項快練。');
+
+ const cfg=loadExamCfg();
+ const cfgCard=card();
+ el(cfgCard,'h3','考試題型佔分設定（自動記住）');
+ const rg=el(cfgCard,'div',null,'ratio-grid');
+ const mkNum=(lbl,key)=>{
+  const inp=el(el(rg,'label',lbl),'input');inp.type='number';inp.min=0;inp.max=100;inp.value=cfg[key];
+  inp.onchange=()=>{cfg[key]=Math.max(0,Math.min(100,Number(inp.value)||0));saveExamCfg(cfg)};
+  return inp;
+ };
+ mkNum('MC %','mc');mkNum('SAQ %','saq');mkNum('LAQ %','laq');mkNum('Case %','casePct');
+ const dIn=el(el(cfgCard,'label','考試日期（選填）'),'input');dIn.type='date';dIn.value=cfg.examDate||'';
+ dIn.onchange=()=>{cfg.examDate=dIn.value;saveExamCfg(cfg)};
+
+ const dataCard=card();
+ el(dataCard,'h3','目前弱項與盲點清單');
+ const statusP=para(dataCard,'正在讀取弱項紀錄…');
+
+ let weakItems=[];
+ let keptRules=[];
+ let sourceLabel='本機自評紀錄';
+ if(pack?.isLive&&window.studyOSBridge){
+  try{
+   const an=await window.studyOSBridge.analytics({course:pack.courseId});
+   weakItems=an.weak_pack||[];
+   keptRules=an.rules||[];
+   sourceLabel='StudyOS 正式紀錄（'+course(pack)+'）';
+  }catch(e){statusP.textContent='未能讀取 StudyOS 統計（'+e.message+'），改用本機紀錄。'}
+ }
+ if(!weakItems.length){
+  // Fallback to local events marked 有漏點 / 唔識 or blind cards
+  const localWeak=events.filter(e=>(!pack||e.pack===pack.id)&&(e.result==='有漏點'||e.result==='唔識'));
+  const seen=new Set();
+  for(const e of localWeak){
+   const title=(e.task.topics||[]).join(' × ')||'案例';
+   if(seen.has(title))continue;seen.add(title);
+   weakItems.push({q:title,lesson:'',source:e.course,excerpt:(e.task.refs?.[0]?.body||'').slice(0,300),blind:(e.confidence||0)>=80,repair:false,fails:1,rule:e.note||''});
+  }
+  if(!weakItems.length&&pack){
+   for(const c of cards().filter(x=>x.blind||x.repair).slice(0,15)){
+    weakItems.push({q:c.q,lesson:c.lesson,source:c.source,excerpt:(c.a||'').slice(0,300),blind:!!c.blind,repair:!!c.repair,fails:1,rule:''});
+   }
+  }
+ }
+ statusP.textContent='資料來源：'+sourceLabel+' · 找到 '+weakItems.length+' 項優先弱項、'+keptRules.length+' 條已保留錯題規則。';
+
+ if(weakItems.length){
+  for(const w of weakItems.slice(0,10)){
+   const b=el(dataCard,'div',null,'stat-box');
+   const tags=[];if(w.repair)tags.push('待補寫');if(w.blind)tags.push('高信心盲點');if(w.fails)tags.push('錯 '+w.fails+' 次');
+   el(b,'small',(w.lesson?w.lesson+' · ':'')+(tags.join(' · ')||'弱項'));
+   el(b,'strong',w.q);
+   if(w.rule)el(b,'small','已記規則：'+w.rule);
+  }
+ }else{
+  para(dataCard,'呢科暫時未有錯題或盲點紀錄；仍然可以按本課前 10 個概念打包俾雲端 AI 出模擬卷。');
+ }
+
+ function buildCloudExamPack(){
+  const pool=weakItems.length?weakItems:cards().slice(0,12).map(c=>({q:c.q,lesson:c.lesson,source:c.source,excerpt:(c.a||'').slice(0,300),blind:false,repair:false,fails:0,rule:''}));
+  const lines=[
+   `# Exam Arena 雲端 AI 操卷包 · ${course(pack)}`,
+   cfg.examDate?`考試日期：${cfg.examDate}`:'',
+   `題型比例：MC ${cfg.mc}% ／ SAQ ${cfg.saq}% ／ LAQ ${cfg.laq}% ／ Case ${cfg.casePct}%`,
+   '',
+   '【給雲端 AI 的出題指令】',
+   '1. 只根據以下講義概念與我常錯規則出模擬試題，不要加入超出講義範圍的冷門細節。',
+   '2. 高信心盲點與重覆錯題請提高比重，重點出「容易混淆的邊界情境」及反例。',
+   '3. 每次只出 1 至 3 題，等我作答及報出信心（0–100%）後先逐點核對，不要一開頭直接給標準答案。',
+   '',
+   '【優先弱項與講義摘錄】',
+   ...pool.map((w,i)=>`${i+1}. ${w.q}${w.blind?' [高信心盲點]':''}${w.repair?' [待補寫]':''}${w.fails?` [錯${w.fails}次]`:''}\n   出處：${w.source}\n   摘錄：${w.excerpt}${w.rule?`\n   曾記錯題規則：${w.rule}`:''}`),
+  ];
+  if(keptRules.length){
+   lines.push('','【已保留判斷規則】',...keptRules.map((r,i)=>`${i+1}. ${r.rule}（${r.source}）`));
+  }
+  return lines.filter(Boolean).join('\n');
+ }
+
+ const act=row(dataCard);
+ button(act,'複製雲端 AI 操卷 Prompt',async()=>{
+  const txt=buildCloudExamPack();
+  try{await navigator.clipboard.writeText(txt);msg('已複製操卷 Prompt，直接貼去雲端 AI 即可開卷。')}
+  catch{
+   const pre=el(dataCard,'textarea');pre.rows=8;pre.value=txt;msg('請由下方文字框全選複製。');
+  }
+ },'primary');
+ button(act,'下載操卷包 (.md)',()=>{
+  const blob=new Blob([buildCloudExamPack()],{type:'text/markdown;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='exam-arena-'+(pack?.sub||'study')+'.md';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ });
+ button(act,'Weakness Hunt · 立即本機快練',()=>{
+  if(pack?.isLive&&window.studyOSBridge){nextOfficial(lesson);return}
+  const weakCards=cards().filter(c=>c.blind||c.repair);
+  const pick=weakCards[0]||cards()[0];
+  if(!pick){msg('呢科未有可用概念。');return}
+  begin(Games.make('blank',[pick]));
+ });
 }
 function single(mode){
  const list=cards(),used=events.filter(e=>e.pack===pack.id&&e.task.mode===mode).map(e=>e.task.ids[0]);
@@ -481,7 +707,42 @@ function pairs(mode){
 function casePage(){
  screen('首頁');bar('個案練習');el(root,'h1','個案練習');
  const done=new Set(events.filter(e=>e.task.mode==='case').map(e=>e.task.ids[0]));
- const p=card();el(p,'h2','概念案例');para(p,'唔標示概念，你自己判斷。級數愈高，愈少現成線索。');
+
+ // Lecture-grounded unfamiliar case generator (local 9B draft, explicitly labeled)
+ const genCard=card();
+ el(genCard,'h2','由講義起草陌生案例（本機 9B）');
+ if(pack?.isLive&&window.studyOSBridge){
+  para(genCard,'按當前科目（'+course(pack)+(lesson?' · '+lesson:'')+'）講義原文，由本機 9B 即場起草一個陌生情境（標明未審核草稿，附原講義出處）。');
+  const lvlSel=choose(genCard,'目標遷移級數',[
+   ['1','第 1 級 · 近遷移識別'],
+   ['2','第 2 級 · 變形情境與反例'],
+   ['3','第 3 級 · 多因素／混淆辨析'],
+   ['4','第 4 級 · 干預設計'],
+   ['5','第 5 級 · 整合批判']
+  ],'2',()=>{});
+  button(genCard,'由講義起草 1 題陌生案例 →',async()=>{
+   msg('正在由講義抽取概念並叫本機 9B 起草陌生案例（約 10–25 秒）…');
+   const res=await window.studyOSBridge.generateCase({course:pack.courseId,lesson,level:Number(lvlSel.value)});
+   const d=res.draft;
+   msg('');
+   const rubricText=(d.rubric||[]).map((x,i)=>`${i+1}. ${x}`).join('\n')+(d.boundary?'\n\n適用邊界：'+d.boundary:'');
+   const refs=(d.refs||[]).map(r=>({title:r.topic,body:r.excerpt,source:r.source}));
+   const sceneText=`【本機 ${d.model} 講義起草 · 未經人工審核】\n${d.scene}\n\n問題：${d.question}`;
+   const task=Games.make('case',[],{
+    scene:sceneText,
+    rubric:rubricText,
+    level:d.level,
+    ids:['gen-'+Date.now()],
+    topics:[d.title],
+    refs
+   });
+   begin(task,pack);
+  },'primary');
+ }else{
+  para(genCard,'連線 Mac mini 本機 StudyOS 後，即可直接按你上載嘅講義即時由本機 9B 起草陌生情境案例。');
+ }
+
+ const p=card();el(p,'h2','概念案例（內置 5 級題庫）');para(p,'唔標示概念，你自己判斷。級數愈高，愈少現成線索。');
  for(let n=1;n<Games.levels.length;n++){
   const ids=Games.cases.map((c,i)=>c[2]===n?'case-'+i:'').filter(Boolean);
   button(p,'第 '+n+' 級 · '+Games.levels[n]+'（做過 '+ids.filter(i=>done.has(i)).length+'／'+ids.length+'）',()=>caseStart(n),'list')
@@ -497,7 +758,7 @@ function caseStart(level=0){
 }
 function nextDaily(){if(queue.length)begin(queue.shift());else{screen('首頁');el(root,'h1','完成本輪重溫');para(root,'已交 '+completed+' 項本機練習。快照日期保持不變。');button(root,'返回首頁',home,'primary')}}
 function begin(task,owner=pack){
- active={id:getId(),task,pack:owner.id,course:course(owner),time:Date.now(),values:Games.fields(task).map(()=>''),step:task.mode==='compress'?'keywords':'write',confidence:null,keys:'',hintUsed:task.mode==='compress'};
+ active={id:getId(),task,pack:owner.id,course:course(owner),time:Date.now(),values:Games.fields(task).map(()=>''),step:task.mode==='compress'?'summary':'write',confidence:null,summary:'',keys:'',hintUsed:task.mode==='compress'};
  play(active)
 }
 function resume(d){daily=false;queue=[];play(structuredClone(d))}
@@ -517,10 +778,30 @@ function play(d){
   if(d.hintUsed)show();else if(d.step==='write'){const b=button(root,'提示（會記低用過）',async()=>{d.hintUsed=true;await saveDraft(d);b.replaceWith(show())})}
  }
  if(d.step==='confidence'){confidence(d);return}
+ if(d.step==='summary'){
+  el(root,'small','第 1／3 關 · 先將整段講義濃縮成一句核心摘要（約 20–45 字）');
+  el(root,'blockquote',t.refs[0].body);
+  const f=el(el(root,'label','用自己說話寫一句約 30 字摘要'),'textarea');f.rows=3;f.value=d.summary||'';
+  f.oninput=()=>{d.summary=f.value;saveDraft(d).catch(()=>{})};
+  button(dock(),'收起原文 → 進入 1–5 詞壓縮',async()=>{
+   if(!f.value.trim()||f.value.trim().length<8)throw Error('請先寫一句濃縮摘要（至少 8 字）。');
+   d.summary=f.value.trim();d.step='keywords';await saveDraft(d);play(d);
+  },'primary');return
+ }
  if(d.step==='keywords'){
-  el(root,'blockquote',t.refs[0].body);const f=el(el(root,'label','保留一至五個提示詞，用空格分隔'),'input');f.value=d.keys;
+  el(root,'small','第 2／3 關 · 原文已收起，只睇你嘅一句摘要，再縮成 1 至 5 個提示詞');
+  el(root,'blockquote',d.summary||t.refs[0].body);
+  const f=el(el(root,'label','保留一至五個提示詞，用空格分隔'),'input');f.value=d.keys||'';
   f.oninput=()=>{d.keys=f.value;saveDraft(d).catch(()=>{})};
-  button(dock(),'收起原文',async()=>{if(!d.keys.trim()||d.keys.trim().split(/[\s，、,]+/).length>5)throw Error('請填一至五個提示詞');d.step='write';await saveDraft(d);play(d)},'primary');return
+  const c=dock();
+  button(c,'留到聽日再重建',async()=>{
+   if(!d.keys.trim()||d.keys.trim().split(/[\s，、,]+/).length>5)throw Error('請先填 1 至 5 個提示詞再存低。');
+   d.step='write';d.delayedUntil=Date.now()+86400000;await saveDraft(d);msg('已存低提示詞，聽日返首頁按「繼續未交嘅多級壓縮」直接無提示重建。');home();
+  });
+  button(c,'收起摘要 → 立即重建',async()=>{
+   if(!d.keys.trim()||d.keys.trim().split(/[\s，、,]+/).length>5)throw Error('請填一至五個提示詞');
+   d.step='write';await saveDraft(d);play(d);
+  },'primary');return
  }
  if(t.scene)el(root,'blockquote',t.scene);
  if(d.keys)el(root,'p',d.keys,'tag');
@@ -596,9 +877,49 @@ function review(e,fromHistory=false){
  }
  const controls=dock();button(controls,'有漏點',()=>check('有漏點'));button(controls,'完整（自評）',()=>check('完整（自評）'),'primary')
 }
-function historyPage(){
- screen('紀錄');el(root,'h1','練習紀錄');
- para(root,window.studyOSBridge?'StudyOS 正式作答同本機自評紀錄都會顯示喺度。':'未連接 StudyOS。以下係原答案同自評，唔屬於正式成績，唔會自動補交。');
+async function historyPage(){
+ screen('紀錄');el(root,'h1','紀錄與學習分析');
+ para(root,window.studyOSBridge?'StudyOS 正式成績同本機自評紀錄分開計算，唔會混淆。':'未連接 StudyOS。以下只統計本機練習自評，唔代表正式成績。');
+
+ // Learning Analytics panel (compact collapsible, never forces daily dashboard check-in)
+ const anDet=el(root,'details',null,'filter-fold');
+ anDet.open=true;
+ el(anDet,'summary','學習分析（Confidence Calibration · Repeated Errors · Transfer · Delayed Recall · Efficiency）');
+ const anBody=el(anDet,'div');
+
+ // Local transfer & self-rated stats
+ const caseEvs=events.filter(e=>e.task.mode==='case'&&e.result);
+ const casePass=caseEvs.filter(e=>e.result==='完整（自評）').length;
+ const localBlind=events.filter(e=>!e.prompt&&(e.confidence||0)>=80&&(e.result==='有漏點'||e.result==='唔識')).length;
+ const localLowOk=events.filter(e=>!e.prompt&&e.confidence!=null&&e.confidence<=45&&e.result==='完整（自評）').length;
+
+ let liveAn=null;
+ if(window.studyOSBridge){
+  try{liveAn=await window.studyOSBridge.analytics({course:pack?.isLive?pack.courseId:''})}catch{}
+ }
+
+ const grid=el(anBody,'div',null,'stat-grid');
+ const addStat=(lbl,val,sub='')=>{
+  const box=el(grid,'div',null,'stat-box');
+  el(box,'small',lbl);el(box,'b',val);if(sub)el(box,'small',sub);
+ };
+ if(liveAn){
+  const t=liveAn.totals,cal=liveAn.calibration,dr=liveAn.delayed_recall;
+  addStat('Confidence Calibration','盲點 '+cal.high_conf_wrong,'低信心答啱 '+cal.low_conf_right+'（StudyOS 正式）');
+  addStat('Repeated Errors',String((liveAn.repeated_errors||[]).length)+' 題','重覆錯或高信心盲點');
+  addStat('Transfer Accuracy',caseEvs.length?(Math.round(casePass/caseEvs.length*100)+'%'):'未測','案例 L1–L5：'+casePass+'/'+caseEvs.length);
+  addStat('Delayed Recall (≥7日)',dr.total?(dr.rate+'%'):'未夠 7 日',dr.total?(dr.passed+'/'+dr.total+' 題相隔≥7日重答'):'未有相隔≥7日重答配對');
+  addStat('Learning Efficiency',t.distinct_passed+'/'+t.tasks,'已通過獨立概念／總任務（總作答 '+t.events+' 次）');
+  if((liveAn.repeated_errors||[]).length){
+   const rep=el(anBody,'div');
+   el(rep,'small','優先重覆錯題／盲點：'+liveAn.repeated_errors.slice(0,5).map(x=>x.q).join(' · '));
+  }
+ }else{
+  addStat('Confidence Calibration','盲點 '+localBlind,'低信心答啱 '+localLowOk+'（本機自評）');
+  addStat('Transfer Accuracy',caseEvs.length?(Math.round(casePass/caseEvs.length*100)+'%'):'未測','案例 L1–L5：'+casePass+'/'+caseEvs.length);
+  addStat('Delayed Recall (≥7日)','需連 StudyOS','本機模式唔追蹤跨週排程');
+  addStat('Learning Efficiency',String(events.length)+' 次','本機練習總作答數');
+ }
  if(!drafts.length&&!events.length)para(root,'未有紀錄，可以先試一題。');
  for(const d of [...drafts].reverse()){
   const p=card();el(p,'small',d.course);const r=row(p);button(r,'繼續草稿 · '+labels[d.task.mode],()=>resume(d));
@@ -625,15 +946,34 @@ window.addEventListener('studyos-bridge-ready',async()=>{
   const cur=nav.querySelector('[aria-current="page"]');
   if(!active&&cur){
    if(cur.textContent==='首頁'&&location.hash!=='#case')home();
+   else if(cur.textContent==='搜尋')ctxPage();
    else if(cur.textContent==='教材')library();
+   else if(cur.textContent==='紀錄')historyPage();
   }
  }catch(e){error(e)}
 });
 function ctxPage(){
- screen('首頁');bar('StudyOS · 講義語意搜尋（Academic）');
- el(root,'h1','講義語意搜尋（Academic）');
+ screen('搜尋');
+ el(root,'h1','搜尋（Academic）');
+ const api=window.studyOSBridge||null;
+ if(!api){
+  para(root,'目前未接通 Mac mini StudyOS（離線模式），先幫你搜尋本機已載入嘅講義卡；連上 Mac 後會自動啟用語意向量搜尋。');
+  const box=card();
+  const input=el(el(box,'label','輸入概念或關鍵字'),'input');
+  input.placeholder='例如：Working Memory / Reinforcement';
+  const out=el(root,'div');
+  function goLocal(){
+   const q=input.value.trim().toLowerCase();if(!q)return;
+   out.replaceChildren();
+   const hits=packs.flatMap(pk=>pk.cards.map(c=>({...c,pk}))).filter(c=>(c.q+' '+c.a+' '+c.source).toLowerCase().includes(q)).slice(0,10);
+   if(!hits.length){para(out,'本機快取未找到符合項目。');return}
+   for(const h of hits){const c=card();el(c,'small',h.source);el(c,'h3',h.q);el(c,'blockquote',h.a)}
+  }
+  input.onkeydown=e=>{if(e.key==='Enter')goLocal()};
+  button(box,'搜尋本機快取',goLocal,'primary');
+  return;
+ }
  para(root,'只搜尋 Academic 講義與已保留錯題規則，唔會混入 Obsidian Reflection。');
- const api=bridge();
  const curCourse=api.courses.find(c=>c.id===api.activeCourse)||api.courses[0];
  const box=card();
  const scopeOpts=[];

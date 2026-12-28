@@ -57,3 +57,27 @@ input[type=range]{accent-color:var(--ink);padding:0}input[type=checkbox]{display
 footer{margin-top:22px}.big{font: bold 44px Georgia;color:var(--ink)}.pre{white-space:pre-wrap}
 @media(max-width:500px){header{padding:14px 0;margin-bottom:15px}header a{font-size:19px}#net{font-size:12px}.grid,.filters{gap:9px}.filters-3{grid-template-columns:1fr}.tile{padding:14px;font-size:17px}.tile small{font-size:13px}nav{gap:5px}nav button{padding:8px}.hero p{max-width:100%}.hero button.hero-main{width:100%}.row button{padding-inline:11px}}
 @media(hover:hover){button:hover:not(:disabled){box-shadow:0 0 0 2px #79978b}}
+
+/* Compact slim hero & collapsible filter */
+.hero.hero-slim{padding:14px 18px;border-radius:16px;margin:10px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hero.hero-slim:after{width:140px;height:140px;right:-48px;top:-58px}
+.hero.hero-slim small{margin:0;font-size:13.5px;letter-spacing:.2px;color:#e6f5ec;font-weight:600}
+.hero.hero-slim button.hero-main{min-width:0;min-height:40px;padding:8px 15px;font-size:14.5px;width:auto}
+.filter-fold{padding:10px 14px;margin:0 0 12px;border-radius:14px}
+.filter-fold summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding:2px 0;font-size:14px;color:var(--ink)}
+.filter-fold summary::-webkit-details-marker{display:none}
+.filter-fold summary::after{content:'展開 ▾';font-size:12.5px;color:var(--muted);flex:0 0 auto}
+.filter-fold[open] summary::after{content:'收起 ▴'}
+.filter-fold .filters{margin-top:10px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:10px 0}
+.stat-box{border:1px solid var(--line);border-radius:13px;padding:10px 12px;background:#fafcf9}
+.stat-box b{display:block;font-size:20px;color:var(--ink);line-height:1.2;margin-top:2px}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip-btn{min-height:32px;padding:4px 10px;font-size:13px;border-radius:999px;background:#f2f6f1}
+.chip-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ratio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:500px){
+ .hero.hero-slim{padding:13px 14px;gap:10px}
+ .hero.hero-slim button.hero-main{width:100%}
+ .ratio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

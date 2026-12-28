@@ -1,4 +1,4 @@
-const VERSION='hub-shell-v2-07';
+const VERSION='hub-shell-v2-08';
 const publicFiles=['learning.html','learning/hub.css','learning/hub.js','learning/adapter.js','learning/games.js','learning/bridge.js','learning/live-recorder.js','learning/hub.webmanifest','learning/book.svg'];
 const allowed=new Set(publicFiles.map(p=>new URL(p,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll([...allowed])).then(()=>self.skipWaiting())));
