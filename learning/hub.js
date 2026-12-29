@@ -1039,21 +1039,25 @@ async function databasePage(courseId=''){
  const g=el(bar,'label',null,'inline-check'),gone=el(g,'input');gone.type='checkbox';gone.checked=dbView.gone;gone.onchange=()=>{dbView.gone=gone.checked;draw()};
  el(g,'span','顯示已移除同舊版本（'+docs.filter(d=>!d.active).length+'）');
  const r=row(bar);button(r,'＋ 加入文字或檔案',()=>library(dbView.term),'primary');
+ const stale=docs.filter(d=>d.active&&d.note==='changed');
+ if(stale.length){const b=card();para(b,'你喺 Obsidian 改過：'+stale.map(d=>d.title).join('、'));button(b,'更新入 Database',async()=>{const res=await api.docAction('pull',{ids:stale.map(d=>d.id)});await afterChange();await databasePage();msg('已更新 '+res.changed+' 份。舊版本可以還原。')},'primary')}
  const out=el(root,'div');
  async function study(list,on){await api.docAction('study',{ids:list.map(d=>d.id),study:on});for(const d of list)d.study=on;await afterChange();draw()}
  function draw(){
   out.replaceChildren();const f=dbView.find.trim().toLowerCase();
   const hit=docs.filter(d=>(!dbView.term||d.term===dbView.term)&&(!f||(d.title+' '+d.code).toLowerCase().includes(f))&&(dbView.gone?!d.active:d.active));
   if(!hit.length){para(out,dbView.gone?'冇已移除嘅文件。':'冇文件。');return}
+  if(dbView.gone)button(out,'呢度全部永久剷除（'+hit.length+'）',()=>purge(hit),'danger');
   for(const key of [...new Set(hit.map(d=>d.term+' · '+d.code))]){
    const set=hit.filter(d=>d.term+' · '+d.code===key),box=el(out,'section',null,'card');
-   el(box,'h2',key).style.marginTop=0;
+   const head=el(box,'h2');head.style.marginTop=0;
+   button(head,key+(set.length===1?' ›':''),()=>{if(set.length===1)return docPage(set[0].id);dbView={term:set[0].term,find:set[0].code,gone:dbView.gone};return databasePage()},'doc-head');
    if(!dbView.gone&&set.length>1){const q=row(box);q.classList.add('left');button(q,'全部溫書',()=>study(set,true));button(q,'全部唔溫書',()=>study(set,false))}
    for(const d of set){
-    const line=el(box,'div',null,'doc-line'),open=button(line,d.title,()=>docPage(d.id),'doc-open');
-    el(open,'small',d.cards+' 張卡 · '+d.chars.toLocaleString()+' 字 · '+(d.indexed?'搜尋已準備好':'未做 embedding，第一次搜尋會自動做')+(d.old?' · 舊版本':''));
+    const line=el(box,'div',null,'doc-line'),open=button(line,d.title+' ›',()=>docPage(d.id),'doc-open');
+    el(open,'small',d.cards+' 張卡 · '+d.chars.toLocaleString()+' 字 · '+(d.indexed?'搜尋已準備好':'未做 embedding，第一次搜尋會自動做')+(d.old?' · 舊版本':'')+(d.note==='changed'?' · Obsidian 改過，未更新':d.note==='missing'?' · Obsidian 冇呢份':''));
     if(d.active){const l=el(line,'label',null,'inline-check'),c=el(l,'input');c.type='checkbox';c.checked=d.study;c.setAttribute('aria-label','溫書：'+d.title);el(l,'span','溫書');c.onchange=()=>{c.disabled=true;study([d],c.checked).catch(e=>{draw();error(e)})}}
-    else button(line,'還原',()=>restore(d))
+    else{button(line,'還原',()=>restore(d));button(line,'永久剷除',()=>purge([d]),'danger')}
    }
   }
  }
@@ -1063,29 +1067,37 @@ async function restore(d){
  if(d.old&&!confirm('用呢個舊版本取代而家嘅「'+d.title+'」？而家嗰版會留低，之後可以換返。'))return;
  await window.studyOSBridge.docAction('restore',{id:d.id});await afterChange();dbView.gone=false;await docPage(d.id);msg('已還原「'+d.title+'」。')
 }
+async function purge(list,versions=0){
+ const one=list[0].title;
+ if(!confirm('永久剷除'+(list.length-versions>1?'呢 '+list.length+' 份':'「'+one+'」')+(versions?'同佢 '+versions+' 個舊版本':'')+'？\n\n文字、卡、溫書紀錄同 Obsidian 嗰份都會刪走，冇得還原。'))return;
+ const res=await window.studyOSBridge.docAction('purge',{ids:list.map(d=>d.id),forever:true});
+ await afterChange();if(!list[0].active)dbView.gone=true;await databasePage();
+ msg('已永久剷除 '+res.deleted+' 份。'+(res.kept.length?'Obsidian 嗰份你改過，所以留返：'+res.kept.join('、'):''))
+}
 async function docPage(id){
  const api=window.studyOSBridge,[data,text]=await Promise.all([api.library(),api.docText(id)]),d=data.docs.find(x=>x.id===id);
  if(!d)throw Error('搵唔到呢份文件');
  screen('搜尋');button(root,'← Database',()=>databasePage());el(root,'h1',d.title);
  para(root,d.term+' · '+d.code+' · '+d.cards+' 張卡 · '+(!d.active?(d.old?'舊版本':'已移除'):d.study?'溫書':'唔溫書，但搜到'));
  const top=row(root);top.classList.add('left');
+ const older=data.docs.filter(x=>x.id!==id&&x.term===d.term&&x.code===d.code&&x.name===d.name&&x.old);
  if(!d.active)button(top,'還原呢份',()=>restore(d),'primary');
  else{
   button(top,'修改',edit,'primary');button(top,'變 Anki 卡',()=>ankiPage(d));
   button(top,'移除',async()=>{if(!confirm('移除「'+d.title+'」？唔會真係刪走，之後喺「顯示已移除」可以還原。'))return;await api.removeDoc(id);await afterChange();await databasePage();msg('已移除「'+d.title+'」。')})
  }
+ button(top,'永久剷除',()=>purge(d.active?[d,...older]:[d],d.active?older.length:0),'danger');
  button(top,'下載 .md',()=>saveAs(d.title,text,'.md'));button(top,'下載 .txt',()=>saveAs(d.title,text,'.txt'));
  const body=card();el(body,'div',text,'pre');
- const older=data.docs.filter(x=>x.id!==id&&x.term===d.term&&x.code===d.code&&x.name===d.name&&x.old);
  if(older.length){const h=el(root,'details');el(h,'summary','舊版本（'+older.length+'）');for(const x of older)button(h,x.chars.toLocaleString()+' 字 · '+x.cards+' 張卡',()=>docPage(x.id),'list')}
  function edit(){
   body.replaceChildren();top.hidden=true;
   const t=el(el(body,'label','標題'),'input');t.value=d.title;t.maxLength=80;
   const g=el(body,'div',null,'grid'),dbs=el(el(g,'label','Database'),'input'),co=el(el(g,'label','科目 / 主題'),'input');dbs.value=d.term;co.value=d.code;
   const ta=el(el(body,'label','內容'),'textarea');ta.value=text;ta.style.minHeight='46dvh';
-  para(body,'儲存會出新版本，舊版本留低可以還原。改過內容，嗰份嘅卡會重新開始計。');
+  para(body,'改標題、Database 或者科目係真正改名，唔會多咗一份，溫書進度照留。改內容先會留低舊版本，嗰份嘅卡會重新開始計。');
   const q=row(body);button(q,'取消',()=>docPage(id));
-  button(q,'儲存',async()=>{const res=await api.docAction('save',{id,title:t.value.trim(),database:dbs.value.trim(),course:co.value.trim(),text:ta.value});await afterChange();await docPage(res.id);msg(res.unchanged?'內容冇改過。':'已儲存。舊版本喺最底，可以還原。')},'primary');ta.focus()
+  button(q,'儲存',async()=>{const res=await api.docAction('save',{id,title:t.value.trim(),database:dbs.value.trim(),course:co.value.trim(),text:ta.value});await afterChange();await docPage(res.id);msg(res.unchanged?'內容冇改過。':ta.value===text?'已改名。':'已儲存。舊版本喺最底，可以還原。')},'primary');ta.focus()
  }
 }
 async function ankiPage(d){
