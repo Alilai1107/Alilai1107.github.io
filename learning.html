@@ -1,22 +1,38 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-HK">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#103f38">
-<title>Learning Hub · 溫書室</title>
+<meta name="theme-color" content="#0f3d35">
+<title>Learning Lab · 溫書與知識庫</title>
 <link rel="stylesheet" href="learning/hub.css">
 <link rel="manifest" href="learning/hub.webmanifest">
 <link rel="icon" href="learning/book.svg">
 </head>
 <body>
-<header><a href="index.html#study" aria-label="返回讀書地圖"><img src="learning/book.svg" width="34" height="34" alt="">Learning Hub</a><span id="net">本機練習</span></header>
-<div id="message" role="status"></div>
-<main id="app" tabindex="-1">正在開啟溫書室…</main>
-<nav id="nav" aria-label="主選單"></nav>
+<header class="topbar">
+ <div class="topbar-inner">
+  <div class="brand-group">
+   <a class="icon-btn" href="index.html" aria-label="返回主頁" title="返回主頁">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+   </a>
+   <button type="button" id="brandHome" class="brand-btn" aria-label="Learning Lab 首頁">
+    <img src="learning/book.svg" width="26" height="26" alt="">
+    <span>Learning Lab</span>
+   </button>
+  </div>
+  <button type="button" id="net" class="status-pill" aria-label="連線狀態">連線中…</button>
+ </div>
+</header>
+<div class="shell">
+ <div id="message" role="status" aria-live="polite"></div>
+ <main id="app" tabindex="-1">正在開啟 Learning Lab…</main>
+</div>
+<nav id="nav" class="tabbar" aria-label="主選單"></nav>
 <script src="learning/adapter.js"></script>
 <script src="learning/games.js"></script>
 <script src="learning/bridge.js"></script>
 <script src="learning/live-recorder.js"></script>
 <script src="learning/hub.js"></script>
-</body></html>
+</body>
+</html>

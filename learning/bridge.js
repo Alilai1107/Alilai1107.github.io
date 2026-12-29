@@ -53,13 +53,13 @@
    try { activeCourse = localStorage.getItem('studyos-course') || ''; } catch {}
    const courses = Array.isArray(info.courses) ? info.courses : [];
    if (!courses.some(c => c.id === activeCourse)) {
-    activeCourse = (courses.find(c => c.due > 0) || courses[0] || {}).id || '';
+    activeCourse = (courses.find(c => c.due > 0) || courses.find(c => c.total > 0) || courses[0] || {}).id || '';
    }
    const api = {
     scope: info.scope,
     base, key,
     courses,
-    databases: Array.isArray(info.databases) && info.databases.length ? info.databases : ['Y2S1', 'Y2S2'],
+    databases: Array.isArray(info.databases) && info.databases.length ? info.databases : ['Y2S2', 'Knowledge', 'Y2S1'],
     obsidian: info.obsidian || null,
     get activeCourse() { return activeCourse; },
     setCourse(id) {
@@ -73,7 +73,7 @@
       if (Array.isArray(fresh.databases) && fresh.databases.length) api.databases = fresh.databases;
       api.obsidian = fresh.obsidian || null;
       if (!api.courses.some(c => c.id === activeCourse)) {
-       activeCourse = (api.courses.find(c => c.due > 0) || api.courses[0] || {}).id || '';
+       activeCourse = (api.courses.find(c => c.due > 0) || api.courses.find(c => c.total > 0) || api.courses[0] || {}).id || '';
        try { localStorage.setItem('studyos-course', activeCourse); } catch {}
       }
      }
@@ -92,17 +92,18 @@
      }
      return res;
     },
-    async upload({ database, course, files, saveToObsidian = true }) {
+    async upload({ database, course, files, saveToObsidian = true, study }) {
      const fd = new FormData();
      fd.append('database', String(database || '').trim());
      fd.append('course', String(course || '').trim());
      fd.append('saveToObsidian', saveToObsidian ? 'true' : 'false');
+     if (typeof study === 'boolean') fd.append('study', study ? 'true' : 'false');
      for (const f of (files || [])) fd.append('files', f, f.name);
      const res = await req('/studyos/upload', { method: 'POST', body: fd }, 180000);
      if (res?.ok) {
       if (Array.isArray(res.courses)) api.courses = res.courses;
       if (Array.isArray(res.databases) && res.databases.length) api.databases = res.databases;
-      if (res.courseId) api.setCourse(res.courseId);
+      if (res.courseId && study !== false) api.setCourse(res.courseId);
      }
      return res;
     },
@@ -115,6 +116,9 @@
      return res;
     },
     async library() { return req('/studyos/library', { method: 'GET' }, 15000); },
+    async indexVectors(course = '') {
+     return req('/studyos/index', { method: 'POST', body: JSON.stringify(course ? { course } : {}) }, 180000);
+    },
     async docText(id) { return (await req('/studyos/docs/text?id=' + encodeURIComponent(id), { method: 'GET' }, 15000)).text; },
     async docAction(action, body) {
      const res = await req('/studyos/docs/' + action, { method: 'POST', body: JSON.stringify(body) }, 180000);
@@ -125,7 +129,6 @@
      return body ? req('/studyos/anki', { method: 'POST', body: JSON.stringify({ doc, ...body }) }, 120000)
       : req('/studyos/anki?doc=' + encodeURIComponent(doc), { method: 'GET' }, 20000);
     },
-    // Transcribe a link with the existing txt tool; resolves to { title, text }.
     async transcript(url, lang, onStage) {
      const fd = new FormData();
      fd.append('mode', 'txt'); fd.append('lang', lang); fd.append('url', url);
@@ -187,7 +190,7 @@
     async search(query, opts = {}) {
      const payload = {
       query,
-      limit: opts.limit || 5,
+      limit: opts.limit || 6,
       literal: !!opts.literal,
       all: !!opts.all
      };
