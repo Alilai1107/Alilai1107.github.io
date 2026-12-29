@@ -114,6 +114,17 @@
      if (Array.isArray(res?.courses)) api.courses = res.courses;
      return res;
     },
+    async library() { return req('/studyos/library', { method: 'GET' }, 15000); },
+    async docText(id) { return (await req('/studyos/docs/text?id=' + encodeURIComponent(id), { method: 'GET' }, 15000)).text; },
+    async docAction(action, body) {
+     const res = await req('/studyos/docs/' + action, { method: 'POST', body: JSON.stringify(body) }, 180000);
+     if (Array.isArray(res?.courses)) api.courses = res.courses;
+     return res;
+    },
+    async anki(doc, body) {
+     return body ? req('/studyos/anki', { method: 'POST', body: JSON.stringify({ doc, ...body }) }, 120000)
+      : req('/studyos/anki?doc=' + encodeURIComponent(doc), { method: 'GET' }, 20000);
+    },
     // Transcribe a link with the existing txt tool; resolves to { title, text }.
     async transcript(url, lang, onStage) {
      const fd = new FormData();

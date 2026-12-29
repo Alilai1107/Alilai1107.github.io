@@ -81,3 +81,11 @@ footer{margin-top:22px}.big{font: bold 44px Georgia;color:var(--ink)}.pre{white-
  .hero.hero-slim button.hero-main{width:100%}
  .ratio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Database */
+.row.left{justify-content:flex-start}
+.doc-line{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0}
+.doc-open{flex:1;text-align:left;border:0;background:none;padding:6px 0;overflow-wrap:anywhere}.doc-open small{font-weight:450}
+.doc-line .inline-check{margin:0;white-space:nowrap}
+.paste-doc{border:1px solid #b9dfc0;background:#f3faf0;border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.pre{overflow-wrap:anywhere}details.plain{border:0;padding:0;margin:8px 0;background:none}

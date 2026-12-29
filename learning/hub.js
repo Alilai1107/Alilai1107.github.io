@@ -210,7 +210,8 @@ function home(){
  if(isLive){
   const total=pack.meta?.total??pack.cards.length;
   el(hero,'small','StudyOS 資料庫 · '+pack.sem+' · '+pack.sub+' · 共 '+total+' 題'+(lesson?' · '+lesson:''));
-  button(hero,'開始正式重溫',()=>nextOfficial(lesson),'hero-main');
+  if(total)button(hero,'開始正式重溫',()=>nextOfficial(lesson),'hero-main');
+  else button(hero,'呢科未揀文件溫書，去 Database 揀 →',()=>databasePage(pack.courseId),'hero-main');
  }else{
   el(hero,'small',pack.kind+' · '+pack.sem+' · '+pack.sub+' · 共 '+pack.cards.length+' 題');
   const startBtn=button(hero,'開始重溫',()=>{daily=true;completed=0;queue=due().map(c=>Games.make('blank',[c]));nextDaily()},'hero-main');
@@ -248,10 +249,10 @@ function blankPicker(){
 function library(preselectDb=''){
  screen('教材');el(root,'h1','我的教材與 Database');
  const uploadCard=card();
- el(uploadCard,'h2','手動上載講義到 Database');
+ el(uploadCard,'h2','加入 Database');
  if(window.studyOSBridge){
   const api=window.studyOSBridge;
-  para(uploadCard,'支援 .md、.markdown、.txt、.pdf，一次可揀多個檔案。上載後會直接拆成概念卡寫入所選 Database，並可同時歸檔原檔到 Obsidian。');
+  para(uploadCard,'揀檔案（.md、.txt、.pdf），或者喺下面直接貼文字。儲存後會拆成卡，錯咗可以喺 Database 頁改、移除同還原。');
   const fileLabel=el(uploadCard,'label','選擇講義檔案（可多選）');
   const fileInput=el(fileLabel,'input');fileInput.type='file';fileInput.multiple=true;fileInput.accept='.md,.markdown,.txt,.pdf';
   const chips=el(uploadCard,'div',null,'file-chips');
@@ -260,6 +261,8 @@ function library(preselectDb=''){
    if(fileInput.files.length)button(chips,'取消已揀檔案',()=>{fileInput.value='';chips.replaceChildren()});
    for(const f of [...fileInput.files])el(chips,'span',f.name+' · '+fmtSize(f.size),'file-chip');
   };
+
+  const pasted=pasteBox(uploadCard);
 
   const baseDbs=[...new Set(['Y2S1','Y2S2','Knowledge',...(api.databases||[])])];
   const dbOpts=[...baseDbs.map(d=>[d,d]),['__new__','＋ 新建 Database…']];
@@ -270,6 +273,7 @@ function library(preselectDb=''){
 
   const dbSelect=choose(uploadCard,'揀選 Database',dbOpts,defaultDb,v=>{
    newDbWrap.hidden=v!=='__new__';
+   if(courseInput.value===filled)filled=courseInput.value=preset(v);
    updateObsLabel();
   });
   // Place newDbWrap right after dbSelect's label
@@ -278,7 +282,8 @@ function library(preselectDb=''){
   const courseLabel=el(uploadCard,'label','科目代號 / 主題');
   const courseInput=el(courseLabel,'input');
   courseInput.type='text';courseInput.placeholder='例如：PSY205、COUN200、TED、Computer、Skill';
-  if(pack.isLive&&pack.sub)courseInput.value=pack.sub;
+  // 只喺同一個 Database 先預填科目，免得 Knowledge 嘅嘢入咗 PSY205。
+  const preset=v=>pack.isLive&&pack.sem===v?pack.sub||'':'';let filled=courseInput.value=preset(defaultDb);
   const dlId='studyos-course-codes';
   courseInput.setAttribute('list',dlId);
   const dl=el(uploadCard,'datalist');dl.id=dlId;
@@ -294,20 +299,21 @@ function library(preselectDb=''){
    const dbv=getDbVal()||'<Database>';
    const cv=courseInput.value.trim()||'<Topic>';
    const target=dbv.toLowerCase()==='knowledge'?'Knowledge/'+cv:'Academic/'+dbv+'/'+cv;
-   obsSpan.textContent='同時將一手原檔存入 Obsidian（'+target+'）';
+   obsSpan.textContent='同時存入 Obsidian（'+target+'）';
   }
   newDbInput.oninput=updateObsLabel;
   courseInput.oninput=updateObsLabel;
   updateObsLabel();
 
   const resultBox=el(uploadCard,'div');
-  button(uploadCard,'上載並寫入 Database',async()=>{
-   const files=[...fileInput.files];
-   if(!files.length)throw Error('請先揀選至少一個講義檔案（.md / .txt / .pdf）。');
+  button(uploadCard,'存入 Database',async()=>{
+   const files=[...fileInput.files,...pasted.files()];
+   if(!files.length)throw Error('請先揀檔案，或者喺框入面貼文字。');
+   if(new Set(files.map(f=>f.name)).size<files.length)throw Error('有兩份文件同名，請改其中一個標題。');
    const dbName=getDbVal();
    if(!dbName)throw Error('請揀選或輸入 Database 名稱（例如 Y2S1、Y2S2）。');
    const courseCode=courseInput.value.trim();
-   if(!courseCode)throw Error('請輸入科目代號（例如 PSY205）。');
+   if(!courseCode)throw Error('請輸入科目或主題（例如 PSY205、TED）。');
    resultBox.replaceChildren();
    para(resultBox,'上載及建立索引中，請稍候…');
    const res=await api.upload({database:dbName,course:courseCode,files,saveToObsidian:obsCheck.checked});
@@ -323,14 +329,15 @@ function library(preselectDb=''){
    const hasObs=Array.isArray(res.obsidianSaved)?res.obsidianSaved.length>0:!!res.obsidianSaved;
    if(hasObs){
     const obsPath=Array.isArray(res.obsidianSaved)?res.obsidianSaved.join('、'):String(res.obsidianSaved);
-    el(box,'small','已同步一手原檔到 Obsidian：'+obsPath);
+    el(box,'small','Obsidian：'+obsPath);
    }
    button(box,'即刻開始練呢科 →',async()=>{
     selectedTerm=res.database||'';
     if(created)await selectPack(created,false);
     home();
    },'primary');
-   fileInput.value='';chips.replaceChildren();
+   button(box,'睇返或者修改',()=>databasePage(res.courseId));
+   fileInput.value='';chips.replaceChildren();pasted.clear();
   },'primary');
  }else{
   para(uploadCard,'目前未接通 Mac mini 本機引擎。喺 Mac 本機（localhost）或開住 Tailscale 連線後，呢度可以直接上載 .md / .txt / .pdf 講義到 Y2S1 / Y2S2 Database 並自動歸檔到 Obsidian Academic/。');
@@ -350,24 +357,7 @@ function library(preselectDb=''){
    if(g.meta?.blind)el(metaRow,'span','盲點 '+g.meta.blind,'badge');
    el(box,'h3',g.sub+'（共 '+(g.meta?.total??g.cards.length)+' 題）');
    const r=row(box);
-   button(r,'使用呢科',async()=>{selectedTerm='';await selectPack(g,false);home()},'primary');
-   const files=el(box,'details');el(files,'summary','檔案：下載或移除');const fileBody=el(files,'div');
-   files.ontoggle=async()=>{
-    if(!files.open||fileBody.childElementCount)return;
-    para(fileBody,'載入檔案中…');
-    try{
-     const docs=(await window.studyOSBridge.docs(g.sem,g.sub)).docs;fileBody.replaceChildren();
-     if(!docs.length)para(fileBody,'呢科冇檔案。');
-     for(const d of docs){
-      const line=row(fileBody);el(line,'span',d.title);
-      button(line,'下載 txt',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.text],{type:'text/plain;charset=utf-8'}));a.download=d.title+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
-      button(line,'移除',async()=>{
-       if(!confirm('由資料庫移除「'+d.title+'」？相關題目會一齊收起，Obsidian 原檔會保留，之後可以重新上載。'))return;
-       await window.studyOSBridge.removeDoc(d.id);await syncLiveCourses(true);library(preselectDb);msg('已移除「'+d.title+'」。')
-      })
-     }
-    }catch(e){fileBody.replaceChildren();para(fileBody,e.message||String(e))}
-   };
+   button(r,'使用呢科',async()=>{selectedTerm='';await selectPack(g,false);home()},'primary');button(r,'管理文件',()=>databasePage(g.courseId));
    const details=el(box,'details');
    el(details,'summary','預覽概念標題與出處');
    const body=el(details,'div');
@@ -954,7 +944,7 @@ window.addEventListener('studyos-bridge-ready',async()=>{
 });
 function ctxPage(){
  screen('搜尋');
- el(root,'h1','搜尋（Academic）');
+ el(root,'h1','搜尋');
  const api=window.studyOSBridge||null;
  if(!api){
   para(root,'目前未接通 Mac mini StudyOS（離線模式），先幫你搜尋本機已載入嘅講義卡；連上 Mac 後會自動啟用語意向量搜尋。');
@@ -973,13 +963,13 @@ function ctxPage(){
   button(box,'搜尋本機快取',goLocal,'primary');
   return;
  }
- para(root,'只搜尋 Academic 講義與已保留錯題規則，唔會混入 Obsidian Reflection。');
+ button(root,'瀏覽同管理 Database →',()=>databasePage(),'list');
  const curCourse=api.courses.find(c=>c.id===api.activeCourse)||api.courses[0];
  const box=card();
  const scopeOpts=[];
  if(curCourse)scopeOpts.push(['course','當前科目（'+curCourse.label+'）']);
  for(const db of [...new Set(api.databases||[])])scopeOpts.push(['term:'+db,'Database：'+db]);
- scopeOpts.push(['all','全部 Academic 資料庫']);
+ scopeOpts.push(['all','全部 Database']);
  const scopeSel=choose(box,'搜尋範圍',scopeOpts,scopeOpts[0][0],()=>{});
  const input=el(el(box,'label','輸入概念或問題'),'input');
  input.placeholder='例如：Working Memory / Sensory Register / Negative Reinforcement';
@@ -997,16 +987,120 @@ function ctxPage(){
   else opts.course=api.activeCourse;
   const res=await api.search(q,opts);
   out.replaceChildren();
-  para(out,res.semantic?'已用本機 Embedding 向量＋關鍵字搜尋（僅限 Academic）':'已用字面關鍵字搜尋（僅限 Academic）');
-  if(!res.results?.length){para(out,'未找到符合原文。');return}
-  for(const item of res.results){
-   const c=card();
-   const meta=item.source+(typeof item.score==='number'?' · 相關分數 '+item.score.toFixed(2):'');
-   el(c,'small',meta);el(c,'h3',item.topic);el(c,'blockquote',item.text)
-  }
+  const all=res.results||[],good=res.semantic?all.filter(x=>x.match!=='far'):all,far=all.filter(x=>!good.includes(x));
+  if(!all.length){para(out,'未找到符合原文。');return}
+  const exact=good.some(x=>x.match==='word');
+  if(!good.length)para(out,'Database 入面冇明顯相關嘅內容。');
+  else if(res.semantic&&!exact)para(out,'冇直接出現「'+q+'」，以下係意思相近嘅句子。');
+  const show=(p,item)=>{
+   const c=el(p,'section',null,'card');
+   el(c,'small',({word:'直接提到',near:'意思相近 '+item.near.toFixed(2),far:'最接近，但未必有關 '+item.near.toFixed(2)})[res.semantic||item.match==='word'?item.match:'']||'字面搜尋');
+   el(c,'blockquote',item.best);el(c,'small',item.source);
+   const d=el(c,'details',null,'plain');el(d,'summary','睇成段：'+item.topic);el(d,'p',item.text,'pre');
+   if(item.doc)button(c,'開呢份文件',()=>docPage(item.doc))
+  };
+  good.sort((a,b)=>(b.match==='word')-(a.match==='word')||b.near-a.near).forEach(x=>show(out,x));
+  if(far.length){const d=el(out,'details');el(d,'summary','另外 '+far.length+' 段排名最近，但未必有關');far.forEach(x=>show(d,x))}
  }
  input.onkeydown=e=>{if(e.key==='Enter')go().catch(error)};
- button(box,'搜尋一手原文',go,'primary');
+ button(box,'搜尋',go,'primary');
+}
+/* ---- 貼文字 → 文件 ---- */
+const cleanName=t=>t.replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\.{2,}/g,' ').replace(/\s+/g,' ').replace(/^[.\s]+/,'').trim();
+const autoTitle=text=>cleanName((text.split('\n').find(l=>l.trim())||'').replace(/^#+\s*/,'').replace(/[*_`]/g,'')).slice(0,40).trim()||'貼上嘅文字';
+function saveAs(name,text,ext){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=(cleanName(name)||'文件')+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function pasteBox(p){
+ const docs=[],box=el(el(p,'label','或者貼文字：長過 400 字或 8 行會自動變做文件，短嘅可以直接喺度打'),'textarea'),list=el(p,'div');
+ box.placeholder='喺度貼上…';box.id='pasteText';
+ function add(text){
+  const d={text,title:autoTitle(text)};docs.push(d);
+  const c=el(list,'div',null,'paste-doc'),t=el(el(c,'label','文件標題'),'input');t.value=d.title;t.maxLength=80;t.oninput=()=>d.title=t.value;
+  el(c,'small','.md · '+text.length.toLocaleString()+' 字');
+  const v=el(c,'details',null,'plain');el(v,'summary','睇內容');el(v,'p',text,'pre');
+  const drop=()=>{docs.splice(docs.indexOf(d),1);c.remove()},r=row(c);
+  button(r,'放返入框改',()=>{box.value=[box.value.trim(),d.text].filter(Boolean).join('\n\n');drop();box.focus()});button(r,'唔要',drop)
+ }
+ box.onpaste=e=>{const text=(e.clipboardData?.getData('text/plain')||'').replace(/\r\n?/g,'\n').trim();if(text.length>400||text.split('\n').length>8){e.preventDefault();add(text)}};
+ const all=()=>[...docs,...(box.value.trim()?[{text:box.value.trim(),title:autoTitle(box.value)}]:[])];
+ return {files:()=>all().map(d=>new File([d.text],(cleanName(d.title)||autoTitle(d.text))+'.md',{type:'text/markdown'})),clear(){docs.length=0;list.replaceChildren();box.value=''}}
+}
+
+/* ---- Database：瀏覽、改、移除、還原、揀溫書 ---- */
+let dbView={term:'',find:'',gone:false};
+async function afterChange(){await syncLiveCourses(true);if(pack?.isLive){const p=livePacks.find(x=>x.courseId===pack.courseId);if(p)await loadLiveCards(p,true)}}
+async function databasePage(courseId=''){
+ screen('搜尋');button(root,'← 搜尋',ctxPage);el(root,'h1','Database');
+ const api=window.studyOSBridge;if(!api){para(root,'要連到 Mac 先睇到 Database。');return}
+ const data=await api.library(),docs=data.docs,course0=docs.find(d=>d.active&&d.id&&courseId&&(api.courses.find(c=>c.id===courseId)||{}).label===d.term+' · '+d.code);
+ if(course0)dbView={term:course0.term,find:course0.code,gone:false};
+ const bar=card(),terms=[...new Set(docs.map(d=>d.term))];
+ choose(bar,'Database',[['','全部'],...terms.map(t=>[t,t])],dbView.term,v=>{dbView.term=v;draw()});
+ const find=el(el(bar,'label','按標題或科目搵'),'input');find.value=dbView.find;find.oninput=()=>{dbView.find=find.value;draw()};
+ const g=el(bar,'label',null,'inline-check'),gone=el(g,'input');gone.type='checkbox';gone.checked=dbView.gone;gone.onchange=()=>{dbView.gone=gone.checked;draw()};
+ el(g,'span','顯示已移除同舊版本（'+docs.filter(d=>!d.active).length+'）');
+ const r=row(bar);button(r,'＋ 加入文字或檔案',()=>library(dbView.term),'primary');
+ const out=el(root,'div');
+ async function study(list,on){await api.docAction('study',{ids:list.map(d=>d.id),study:on});for(const d of list)d.study=on;await afterChange();draw()}
+ function draw(){
+  out.replaceChildren();const f=dbView.find.trim().toLowerCase();
+  const hit=docs.filter(d=>(!dbView.term||d.term===dbView.term)&&(!f||(d.title+' '+d.code).toLowerCase().includes(f))&&(dbView.gone?!d.active:d.active));
+  if(!hit.length){para(out,dbView.gone?'冇已移除嘅文件。':'冇文件。');return}
+  for(const key of [...new Set(hit.map(d=>d.term+' · '+d.code))]){
+   const set=hit.filter(d=>d.term+' · '+d.code===key),box=el(out,'section',null,'card');
+   el(box,'h2',key).style.marginTop=0;
+   if(!dbView.gone&&set.length>1){const q=row(box);q.classList.add('left');button(q,'全部溫書',()=>study(set,true));button(q,'全部唔溫書',()=>study(set,false))}
+   for(const d of set){
+    const line=el(box,'div',null,'doc-line'),open=button(line,d.title,()=>docPage(d.id),'doc-open');
+    el(open,'small',d.cards+' 張卡 · '+d.chars.toLocaleString()+' 字 · '+(d.indexed?'搜尋已準備好':'未做 embedding，第一次搜尋會自動做')+(d.old?' · 舊版本':''));
+    if(d.active){const l=el(line,'label',null,'inline-check'),c=el(l,'input');c.type='checkbox';c.checked=d.study;c.setAttribute('aria-label','溫書：'+d.title);el(l,'span','溫書');c.onchange=()=>{c.disabled=true;study([d],c.checked).catch(e=>{draw();error(e)})}}
+    else button(line,'還原',()=>restore(d))
+   }
+  }
+ }
+ draw()
+}
+async function restore(d){
+ if(d.old&&!confirm('用呢個舊版本取代而家嘅「'+d.title+'」？而家嗰版會留低，之後可以換返。'))return;
+ await window.studyOSBridge.docAction('restore',{id:d.id});await afterChange();dbView.gone=false;await docPage(d.id);msg('已還原「'+d.title+'」。')
+}
+async function docPage(id){
+ const api=window.studyOSBridge,[data,text]=await Promise.all([api.library(),api.docText(id)]),d=data.docs.find(x=>x.id===id);
+ if(!d)throw Error('搵唔到呢份文件');
+ screen('搜尋');button(root,'← Database',()=>databasePage());el(root,'h1',d.title);
+ para(root,d.term+' · '+d.code+' · '+d.cards+' 張卡 · '+(!d.active?(d.old?'舊版本':'已移除'):d.study?'溫書':'唔溫書，但搜到'));
+ const top=row(root);top.classList.add('left');
+ if(!d.active)button(top,'還原呢份',()=>restore(d),'primary');
+ else{
+  button(top,'修改',edit,'primary');button(top,'變 Anki 卡',()=>ankiPage(d));
+  button(top,'移除',async()=>{if(!confirm('移除「'+d.title+'」？唔會真係刪走，之後喺「顯示已移除」可以還原。'))return;await api.removeDoc(id);await afterChange();await databasePage();msg('已移除「'+d.title+'」。')})
+ }
+ button(top,'下載 .md',()=>saveAs(d.title,text,'.md'));button(top,'下載 .txt',()=>saveAs(d.title,text,'.txt'));
+ const body=card();el(body,'div',text,'pre');
+ const older=data.docs.filter(x=>x.id!==id&&x.term===d.term&&x.code===d.code&&x.name===d.name&&x.old);
+ if(older.length){const h=el(root,'details');el(h,'summary','舊版本（'+older.length+'）');for(const x of older)button(h,x.chars.toLocaleString()+' 字 · '+x.cards+' 張卡',()=>docPage(x.id),'list')}
+ function edit(){
+  body.replaceChildren();top.hidden=true;
+  const t=el(el(body,'label','標題'),'input');t.value=d.title;t.maxLength=80;
+  const g=el(body,'div',null,'grid'),dbs=el(el(g,'label','Database'),'input'),co=el(el(g,'label','科目 / 主題'),'input');dbs.value=d.term;co.value=d.code;
+  const ta=el(el(body,'label','內容'),'textarea');ta.value=text;ta.style.minHeight='46dvh';
+  para(body,'儲存會出新版本，舊版本留低可以還原。改過內容，嗰份嘅卡會重新開始計。');
+  const q=row(body);button(q,'取消',()=>docPage(id));
+  button(q,'儲存',async()=>{const res=await api.docAction('save',{id,title:t.value.trim(),database:dbs.value.trim(),course:co.value.trim(),text:ta.value});await afterChange();await docPage(res.id);msg(res.unchanged?'內容冇改過。':'已儲存。舊版本喺最底，可以還原。')},'primary');ta.focus()
+ }
+}
+async function ankiPage(d){
+ const api=window.studyOSBridge,v=await api.anki(d.id);
+ screen('搜尋');button(root,'← '+d.title,()=>docPage(d.id));el(root,'h1','變 Anki 卡');
+ para(root,v.profile?'Mac 而家開緊 Anki profile「'+v.profile+'」。撳新增之前，乜都唔會寫入。':'Mac 上面嘅 Anki 未開。可以先睇同改，開咗 Anki 再撳「重新檢查」。');
+ const picks=v.cards.map(c=>{
+  const b=card(),l=el(b,'label',null,'inline-check'),k=el(l,'input');k.type='checkbox';el(l,'span','要呢張');
+  const f=el(el(b,'label','前面'),'textarea'),a=el(el(b,'label','後面'),'textarea');f.value=c.front;f.style.minHeight='56px';a.value=c.back;f.oninput=a.oninput=()=>{k.checked=true;count()};k.onchange=count;
+  return {id:c.id,k,f,a}
+ });
+ const bar=dock();nav.hidden=true;button(bar,'全選',()=>{const on=!picks.every(p=>p.k.checked);for(const p of picks)p.k.checked=on;count()});
+ const go=v.profile?button(bar,'',async()=>{const cards=picks.filter(p=>p.k.checked).map(p=>({id:p.id,front:p.f.value,back:p.a.value}));if(!cards.length)throw Error('未揀卡。');const res=await api.anki(d.id,{profile:v.profile,cards});msg('Anki「'+res.profile+'」新增 '+res.added+' 張'+(res.skipped?'，略過 '+res.skipped+' 張（之前已經有）':'')+'。手機要撳同步先見到。')},'primary'):button(bar,'重新檢查',()=>ankiPage(d),'primary');
+ function count(){if(v.profile)go.textContent='新增 '+picks.filter(p=>p.k.checked).length+' 張'}
+ count()
 }
 async function init(){
  net();await DB.open();const data=await Promise.all(['packs','drafts','events'].map(DB.list));
