@@ -359,33 +359,39 @@ function drawHome(){
  );
 
  if(S.pickerOpen){
-  const studyPacks=allPacks().filter(x=>!x.live||x.total>0||x.id===p?.id);
-  const picker=el('div',{style:'margin-top:12px;padding-top:12px;border-top:1px solid var(--line)'});
-  picker.append(el('div',{class:'eyebrow'},'揀溫書科目'));
-  picker.append(el('div',{class:'pill-grid',style:'margin-bottom:10px'},
-   ...studyPacks.map(item=>el('button',{
-    type:'button',
-    class:'pill '+(item.id===p?.id?'active':''),
-    onclick:async()=>{
-     setActivePack(item.id);
-     await syncLiveCourses(false);
-     S.pickerOpen=false;
-     draw();
-    }
-   },item.title,item.due?` (${item.due})`:''))
+  const studyPacks=allPacks();
+  const dbs=[...new Set(studyPacks.map(x=>x.term||'離線題庫'))];
+  const curDb=p?(p.term||'離線題庫'):(dbs[0]||'');
+  const coursesInDb=studyPacks.filter(x=>(x.term||'離線題庫')===curDb);
+
+  const dbSel=el('select',{'aria-label':'Database',onchange:async e=>{
+   const nextDb=e.target.value;
+   const match=studyPacks.find(x=>(x.term||'離線題庫')===nextDb&&x.total>0)||studyPacks.find(x=>(x.term||'離線題庫')===nextDb);
+   if(match){setActivePack(match.id);await syncLiveCourses(false);}
+   draw();
+  }},...dbs.map(db=>el('option',{value:db,selected:db===curDb},db)));
+
+  const courseSel=el('select',{'aria-label':'Course',onchange:async e=>{
+   setActivePack(e.target.value);
+   await syncLiveCourses(false);
+   draw();
+  }},...coursesInDb.map(item=>el('option',{value:item.id,selected:item.id===p?.id},
+   `${item.code||item.title}${item.total?` (${item.total} 張卡)`:' (未開溫書)'}`
+  )));
+
+  const lessonList=p?.lessons||[];
+  const lecSel=el('select',{'aria-label':'Lecture',onchange:e=>{
+   S.lesson=e.target.value;draw();
+  }},
+   el('option',{value:'',selected:!S.lesson},`全部 Lecture（${lessonList.length} 份）`),
+   ...lessonList.map(ls=>el('option',{value:ls,selected:S.lesson===ls},ls))
+  );
+
+  headCard.append(el('div',{class:'stack',style:'margin-top:12px;padding-top:12px;border-top:1px solid var(--line);gap:10px'},
+   el('div',{class:'field',style:'margin:0'},el('label',{class:'field-label'},'Database'),dbSel),
+   el('div',{class:'field',style:'margin:0'},el('label',{class:'field-label'},'Course'),courseSel),
+   el('div',{class:'field',style:'margin:0'},el('label',{class:'field-label'},'Lecture'),lecSel)
   ));
-  if(p?.lessons?.length>1){
-   picker.append(el('div',{class:'eyebrow'},'篩選課堂 / 講義'));
-   picker.append(el('div',{class:'pill-grid'},
-    el('button',{type:'button',class:'pill subtle '+(!S.lesson?'active':''),onclick:()=>{S.lesson='';draw();}},'全部課堂'),
-    ...p.lessons.map(ls=>el('button',{
-     type:'button',
-     class:'pill subtle '+(S.lesson===ls?'active':''),
-     onclick:()=>{S.lesson=ls;draw();}
-    },ls))
-   ));
-  }
-  headCard.append(picker);
  }
  wrap.append(headCard);
 
@@ -449,7 +455,7 @@ function drawHome(){
  const modes=[
   ['01','白紙重建','無提示默寫，再核對缺漏',()=>startBlankPractice()],
   ['02','概念辨析','抽兩個易混概念，找判別條件',()=>startTwinPractice()],
-  ['03','講義案例','從你嘅講義實時出 L1–L5 情境題',()=>openCaseLauncher()],
+  ['03','講義案例','從你嘅講義實時生成陌生情境題',()=>openCaseLauncher()],
   ['04','多級壓縮','逐級壓成關鍵詞，再無提示還原',()=>startCompressPractice()],
   ['05','概念連線','跨概念搵因果、邊界同反例',()=>startConnectPractice()],
   ['06','Why Ladder','層層追問機制，唔知就存疑待查',()=>openWhyLadder()],
@@ -1173,62 +1179,61 @@ async function drawAdd(){
  const wrap=el('div',{class:'stack'});
  wrap.append(el('h1',{},'加入講義 / 筆記'));
 
- // Card 1: Tappable Database & Subject Pills (ZERO <datalist>!)
+ // Card 1: Native <select> for Database & Course (Phone iOS wheel + Mac dropdown)
+ const NEW_OPT='__NEW__';
  const pickCard=el('div',{class:'card stack'});
- pickCard.append(
-  el('div',{class:'field'},
-   el('div',{class:'field-label'},'1. 揀 Database'),
-   el('div',{class:'pill-grid'},
-    ...allDbs.map(db=>el('button',{
-     type:'button',
-     class:'pill '+(!addForm.customDb&&addForm.db===db?'active':''),
-     onclick:()=>{
-      if(addForm.db!==db||addForm.customDb){
-       addForm.db=db;
-       addForm.customDb=false;
-       addForm.subject='';
-       addForm.customSubject=false;
-       addForm.study=db.toLowerCase()!=='knowledge';
-      }
-      draw();
-     }
-    },db)),
-    el('button',{
-     type:'button',
-     class:'pill subtle '+(addForm.customDb?'active':''),
-     onclick:()=>{addForm.customDb=true;addForm.db='';addForm.subject='';draw();}
-    },'＋ 新建 Database')
-   ),
-   addForm.customDb?el('input',{
-    type:'text',class:'input',placeholder:'輸入新 Database 名（例如 Y3S1）',
-    value:addForm.db,
-    oninput:e=>{addForm.db=e.target.value.trim();updateObsPreview();}
-   }):null
-  )
+
+ const dbSel=el('select',{'aria-label':'Database',onchange:e=>{
+  const v=e.target.value;
+  if(v===NEW_OPT){
+   addForm.customDb=true;addForm.db='';addForm.subject='';addForm.customSubject=true;
+  }else{
+   addForm.customDb=false;addForm.db=v;
+   const nextSubs=[...new Set([...docs.filter(d=>d.term===v).map(d=>d.code),...(api().courses||[]).filter(c=>c.term===v).map(c=>c.code)].filter(Boolean))];
+   addForm.subject=nextSubs[0]||'';
+   addForm.customSubject=!nextSubs.length;
+   addForm.study=v.toLowerCase()!=='knowledge';
+  }
+  draw();
+ }},
+  ...allDbs.map(db=>el('option',{value:db,selected:!addForm.customDb&&addForm.db===db},db)),
+  el('option',{value:NEW_OPT,selected:addForm.customDb},'＋ 新建 Database…')
+ );
+
+ if(!addForm.customSubject&&subjectsForDb.length&&!subjectsForDb.includes(addForm.subject)){
+  addForm.subject=subjectsForDb[0];
+ }
+
+ const courseSel=el('select',{'aria-label':'Course',onchange:e=>{
+  const v=e.target.value;
+  if(v===NEW_OPT){addForm.customSubject=true;addForm.subject='';}
+  else{addForm.customSubject=false;addForm.subject=v;}
+  draw();
+ }},
+  ...subjectsForDb.map(sub=>el('option',{value:sub,selected:!addForm.customSubject&&addForm.subject===sub},sub)),
+  el('option',{value:NEW_OPT,selected:addForm.customSubject||!subjectsForDb.length},isKnowledge?'＋ 新建主題…':'＋ 新建 Course…')
  );
 
  const subjInput=el('input',{
   type:'text',class:'input',
-  placeholder:isKnowledge?'輸入新主題名（例如 TED、Reading）':'輸入科目編號（例如 PSY205、COUN210）',
+  placeholder:isKnowledge?'輸入新主題名（例如 TED、Reading）':'輸入新 Course 編號（例如 PSY205、COUN210）',
   value:addForm.subject,
   oninput:e=>{addForm.subject=e.target.value.trim();updateObsPreview();}
  });
 
  pickCard.append(
   el('div',{class:'field'},
-   el('div',{class:'field-label'},isKnowledge?'2. 揀主題（手機／Mac 直接點擊）':'2. 揀科目（手機／Mac 直接點擊）'),
-   subjectsForDb.length?el('div',{class:'pill-grid'},
-    ...subjectsForDb.map(sub=>el('button',{
-     type:'button',
-     class:'pill '+(!addForm.customSubject&&addForm.subject===sub?'active':''),
-     onclick:()=>{addForm.subject=sub;addForm.customSubject=false;draw();}
-    },sub)),
-    el('button',{
-     type:'button',
-     class:'pill subtle '+(addForm.customSubject?'active':''),
-     onclick:()=>{addForm.customSubject=true;addForm.subject='';draw();}
-    },'＋ 新建主題')
-   ):el('div',{class:'small muted'},'呢個 Database 暫未有科目，請直接輸入名稱：'),
+   el('label',{class:'field-label'},'1. Database'),
+   dbSel,
+   addForm.customDb?el('input',{
+    type:'text',class:'input',placeholder:'輸入新 Database 名（例如 Y3S1）',
+    value:addForm.db,
+    oninput:e=>{addForm.db=e.target.value.trim();updateObsPreview();}
+   }):null
+  ),
+  el('div',{class:'field'},
+   el('label',{class:'field-label'},isKnowledge?'2. Course / 主題':'2. Course'),
+   courseSel,
    (addForm.customSubject||!subjectsForDb.length)?subjInput:null
   )
  );
@@ -1348,12 +1353,18 @@ async function drawHistory(){
    const t=data.totals||{};
    const weak=data.weak_pack||[];
    const block=el('div',{class:'stack'});
-   block.append(el('div',{class:'stat-grid'},
-    el('div',{class:'stat-box'},el('div',{class:'stat-val'},String(t.cards??p?.total??0)),el('div',{class:'stat-lbl'},'總卡片')),
-    el('div',{class:'stat-box'},el('div',{class:'stat-val'},String(t.due??p?.due??0)),el('div',{class:'stat-lbl'},'今日到期')),
-    el('div',{class:'stat-box'},el('div',{class:'stat-val'},String(t.events??0)),el('div',{class:'stat-lbl'},'正式作答次數')),
-    el('div',{class:'stat-box'},el('div',{class:'stat-val'},t.events?Math.round((t.passed/t.events)*100)+'%':'—'),el('div',{class:'stat-lbl'},'通過率'))
-   ));
+   block.append(
+    el('div',{class:'row between'},
+     el('h2',{style:'margin:0'},p?`${p.title} 統計`:'全庫統計'),
+     el('button',{type:'button',class:'btn sm soft',onclick:()=>exportSubjectStats(p,data)},'匯出本科統計')
+    ),
+    el('div',{class:'stat-grid'},
+     el('div',{class:'stat-box'},el('div',{class:'stat-val'},String(t.cards??p?.total??0)),el('div',{class:'stat-lbl'},'總卡片')),
+     el('div',{class:'stat-box'},el('div',{class:'stat-val'},String(t.due??p?.due??0)),el('div',{class:'stat-lbl'},'今日到期')),
+     el('div',{class:'stat-box'},el('div',{class:'stat-val'},String(t.events??0)),el('div',{class:'stat-lbl'},'正式作答次數')),
+     el('div',{class:'stat-box'},el('div',{class:'stat-val'},t.events?Math.round((t.passed/t.events)*100)+'%':'—'),el('div',{class:'stat-lbl'},'通過率'))
+    )
+   );
    if(weak.length){
     block.append(el('div',{class:'card tight'},
      el('h3',{},'薄弱／需補洞概念'),
@@ -1370,6 +1381,12 @@ async function drawHistory(){
    }
    statHolder.replaceWith(block);
   }).catch(()=>{statHolder.remove();});
+ }else if(pack()){
+  const p=pack();
+  wrap.append(el('div',{class:'card tight row between'},
+   el('div',{},el('b',{},p.title),el('div',{class:'small muted'},`${p.cards?.length||0} 張卡（離線模式）`)),
+   el('button',{type:'button',class:'btn sm soft',onclick:()=>exportSubjectStats(p,null)},'匯出本科統計')
+  ));
  }
 
  if(S.drafts.length){
@@ -1444,6 +1461,47 @@ function exportHistory(){
  a.download='learning-lab-history.json';
  a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+
+function exportSubjectStats(p,analyticsData){
+ const day=new Date().toISOString().slice(0,10);
+ const db=p?.term||'Offline';
+ const course=p?.code||p?.title||'All';
+ const safe=`${db}_${course}`.replace(/[^a-zA-Z0-9._-]+/g,'_');
+ const cardIds=new Set((p?.cards||[]).map(c=>c.id));
+ const localAttempts=(S.attempts||[]).filter(a=>{
+  if(p?.id&&a.packId===p.id)return true;
+  return (a.ids||[]).some(id=>cardIds.has(id));
+ });
+ const payload={
+  exportedAt:new Date().toISOString(),
+  subject:{
+   id:p?.id||'',
+   database:db,
+   course,
+   label:p?.title||course,
+   totalCards:p?.total??(p?.cards?.length||0),
+   dueCards:p?.due??0,
+   lessons:p?.lessons||[]
+  },
+  analytics:analyticsData?{
+   totals:analyticsData.totals||{},
+   calibration:analyticsData.calibration||null,
+   delayed_recall:analyticsData.delayed_recall||null,
+   repeated_errors:analyticsData.repeated_errors||[],
+   weak_pack:analyticsData.weak_pack||[],
+   rules:analyticsData.rules||[]
+  }:null,
+  localAttemptsCount:localAttempts.length,
+  localAttempts
+ };
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download=`${safe}_stats_${day}.json`;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ flash(`已匯出「${p?.title||course}」統計報告。`);
 }
 
 /* ================================================================
@@ -1522,16 +1580,59 @@ async function startTwinPractice(){
 
 /* 03 講義案例 — 100% Grounded in Real Database, ZERO hardcoded fake examples! */
 function openCaseLauncher(){
- const ok=ensureCards();if(!ok)return;
  if(!online()){
   flash('講義案例需要連線到本機 Mac AI（9B）即時由你嘅講義出題。','warn');
   return;
  }
  let level=2;
+ let pickedPackId=pack()?.id||allPacks()[0]?.id||'';
  let pickedLesson=S.lesson;
  let busy=false;
 
  const render=()=>{
+  const studyPacks=allPacks();
+  const cur=studyPacks.find(x=>x.id===pickedPackId)||studyPacks[0]||null;
+  const dbs=[...new Set(studyPacks.map(x=>x.term||'離線題庫'))];
+  const curDb=cur?(cur.term||'離線題庫'):(dbs[0]||'');
+  const coursesInDb=studyPacks.filter(x=>(x.term||'離線題庫')===curDb);
+  const lessons=cur?.lessons||[];
+  if(pickedLesson&&!lessons.includes(pickedLesson))pickedLesson='';
+
+  const targetVar=cur
+   ?(pickedLesson?`${cur.title} · ${pickedLesson}`:cur.title)
+   :'已選講義';
+
+  const dbSel=el('select',{'aria-label':'Database',onchange:async e=>{
+   const nextDb=e.target.value;
+   const match=studyPacks.find(x=>(x.term||'離線題庫')===nextDb&&x.total>0)||studyPacks.find(x=>(x.term||'離線題庫')===nextDb);
+   if(match){
+    pickedPackId=match.id;
+    pickedLesson='';
+    setActivePack(match.id);
+    await syncLiveCourses(false);
+   }
+   render();
+  }},...dbs.map(db=>el('option',{value:db,selected:db===curDb},db)));
+
+  const courseSel=el('select',{'aria-label':'Course',onchange:async e=>{
+   pickedPackId=e.target.value;
+   pickedLesson='';
+   setActivePack(pickedPackId);
+   await syncLiveCourses(false);
+   render();
+  }},...coursesInDb.map(item=>el('option',{value:item.id,selected:item.id===cur?.id},
+   `${item.code||item.title}${item.total?` (${item.total} 張卡)`:' (未開溫書)'}`
+  )));
+
+  const lecSel=el('select',{'aria-label':'Lecture',onchange:e=>{
+   pickedLesson=e.target.value;
+   S.lesson=pickedLesson;
+   render();
+  }},
+   el('option',{value:'',selected:!pickedLesson},`全部 Lecture（${lessons.length} 份）`),
+   ...lessons.map(ls=>el('option',{value:ls,selected:pickedLesson===ls},ls))
+  );
+
   const wrap=el('div',{class:'stack'});
   wrap.append(
    el('div',{class:'row between'},
@@ -1539,31 +1640,27 @@ function openCaseLauncher(){
     el('span',{class:'badge ok'},'03 講義案例')
    ),
    el('div',{class:'card stack'},
-    el('h1',{style:'font-size:21px'},'講義實時出案例（L1–L5）'),
-    el('p',{class:'sub'},`直接從「${ok.p.title}」嘅真實講義抽概念，由本機 AI 即場寫一個未見過嘅新情境。`),
+    el('h1',{style:'font-size:21px'},'講義實時出案例'),
+    el('p',{class:'sub'},`會直接從「${targetVar}」自動生成嘅講義卡片抽概念，由本機 AI 即場寫一個未見過嘅新情境。`),
+    el('div',{class:'field'},el('label',{class:'field-label'},'Database'),dbSel),
+    el('div',{class:'field'},el('label',{class:'field-label'},'Course'),courseSel),
+    el('div',{class:'field'},el('label',{class:'field-label'},'Lecture'),lecSel),
     el('div',{class:'field'},
-     el('div',{class:'field-label'},'揀難度級別'),
+     el('div',{class:'field-label'},'揀題型深度'),
      el('div',{class:'pill-grid'},
       ...[1,2,3,4,5].map(lv=>el('button',{
        type:'button',class:'pill '+(level===lv?'active':''),
        onclick:()=>{level=lv;render();}
-      },`L${lv} ${Games.levels[lv]}`))
+      },Games.levels[lv]))
      )
     ),
-    ok.p.lessons?.length>1?el('div',{class:'field'},
-     el('div',{class:'field-label'},'指定課堂（可選）'),
-     el('div',{class:'pill-grid'},
-      el('button',{type:'button',class:'pill subtle '+(!pickedLesson?'active':''),onclick:()=>{pickedLesson='';render();}},'全部課堂'),
-      ...ok.p.lessons.map(ls=>el('button',{type:'button',class:'pill subtle '+(pickedLesson===ls?'active':''),onclick:()=>{pickedLesson=ls;render();}},ls))
-     )
-    ):null,
     el('button',{
-     type:'button',class:'btn primary block',disabled:busy,
+     type:'button',class:'btn primary block',disabled:busy||!cur||!cur.total,
      onclick:async()=>{
       busy=true;render();
-      flash(`本機 AI 寫緊 L${level} 新案例（大約 10–25 秒）…`);
+      flash(`本機 AI 寫緊「${Games.levels[level]}」新案例（大約 10–25 秒）…`);
       try{
-       const res=await api().generateCase({course:ok.p.id,lesson:pickedLesson,level});
+       const res=await api().generateCase({course:cur.id,term:cur.term||'',lesson:pickedLesson,level});
        const g=res?.draft;
        if(!res?.ok||!g)throw Error(res?.error||'生成失敗');
        const refs=(g.refs||[]).map(r=>({title:r.topic||'',body:r.excerpt||'',source:r.source||''}));
@@ -1583,7 +1680,7 @@ function openCaseLauncher(){
        busy=false;render();
       }
      }
-    },busy?'AI 寫緊案例…':`從講義生成 L${level} 案例`)
+    },busy?'AI 寫緊案例…':(!cur||!cur.total?'呢個 Course 未開溫書卡片':`由已選講義生成「${Games.levels[level]}」案例`))
    )
   );
   app.replaceChildren(wrap);
@@ -1837,7 +1934,7 @@ function drawTask(){
 
  const qCard=el('div',{class:'card stack'});
  qCard.append(
-  el('div',{class:'eyebrow'},t.level?`L${t.level} ${Games.levels[t.level]}`:'無提示提取'),
+  el('div',{class:'eyebrow'},t.level?Games.levels[t.level]:'無提示提取'),
   el('h1',{style:'font-size:21px;margin:0'},t.topics.join('  vs  '))
  );
  if(t.scene)qCard.append(el('div',{class:'ref-box'},el('div',{class:'ref-body'},t.scene)));

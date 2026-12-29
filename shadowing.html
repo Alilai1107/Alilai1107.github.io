@@ -92,8 +92,8 @@ audio{width:100%;margin-top:8px}
 <body>
 <nav>
  <div style="display:flex;gap:14px">
-  <a href="learning.html">← Learning Lab</a>
-  <a href="index.html#study">讀書地圖</a>
+  <a href="index.html#study">← 返回讀書</a>
+  <a href="learning.html">Learning Lab</a>
  </div>
  <span class="badge" id="destBadge">未選資料庫</span>
 </nav>
@@ -107,17 +107,17 @@ audio{width:100%;margin-top:8px}
 
 <section class="card" id="dbPickerCard">
  <div class="row between" style="margin:0 0 6px">
-  <h2 style="margin:0">目標 Database 同科目／主題</h2>
+  <h2 style="margin:0">Database / Course</h2>
   <button type="button" class="alt sm" id="toggleDbPicker">收起</button>
  </div>
  <p class="sub" id="dbSummary" style="margin:0 0 8px">讀稿庫同儲存位置會跟呢度揀嘅 Database 走。</p>
  <div id="dbPickerBody">
-  <div class="eyebrow">1. 揀 Database</div>
-  <div class="pill-grid" id="dbPills"></div>
+  <div class="eyebrow">Database</div>
+  <select id="dbSelect" aria-label="揀 Database"></select>
   <input id="customDbInput" hidden placeholder="輸入新 Database 名（例如 Y2S2）">
-  <div class="eyebrow">2. 揀科目／主題</div>
-  <div class="pill-grid" id="coursePills"></div>
-  <input id="customCourseInput" hidden placeholder="輸入新主題／科目名（例如 TED、PSY205）">
+  <div class="eyebrow" style="margin-top:8px">Course</div>
+  <select id="courseSelect" aria-label="揀 Course"></select>
+  <input id="customCourseInput" hidden placeholder="輸入新 Course／主題名（例如 TED、PSY205）">
  </div>
 </section>
 
@@ -219,66 +219,65 @@ function syncDestUI(){
 }
 
 function renderPickers(){
- const dbSet=new Set([...allDbs,...libDocs.map(d=>d.term).filter(Boolean)]);
- const dbList=[...dbSet];
- const dbWrap=$('dbPills');
- dbWrap.replaceChildren(
-  ...dbList.map(db=>{
-   const b=document.createElement('button');
-   b.type='button';
-   b.className='pill'+(!customDbMode&&targetDb===db?' active':'');
-   b.textContent=db;
-   b.onclick=()=>{
-    customDbMode=false;
-    if(targetDb!==db){
-     targetDb=db;
-     const subs=subjectsFor(db);
-     targetCourse=subs[0]||'';
-     customCourseMode=!subs.length;
-    }
-    syncDestUI();renderPickers();reloadDocs();
-   };
-   return b;
-  }),
-  (()=>{
-   const b=document.createElement('button');
-   b.type='button';
-   b.className='pill subtle'+(customDbMode?' active':'');
-   b.textContent='＋ 新建';
-   b.onclick=()=>{customDbMode=true;$('customDbInput').value=targetDb;$('customDbInput').hidden=false;$('customDbInput').focus();renderPickers();};
-   return b;
-  })()
- );
- $('customDbInput').hidden=!customDbMode;
+ const NEW='__NEW__';
+ const dbList=[...new Set([...allDbs,...libDocs.map(d=>d.term).filter(Boolean)])];
+ const dbSel=$('dbSelect');
+ dbSel.replaceChildren(...dbList.map(db=>new Option(db,db)),new Option('＋ 新建 Database…',NEW));
+ if(customDbMode||!dbList.includes(targetDb)){
+  dbSel.value=NEW;
+  $('customDbInput').hidden=false;
+  $('customDbInput').value=targetDb;
+ }else{
+  dbSel.value=targetDb;
+  $('customDbInput').hidden=true;
+ }
 
  const subs=subjectsFor(targetDb);
- const cWrap=$('coursePills');
- cWrap.replaceChildren(
-  ...subs.map(sub=>{
-   const b=document.createElement('button');
-   b.type='button';
-   b.className='pill'+(!customCourseMode&&targetCourse===sub?' active':'');
-   b.textContent=sub;
-   b.onclick=()=>{
-    customCourseMode=false;
-    targetCourse=sub;
-    syncDestUI();renderPickers();reloadDocs();
-   };
-   return b;
-  }),
-  (()=>{
-   const b=document.createElement('button');
-   b.type='button';
-   b.className='pill subtle'+(customCourseMode?' active':'');
-   b.textContent='＋ 新建主題';
-   b.onclick=()=>{customCourseMode=true;$('customCourseInput').value=targetCourse;$('customCourseInput').hidden=false;$('customCourseInput').focus();renderPickers();};
-   return b;
-  })()
- );
- $('customCourseInput').hidden=!(customCourseMode||!subs.length);
- if(!subs.length&&!customCourseMode)$('customCourseInput').value=targetCourse;
+ const cSel=$('courseSelect');
+ cSel.replaceChildren(...subs.map(s=>new Option(s,s)),new Option('＋ 新建 Course／主題…',NEW));
+ if(customCourseMode||!subs.length||!subs.includes(targetCourse)){
+  cSel.value=NEW;
+  $('customCourseInput').hidden=false;
+  $('customCourseInput').value=targetCourse;
+ }else{
+  cSel.value=targetCourse;
+  $('customCourseInput').hidden=true;
+ }
  syncDestUI();
 }
+
+$('dbSelect').onchange=()=>{
+ const v=$('dbSelect').value;
+ if(v==='__NEW__'){
+  customDbMode=true;
+  $('customDbInput').hidden=false;
+  $('customDbInput').value='';
+  targetDb='';
+  $('customDbInput').focus();
+ }else{
+  customDbMode=false;
+  targetDb=v;
+  const subs=subjectsFor(v);
+  targetCourse=subs[0]||'';
+  customCourseMode=!subs.length;
+ }
+ renderPickers();reloadDocs();
+};
+
+$('courseSelect').onchange=()=>{
+ const v=$('courseSelect').value;
+ if(v==='__NEW__'){
+  customCourseMode=true;
+  $('customCourseInput').hidden=false;
+  $('customCourseInput').value='';
+  targetCourse='';
+  $('customCourseInput').focus();
+ }else{
+  customCourseMode=false;
+  targetCourse=v;
+ }
+ renderPickers();reloadDocs();
+};
 
 function subjectsFor(db){
  const api=window.studyOSBridge;
