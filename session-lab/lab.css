@@ -332,6 +332,7 @@ button.stat-box small{display:block}
 .line-item{scroll-margin-top:12px}
 .line-item.marked{outline:2px solid var(--ink);outline-offset:1px}
 .line-note{margin:4px 0 0;font-size:15px}
+.practice-context{margin:6px 0 0;color:var(--muted,#4d665e);font-size:15px}
 .practice-client{margin:6px 0 4px;font:700 21px/1.5 Georgia,serif;color:var(--ink)}
 .practice .redo-mine{margin-top:16px}
 .practice label{display:block;margin-top:16px}

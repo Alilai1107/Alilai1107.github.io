@@ -207,8 +207,8 @@
  function renderTelemetryChart(parent, telemetry) {
   if (!Array.isArray(telemetry) || !telemetry.length) return;
   const wrap = el(parent, 'div', null, 'telemetry-wrap');
-  el(wrap, 'h3', '對話遙測曲線（完結後解鎖）');
-  el(wrap, 'small', '呈現每一輪防禦度（Defensiveness）、關係同盟（Rapport）與探索深度（Depth）嘅走勢，用來定位邊一句引發防禦或令案主鬆開。');
+  el(wrap, 'h3', '模擬案主嘅狀態');
+  el(wrap, 'small', '程式用嚟決定案主下一句點答嘅數字，唔係你嘅分數。線向上，唔代表你做得好。');
 
   const W = 680, H = 220, padL = 42, padR = 22, padT = 18, padB = 34;
   const plotW = W - padL - padR;
@@ -218,7 +218,7 @@
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('class', 'telemetry-svg');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', '對話遙測曲線圖');
+  svg.setAttribute('aria-label', '模擬案主狀態曲線圖');
 
   const n = telemetry.length;
   const xAt = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
@@ -321,6 +321,16 @@
   }
   if (opts.onJump) el(box, 'small', '撳個數字，會跳去嗰幾句。', 'stat-hint');
 
+  if (debrief.goal) {
+   const g = debrief.goal;
+   const card = el(box, 'div', null, 'check-item ' + (g.met ? 'pass' : 'flag'));
+   const top = el(card, 'div', null, 'check-top');
+   el(top, 'div', '呢個個案想練：' + g.label, 'check-title');
+   el(top, 'span', g.met ? '見到' : '未見到', 'pill ' + (g.met ? 'pill-pass' : 'pill-flag'));
+   if (g.met) el(card, 'span', `第 ${g.turn} 輪原句：「${g.quote}」`, 'quote-chip');
+   else el(card, 'p', g.tip);
+  }
+
   if (debrief.telemetry && debrief.telemetry.length) {
    renderTelemetryChart(box, debrief.telemetry);
   }
@@ -413,23 +423,21 @@
   }, 'btn-rec');
  }
 
- const feelingNote = list => list?.length
-  ? `「${list.join('」「')}」係你讀出嚟，佢未講過。可以係準，留意佢點接。` : '';
-
  // 對關鍵字嘅結果。冇捉到嘢唔會話句嘢好。
- function renderCheck(parent, { ok, lines, positives, newFeelings, brief }) {
+ function renderCheck(parent, { ok, lines, positives, reminders = [], brief }) {
   const out = el(parent, 'div', null, 'check-item redo-result' + (ok ? '' : ' flag'));
   out.setAttribute('role', 'status');
   for (const t of lines) el(out, 'p', t);
-  if (ok) el(out, 'p', '規則冇捉到要留意嘅字眼。');
+  if (ok && !positives?.length && !reminders.length) el(out, 'p', '規則睇唔出呢句係咩類型，要你自己同參考講法比。');
   if (positives?.length) el(out, 'p', '見到：' + positives.join('、') + '。');
-  if (newFeelings?.length) el(out, 'p', feelingNote(newFeelings));
+  for (const t of reminders) el(out, 'p', t);
   if (!brief) el(out, 'small', '只係對關鍵字，判斷唔到句嘢貼唔貼案主。讀出聲聽多次。');
  }
 
  function renderReference(parent, w, title) {
   const ex = el(parent, 'div', null, 'redo-example');
   el(ex, 'small', title);
+  if (w.context) el(ex, 'p', '前情：' + w.context);
   if (w.client) el(ex, 'p', '案主：' + w.client);
   el(ex, 'p', '弱：' + w.weak);
   el(ex, 'p', '參考：' + w.better, 'redo-better');
@@ -497,7 +505,8 @@
     const lines = [];
     if (!c.resolved) lines.push(item.reveal.label + '：仲喺度。');
     else if (c.issues.length) lines.push('原本嗰樣冇咗，但而家出現：' + c.issues.join('、') + '。');
-    renderCheck(card, { ok: c.resolved && !c.issues.length, lines, positives: c.positives, newFeelings: c.new_feelings });
+    renderCheck(card, { ok: c.resolved && !c.issues.length, lines, positives: c.positives, reminders: [...c.reminders, ...(c.goal_met === false && run.debrief.goal && !run.debrief.goal.met
+     ? [`呢節仲未做到「${run.debrief.goal.label}」。${run.debrief.goal.tip}`] : [])] });
    }
    const w = item.reveal.worked;
    if (w) {
@@ -574,8 +583,8 @@
    el(card, 'p', '你：' + x.text, 'redo-line redo-mine');
    for (const i of x.issues) el(card, 'p', i.label + '：' + i.reason, 'line-note');
    if (x.positives.length) el(card, 'p', '見到：' + x.positives.join('、') + '。', 'line-note');
-   if (x.new_feelings.length) el(card, 'p', feelingNote(x.new_feelings), 'line-note');
-   if (!x.issues.length && !x.positives.length) el(card, 'p', '規則冇捉到嘢，由你自己判斷。', 'line-note');
+   for (const t of x.reminders) el(card, 'p', t, 'line-note');
+   if (!x.issues.length && !x.positives.length && !x.reminders.length) el(card, 'p', '規則冇捉到嘢，由你自己判斷。', 'line-note');
    if (canRedo) btn(el(card, 'div', null, 'bubble-actions'), '重講呢句', () => run.addRedo(x.turn), 'btn-mini');
   }
  }
@@ -615,7 +624,7 @@
   const [top, ...more] = r.issues;
   const lines = top ? [top.label + '：' + top.reason] : [];
   if (more.length) lines.push('另外：' + more.map(x => x.label).join('、') + '。');
-  renderCheck(parent, { ok: !top, lines, positives: r.positives, newFeelings: r.new_feelings, brief });
+  renderCheck(parent, { ok: !top, lines, positives: r.positives, reminders: r.reminders, brief });
  }
 
  function renderPractice() {
@@ -634,6 +643,7 @@
   if (!item) { el(box, 'p', '攞緊題目…'); loadPractice(); return; }
 
   el(box, 'small', item.title);
+  if (item.context) el(box, 'p', '前情：' + item.context, 'practice-context');
   el(box, 'p', item.client, 'practice-client');
   const next = () => {
    pr.idx = (pr.idx + 1) % pr.items.length;
