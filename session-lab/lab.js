@@ -46,6 +46,9 @@
   obsSelected: new Set(),
   obsRevealed: false,
   obsResult: null,
+  // 一句練習
+  liveSub: 'line', // line | full
+  prac: { lang: 'yue', items: [], idx: 0, draft: '', first: '', firstResult: null, second: '', secondResult: null },
   obsTranscript: '',
   obsModality: 'CBT',
   obsLang: 'yue',
@@ -133,7 +136,7 @@
   state.bridge.setModel(m, false).catch(() => {});
  }
  window.addEventListener('pagehide', releaseModel);
- window.addEventListener('pageshow', e => { if (e.persisted && state.tab === 'live') { warmModel(); render(); } });
+ window.addEventListener('pageshow', e => { if (e.persisted && state.tab === 'live') render(); });
 
  /* ---------- Client voice: the device's own voice, instant, no Mac model ---------- */
  function speak(text, lang) {
@@ -299,17 +302,24 @@
   const box = el(parent, 'div');
   const stats = debrief.stats || {};
   const sr = el(box, 'div', null, 'stat-row');
+  const lines = opts.lines || [];
+  const total = stats.counsellor_turns || 0;
+  const has = key => lines.filter(x => x.flags.includes(key)).map(x => x.turn);
+  const reflected = lines.filter(x => x.reflected).map(x => x.turn);
   const statPairs = [
-   [stats.counsellor_turns || 0, '輔導員回合'],
-   [stats.empathy_count || 0, '同理／反映'],
-   [stats.open_q_count || 0, '開放式提問'],
-   [(stats.why_count || 0) + (stats.advice_count || 0) + (stats.reassurance_count || 0) + (stats.interpretation_count || 0), '需留意訊號']
+   [total + ' 句', '你講咗', lines.map(x => x.turn), false],
+   [(lines.length ? reflected.length : stats.empathy_count || 0) + ' 句', `有反映感受（${total} 句入面）`, reflected, true],
+   [(lines.length ? has('premature_advice').length : stats.advice_count || 0) + ' 次', '太早俾建議', has('premature_advice'), true],
+   [(lines.length ? has('multi_question').length : stats.multi_count || 0) + ' 次', '一次過問幾條', has('multi_question'), true]
   ];
-  for (const [val, lbl] of statPairs) {
-   const b = el(sr, 'div', null, 'stat-box');
-   el(b, 'b', String(val));
+  for (const [val, lbl, turns, mark] of statPairs) {
+   const go = opts.onJump && turns.length;
+   const b = el(sr, go ? 'button' : 'div', null, 'stat-box');
+   if (go) { b.type = 'button'; b.onclick = () => opts.onJump(turns, mark); }
+   el(b, 'b', val);
    el(b, 'small', lbl);
   }
+  if (opts.onJump) el(box, 'small', '撳個數字，會跳去嗰幾句。', 'stat-hint');
 
   if (debrief.telemetry && debrief.telemetry.length) {
    renderTelemetryChart(box, debrief.telemetry);
@@ -324,7 +334,7 @@
    const card = el(cl, 'div', null, 'check-item ' + (isPass ? 'pass' : 'flag'));
    const top = el(card, 'div', null, 'check-top');
    el(top, 'div', item.label, 'check-title');
-   el(top, 'span', isPass ? '通過' : '留意', 'pill ' + (isPass ? 'pill-pass' : 'pill-flag'));
+   el(top, 'span', isPass ? (item.quote ? '見到' : '冇捉到') : '留意', 'pill ' + (isPass ? 'pill-pass' : 'pill-flag'));
    if (item.quote) {
     el(card, 'span', (item.turn ? '第 ' + item.turn + ' 輪原句：' : '原句：') + '「' + item.quote + '」', 'quote-chip');
    }
@@ -377,6 +387,55 @@
  const redoDone = x => x.skipped || !!x.revised;
  const redoPending = run => (run.redo || []).some(x => x.picked && !redoDone(x));
 
+ // 錄音掣：停咗先轉文字，轉好可以自己改
+ let openMic = null;
+ function closeMic() {
+  if (openMic && openMic.state !== 'inactive') openMic.stop();
+  openMic = null;
+ }
+ function recordButton(act, lang, status, setText) {
+  if (!canRecord()) return;
+  let mr = null;
+  const rb = btn(act, '用把口講', async () => {
+   if (mr) { mr.stop(); mr = null; rb.disabled = true; rb.textContent = '轉緊文字…'; return; }
+   try {
+    status.textContent = '';
+    closeMic();
+    mr = openMic = await recordSpeech(lang, setText, msg => {
+     status.textContent = msg;
+     rb.disabled = false;
+     rb.textContent = '用把口講';
+     rb.classList.remove('recording');
+    });
+    rb.textContent = '停止錄音';
+    rb.classList.add('recording');
+   } catch (err) { status.textContent = '開唔到咪高峰：' + err.message; }
+  }, 'btn-rec');
+ }
+
+ const feelingNote = list => list?.length
+  ? `「${list.join('」「')}」係你讀出嚟，佢未講過。可以係準，留意佢點接。` : '';
+
+ // 對關鍵字嘅結果。冇捉到嘢唔會話句嘢好。
+ function renderCheck(parent, { ok, lines, positives, newFeelings, brief }) {
+  const out = el(parent, 'div', null, 'check-item redo-result' + (ok ? '' : ' flag'));
+  out.setAttribute('role', 'status');
+  for (const t of lines) el(out, 'p', t);
+  if (ok) el(out, 'p', '規則冇捉到要留意嘅字眼。');
+  if (positives?.length) el(out, 'p', '見到：' + positives.join('、') + '。');
+  if (newFeelings?.length) el(out, 'p', feelingNote(newFeelings));
+  if (!brief) el(out, 'small', '只係對關鍵字，判斷唔到句嘢貼唔貼案主。讀出聲聽多次。');
+ }
+
+ function renderReference(parent, w, title) {
+  const ex = el(parent, 'div', null, 'redo-example');
+  el(ex, 'small', title);
+  if (w.client) el(ex, 'p', '案主：' + w.client);
+  el(ex, 'p', '弱：' + w.weak);
+  el(ex, 'p', '參考：' + w.better, 'redo-better');
+  el(ex, 'p', w.why, 'redo-why');
+ }
+
  function renderRedo(parent, run) {
   if (!state.bridge || !run.sessionId || !(run.redo || []).length) return;
   const box = el(parent, 'section', null, 'card redo');
@@ -418,7 +477,7 @@
     const act = el(card, 'div', null, 'composer-actions');
     const st = el(card, 'small', '', 'redo-status');
     st.setAttribute('role', 'status');
-    btn(act, '寫好，睇對照', () => save(item, { intention: d.intention, impact: d.impact }, st), 'primary');
+    btn(act, '寫好，睇結果', () => save(item, { intention: d.intention, impact: d.impact }, st), 'primary');
     btn(act, '呢句冇問題', () => save(item, { skipped: true }, st));
     return;
    }
@@ -427,45 +486,22 @@
    el(card, 'p', '影響：' + item.impact, 'redo-note');
    el(card, 'h4', item.reveal.label);
    el(card, 'p', item.reveal.reason);
-   const w = item.reveal.worked;
-   const ex = el(card, 'div', null, 'redo-example');
-   el(ex, 'small', (w.same_case ? '同一個案主，另一刻' : '另一個例子') + '（AI 預先寫好，唔係答你呢句）');
-   el(ex, 'p', '案主：' + w.client);
-   el(ex, 'p', '弱：' + w.weak);
-   el(ex, 'p', '好：' + w.better, 'redo-better');
-   el(ex, 'p', w.why, 'redo-why');
-
    const ta = field('輪到你：同一刻，再講一次', 'revised', 3);
    const act = el(card, 'div', null, 'composer-actions');
    const st = el(card, 'small', '', 'redo-status');
    st.setAttribute('role', 'status');
    btn(act, '講完，對一對', () => save(item, { intention: item.intention, impact: item.impact, revised: d.revised }, st), 'primary');
-   if (canRecord()) {
-    let mr = null;
-    const rb = btn(act, '用把口講', async () => {
-     if (mr) { mr.stop(); mr = null; rb.disabled = true; rb.textContent = '轉緊文字…'; return; }
-     try {
-      mr = await recordSpeech(run.lang, text => { d.revised = ta.value = text; }, msg => {
-       st.textContent = msg;
-       rb.disabled = false;
-       rb.textContent = '用把口講';
-       rb.classList.remove('recording');
-      });
-      rb.textContent = '停止錄音';
-      rb.classList.add('recording');
-     } catch (err) { st.textContent = '開唔到咪高峰：' + err.message; }
-    }, 'btn-rec');
-   }
+   recordButton(act, run.lang, st, text => { d.revised = ta.value = text; });
    if (item.check) {
     const c = item.check;
     const lines = [];
     if (!c.resolved) lines.push(item.reveal.label + '：仲喺度。');
     else if (c.issues.length) lines.push('原本嗰樣冇咗，但而家出現：' + c.issues.join('、') + '。');
-    else lines.push('冇再見到要留意嘅字眼。');
-    if (c.positives.length) lines.push(c.positives.join('、') + '。');
-    const out = el(card, 'div', null, 'check-item redo-result ' + (c.resolved && !c.issues.length ? 'pass' : 'flag'));
-    el(out, 'p', lines.join(''));
-    el(out, 'small', '只係對關鍵字，判斷唔到句嘢貼唔貼案主。讀出聲，對返你頭先寫嘅影響。');
+    renderCheck(card, { ok: c.resolved && !c.issues.length, lines, positives: c.positives, newFeelings: c.new_feelings });
+   }
+   const w = item.reveal.worked;
+   if (w) {
+    renderReference(card, w, (w.same_case ? '同一個案主，另一刻' : '另一個例子') + '（AI 預先寫好，唔係答你呢句）');
    }
   }
 
@@ -475,10 +511,10 @@
    const shown = run.redo.filter(x => x.picked || x.added || x.revised || x.skipped);
    const left = shown.filter(x => !redoDone(x)).length;
    if (!shown.length) el(box, 'p', '規則冇捉到要重講嘅句子。喺對話揀一句你自己最唔滿意嘅，撳「重講呢句」。');
-   else el(box, 'p', left ? `仲有 ${left} 句。先寫自己點諗，之後先會見到對照。` : '呢節重講完。');
+   else el(box, 'p', left ? `仲有 ${left} 句。先寫自己點諗，再重講，之後先見到參考講法。` : '呢節重講完。');
    shown.forEach(drawItem);
   }
-  run.addRedo = turn => {
+  run.showRedo = turn => {
    const item = run.redo.find(x => x.turn === turn);
    if (!item) return;
    item.added = true;
@@ -489,12 +525,161 @@
   draw();
  }
 
- // 有未重講嘅句子就先收埋報告，費事未諗就見到答案
- function reportFold(parent, title, pending) {
-  const fold = el(parent, 'details', null, 'card fold-card');
-  fold.open = !pending;
-  el(fold, 'summary', title);
-  return el(fold, 'div', null, 'fold-body');
+ /* ---------- 覆盤：逐句重講 → 逐句分析 → 總覽 ---------- */
+ function renderReview(parent, run, opts = {}) {
+  const canRedo = !!(state.bridge && run.sessionId && (run.redo || []).length);
+  const lines = run.lines || [];
+  if (!canRedo && !lines.length) {
+   renderDebriefPanel(el(parent, 'section', null, 'card'), run.debrief, opts);
+   return;
+  }
+  const tabs = [canRedo && ['redo', '逐句重講'], lines.length && ['lines', '逐句分析'], ['sum', '總覽']].filter(Boolean);
+  if (!tabs.some(t => t[0] === run.reviewTab)) run.reviewTab = tabs[0][0];
+  const wrap = el(parent, 'div', null, 'review');
+  const bar = el(wrap, 'div', null, 'sub-tabs review-tabs');
+  const body = el(wrap, 'div');
+  const show = (tab, marked = []) => {
+   closeMic();
+   run.reviewTab = tab;
+   bar.replaceChildren();
+   for (const [id, label] of tabs) {
+    const b = btn(bar, label, () => show(id), id === tab ? 'active' : '');
+    if (id === tab) b.setAttribute('aria-current', 'true');
+   }
+   body.replaceChildren();
+   if (tab === 'redo') renderRedo(body, run);
+   else if (tab === 'lines') renderLines(el(body, 'section', null, 'card'), run, canRedo, marked);
+   else renderDebriefPanel(el(body, 'section', null, 'card'), run.debrief, {
+    ...opts, lines,
+    onJump: lines.length ? (turns, mark) => {
+     show('lines', mark ? turns : []);
+     body.querySelector(`[data-turn="${turns[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } : null
+   });
+  };
+  run.addRedo = turn => { show('redo'); run.showRedo?.(turn); };
+  show(run.reviewTab);
+ }
+
+ function renderLines(box, run, canRedo, marked) {
+  el(box, 'h2', '逐句分析');
+  if (redoPending(run)) el(box, 'p', '你仲有句子未重講。想自己諗先，就返去「逐句重講」。');
+  const list = el(box, 'div', null, 'check-list');
+  for (const x of run.lines) {
+   const card = el(list, 'div', null, 'check-item line-item' + (x.issues.length ? ' flag' : '') + (marked.includes(x.turn) ? ' marked' : ''));
+   card.dataset.turn = x.turn;
+   el(card, 'div', `第 ${x.turn} 句`, 'check-title');
+   if (x.client_before) el(card, 'p', '案主：' + x.client_before, 'redo-line');
+   if (x.silence) { el(card, 'p', '你：留白 5 秒', 'redo-line redo-mine'); continue; }
+   el(card, 'p', '你：' + x.text, 'redo-line redo-mine');
+   for (const i of x.issues) el(card, 'p', i.label + '：' + i.reason, 'line-note');
+   if (x.positives.length) el(card, 'p', '見到：' + x.positives.join('、') + '。', 'line-note');
+   if (x.new_feelings.length) el(card, 'p', feelingNote(x.new_feelings), 'line-note');
+   if (!x.issues.length && !x.positives.length) el(card, 'p', '規則冇捉到嘢，由你自己判斷。', 'line-note');
+   if (canRedo) btn(el(card, 'div', null, 'bubble-actions'), '重講呢句', () => run.addRedo(x.turn), 'btn-mini');
+  }
+ }
+
+ /* ---------- 一句練習：案主一句，你答，即刻對，再答同一句 ---------- */
+ function liveSubTabs() {
+  const sub = el(root, 'div', null, 'sub-tabs');
+  for (const [id, label] of [['line', '一句練習'], ['full', '成節對話']]) {
+   btn(sub, label, () => {
+    if (id === 'line') releaseModel();
+    state.liveSub = id;
+    render();
+   }, state.liveSub === id ? 'active' : '');
+  }
+ }
+
+ async function loadPractice() {
+  const pr = state.prac;
+  const lang = pr.lang;
+  try {
+   const items = (await state.bridge.practice(lang)).items || [];
+   if (pr.lang !== lang) return;
+   for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+   }
+   Object.assign(pr, { items, idx: 0 });
+   resetPractice();
+   if (state.tab === 'live' && state.liveSub === 'line') render();
+  } catch (err) { flash('攞唔到題目：' + err.message); }
+ }
+ function resetPractice() {
+  Object.assign(state.prac, { draft: '', first: '', firstResult: null, second: '', secondResult: null });
+ }
+
+ function practiceCheck(parent, r, brief) {
+  const [top, ...more] = r.issues;
+  const lines = top ? [top.label + '：' + top.reason] : [];
+  if (more.length) lines.push('另外：' + more.map(x => x.label).join('、') + '。');
+  renderCheck(parent, { ok: !top, lines, positives: r.positives, newFeelings: r.new_feelings, brief });
+ }
+
+ function renderPractice() {
+  const pr = state.prac;
+  const box = el(root, 'section', null, 'card practice');
+  const head = el(box, 'div', null, 'check-top');
+  el(head, 'h2', '一句練習');
+  const langBtn = btn(head, pr.lang === 'en' ? '轉廣東話' : '轉 English', () => {
+   pr.lang = pr.lang === 'en' ? 'yue' : 'en';
+   pr.items = [];
+   resetPractice();
+   render();
+  }, 'btn-mini');
+  langBtn.setAttribute('aria-label', '轉練習語言');
+  const item = pr.items[pr.idx];
+  if (!item) { el(box, 'p', '攞緊題目…'); loadPractice(); return; }
+
+  el(box, 'small', item.title);
+  el(box, 'p', item.client, 'practice-client');
+  const next = () => {
+   pr.idx = (pr.idx + 1) % pr.items.length;
+   resetPractice();
+   render();
+   window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const top = el(box, 'div', null, 'bubble-actions');
+  btn(top, '播語音', () => speak(item.client, pr.lang), 'btn-mini');
+  if (!pr.secondResult) btn(top, '換一句', next, 'btn-mini');
+
+  if (pr.firstResult) {
+   el(box, 'p', '你第一次：' + pr.first, 'redo-line redo-mine');
+   practiceCheck(box, pr.firstResult, !!pr.secondResult);
+  }
+  if (pr.secondResult) {
+   el(box, 'p', '你第二次：' + pr.second, 'redo-line redo-mine');
+   practiceCheck(box, pr.secondResult);
+   renderReference(box, pr.secondResult.reference, '參考講法（AI 預先寫好，唔係唯一答案）');
+   btn(el(box, 'div', null, 'composer-actions'), '下一句 →', next, 'primary');
+   return;
+  }
+
+  const l = el(box, 'label', pr.firstResult ? '同一句，再答一次' : '你會點答？');
+  const ta = el(l, 'textarea');
+  ta.rows = 3;
+  ta.value = pr.draft;
+  ta.oninput = () => { pr.draft = ta.value; };
+  const act = el(box, 'div', null, 'composer-actions');
+  const st = el(box, 'small', '', 'redo-status');
+  st.setAttribute('role', 'status');
+  const go = btn(act, '對一對', async () => {
+   const text = ta.value.trim();
+   st.textContent = '';
+   go.disabled = true;
+   try {
+    const r = await state.bridge.practiceCheck({ id: item.id, lang: pr.lang, text, previous: pr.first });
+    if (pr.items[pr.idx] !== item) return;
+    if (pr.firstResult) Object.assign(pr, { second: text, secondResult: r, draft: '' });
+    else Object.assign(pr, { first: text, firstResult: r, draft: '' });
+    if (state.tab === 'live' && state.liveSub === 'line') render();
+   } catch (err) { st.textContent = err.message; go.disabled = false; }
+  }, 'primary');
+  recordButton(act, pr.lang, st, text => {
+   if (ta.isConnected) pr.draft = ta.value = text;
+  });
  }
 
  /* ============================================================
@@ -678,6 +863,10 @@
    }, 'primary');
    btn(act, '先做離線決策樹', () => { state.tab = 'trees'; render(); });
    return;
+  }
+  if (!state.liveRun) {
+   liveSubTabs();
+   if (state.liveSub === 'line') { renderPractice(); return; }
   }
   // Covers returning to a half-finished session; a finished one has already released its model.
   if (state.liveRun && !state.liveRun.debrief) warmModel();
@@ -1024,14 +1213,13 @@ warmModel();
 
   // If debrief unlocked, show post-session telemetry + binary checklist
   if (run.debrief) {
-   renderRedo(root, run);
-   const panel = reportFold(root, '覆盤報告（曲線同檢核表）', redoPending(run));
-   renderDebriefPanel(panel, run.debrief, {
+   renderReview(root, run, {
     onRequestLlm: async () => {
      flash('正在以本機 9B 針對已觸發項目補充實驗性觀察…');
      try {
       const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: true });
       run.debrief = res.debrief;
+      run.lines = res.lines || [];
       state.bridge.setModel(run.model, false).catch(() => {});
       flash('');
       render();
@@ -1255,6 +1443,7 @@ warmModel();
    const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: !!useLlm });
    run.debrief = res.debrief;
    run.redo = res.redo || [];
+   run.lines = res.lines || [];
    releaseModel();
    await refreshHistory();
    flash('');
@@ -1436,7 +1625,8 @@ warmModel();
      transcript: res.transcript,
      debrief: res.debrief,
      lang: state.obsLang,
-     redo: res.redo || []
+     redo: res.redo || [],
+     lines: res.lines || []
     };
     flash('');
    } catch (err) {
@@ -1456,8 +1646,7 @@ warmModel();
     el(det, 'summary', '檢視已解析／轉錄逐字稿');
     el(det, 'p', state.obsResult.transcript, 'pre');
    }
-   renderRedo(root, state.obsResult);
-   renderDebriefPanel(reportFold(root, '檢核表', redoPending(state.obsResult)), state.obsResult.debrief, {
+   renderReview(root, state.obsResult, {
     onExport: async () => {
      if (state.obsResult.sessionId && state.bridge) {
       const md = await state.bridge.exportMarkdown(state.obsResult.sessionId);
@@ -1568,13 +1757,13 @@ warmModel();
     sessionId: r.session_id, caseId: r.case_id, title: r.title, modality: r.modality, lang: r.lang, model: r.model,
     turnIndex: r.turns.filter(t => t.role === 'counsellor').length, turnLimit: r.turn_limit, finished: true,
     messages: r.turns.map(t => ({ role: t.role, turn: t.turn, text: t.text, holdSilence: !!t.hold_silence, intentTag: t.intent_tag })),
-    debrief: r.debrief, redo: r.redo
+    debrief: r.debrief, redo: r.redo, lines: r.lines || []
    };
    state.tab = 'live';
    try { history.replaceState(null, '', '#live'); } catch {}
    flash('');
    render();
-   document.querySelector('.redo')?.scrollIntoView({ block: 'start' });
+   document.querySelector('.review')?.scrollIntoView({ block: 'start' });
   } catch (err) { flash('開唔返：' + err.message); }
  }
 
@@ -1649,6 +1838,7 @@ warmModel();
  }
 
  function render() {
+  closeMic();
   renderNav();
   root.replaceChildren();
   if (state.tab === 'trees') renderTrees();

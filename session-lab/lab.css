@@ -322,3 +322,19 @@
 .redo-status{color:#8c2a1f}
 .redo-result{margin-top:12px}
 .redo-result p{margin-bottom:4px}
+
+/* 覆盤分頁同一句練習 */
+.review{scroll-margin-top:12px;margin-top:14px}
+.review-tabs button{min-width:0;padding-inline:8px}
+button.stat-box{width:100%;font:inherit;cursor:pointer}
+button.stat-box small{display:block}
+.stat-hint{display:block;margin-bottom:10px}
+.line-item{scroll-margin-top:12px}
+.line-item.marked{outline:2px solid var(--ink);outline-offset:1px}
+.line-note{margin:4px 0 0;font-size:15px}
+.practice-client{margin:6px 0 4px;font:700 21px/1.5 Georgia,serif;color:var(--ink)}
+.practice .redo-mine{margin-top:16px}
+.practice label{display:block;margin-top:16px}
+.practice h2{margin:0}
+.practice .check-top{align-items:center}
+.check-top .pill{flex-shrink:0;white-space:nowrap}
