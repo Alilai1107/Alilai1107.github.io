@@ -7,95 +7,103 @@
 <style>
 :root{
  --bg:#f3f6f4;--surface:#ffffff;--surface-2:#eef3f0;--ink:#132620;--muted:#566a62;
- --line:#dce5e0;--line-strong:#c0d1c8;--brand:#0f5c4e;--brand-soft:#dff0ea;--danger:#b42318;
+ --line:#dce5e0;--line-strong:#c0d1c8;--brand:#0f5c4e;--brand-soft:#dff0ea;
+ --danger:#b42318;--danger-soft:#fdecec;--warn:#9a5b13;--warn-soft:#fef3e2;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
  font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang HK",sans-serif;
- background:var(--bg);color:var(--ink);margin:auto;padding:14px 14px 64px;max-width:720px;
+ background:var(--bg);color:var(--ink);margin:auto;padding:12px 14px 68px;max-width:720px;
 }
 [hidden]{display:none!important}
-h1{color:var(--ink);margin:10px 0 8px;font-size:24px;font-weight:800;letter-spacing:-.02em}
-h2{font-size:17px;font-weight:800;margin:0 0 8px}
+h1{color:var(--ink);margin:10px 0 6px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:16.5px;font-weight:800;margin:0}
 .sub{color:var(--muted);font-size:13.5px;margin:6px 0}
-.eyebrow{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
+.eyebrow{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 5px}
 input,textarea,select,button{font:inherit;color:inherit}
 input:not([type=range]):not([type=file]),textarea,select{
  width:100%;min-height:44px;border:1.5px solid var(--line-strong);border-radius:12px;
- padding:10px 13px;margin:4px 0;background:#fff;
+ padding:9px 12px;margin:2px 0;background:#fff;
 }
 textarea{line-height:1.65;resize:vertical}
 button,.file-btn{
  display:inline-flex;align-items:center;justify-content:center;gap:6px;
  min-height:42px;background:var(--brand);color:#fff;border:1.5px solid var(--brand);
- border-radius:12px;padding:9px 15px;font-weight:700;font-size:14.5px;cursor:pointer;
+ border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;
 }
 button.alt,.file-btn.alt{background:#fff;color:var(--ink);border-color:var(--line-strong)}
 button.soft{background:var(--brand-soft);color:#0b4238;border-color:#b8d9ce}
-button.danger{background:#fff;color:var(--danger);border-color:#e5a5a2}
-button.rec{background:var(--danger);border-color:var(--danger)}
-button.sm{min-height:36px;padding:6px 12px;font-size:13.5px;border-radius:10px}
+button.danger{background:var(--danger-soft);color:var(--danger);border-color:#ebb8b5}
+button.rec{background:var(--danger);border-color:var(--danger);color:#fff}
+button.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:10px}
 button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:2.5px solid #b56b1c;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
 .row.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:420px){.grid2{grid-template-columns:1fr}}
 nav{
- display:flex;align-items:center;justify-content:space-between;gap:12px;
- padding:6px 0 12px;border-bottom:1px solid var(--line);font-size:14px;font-weight:700;
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:4px 0 12px;border-bottom:1px solid var(--line);font-size:14px;font-weight:700;
 }
 nav a{color:var(--brand);text-decoration:none}
+.status-pill{
+ display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+ font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+}
+.status-pill.online{background:var(--brand-soft);border-color:#b4d8cb;color:#0b4238}
+.status-pill.offline{background:var(--warn-soft);border-color:#f0cfa0;color:var(--warn)}
 .card{
  background:var(--surface);border:1px solid var(--line);border-radius:16px;
- padding:15px;margin:12px 0;box-shadow:0 1px 2px rgba(15,35,28,.04);
+ padding:14px;margin:12px 0;box-shadow:0 1px 2px rgba(15,35,28,.04);
 }
 .seg{
  display:grid;grid-template-columns:1fr 1fr;gap:4px;
- background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:4px;margin:12px 0;
+ background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:4px;margin:10px 0 12px;
 }
 .seg button{
  border:0;background:transparent;color:var(--muted);min-height:38px;border-radius:9px;padding:6px 10px;
 }
 .seg button.active{background:#fff;color:#0b4238;box-shadow:0 1px 3px rgba(15,35,28,.1)}
-.pill-grid{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}
-.pill{
- min-height:36px;padding:6px 13px;border-radius:999px;
- border:1.5px solid var(--line-strong);background:#fff;color:var(--ink);
- font-size:13.5px;font-weight:700;cursor:pointer;
+.rec-status{
+ display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;
+ padding:7px 11px;border-radius:10px;background:var(--surface-2);color:var(--muted);margin:8px 0 0;
 }
-.pill.active{background:var(--brand);border-color:var(--brand);color:#fff}
-.pill.subtle{background:var(--surface-2);border-color:var(--line);color:var(--muted)}
-.pill.subtle.active{background:var(--brand-soft);border-color:#98cbb9;color:#0b4238}
-.badge{
- display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
- background:var(--brand-soft);color:#0b4238;font-size:12.5px;font-weight:700;
+.rec-status.live{background:var(--brand-soft);color:#0b4238}
+.rec-status.err{background:var(--danger-soft);color:var(--danger)}
+.result-box{
+ margin-top:10px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);
 }
-details.card summary{cursor:pointer;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center}
-details.card summary::-webkit-details-marker{display:none}
-details.card summary::after{content:"▾";color:var(--muted)}
-details.card[open] summary::after{transform:rotate(180deg)}
+.divider{border:0;border-top:1px solid var(--line);margin:12px 0}
 iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#000;margin:10px 0}
 #window{
- background:#e6f2ec;border:1.5px solid #9fc9ba;border-radius:16px;
- padding:18px;height:260px;overflow-y:auto;font-size:20px;line-height:1.7;
+ background:#e6f2ec;border:1.5px solid #9fc9ba;border-radius:14px;
+ padding:16px;height:250px;overflow-y:auto;font-size:19.5px;line-height:1.7;
 }
 #lines{white-space:pre-wrap;overflow-wrap:anywhere;will-change:transform}
-.speed{display:flex;align-items:center;gap:12px;margin:10px 0}
+.speed{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
 .speed input{flex:1;min-width:0;accent-color:var(--brand);height:32px}
-.speed b{min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
-.clock{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-audio{width:100%;margin-top:8px}
-.item{border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:10px 13px;margin:8px 0}
-.item p{margin:2px 0;overflow-wrap:anywhere}
+.speed b{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
+.clock{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+audio{width:100%;margin-top:8px;height:40px}
+.item{
+ border:1px solid var(--line);background:var(--surface-2);border-radius:12px;
+ padding:11px 13px;margin:8px 0;
+}
+.item p{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px}
 .file-btn input[type=file]{display:none}
+.save-panel{
+ margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);
+}
 </style>
 </head>
 <body>
 <nav>
- <div style="display:flex;gap:14px">
+ <div style="display:flex;gap:14px;align-items:center">
   <a href="index.html#study">← 返回讀書</a>
   <a href="learning.html">Learning Lab</a>
  </div>
- <span class="badge" id="destBadge">未選資料庫</span>
+ <span class="status-pill offline" id="connPill">離線模式</span>
 </nav>
 
 <h1>跟讀與重述</h1>
@@ -105,211 +113,329 @@ audio{width:100%;margin-top:8px}
  <button id="tabTell">2 用自己說話重述</button>
 </div>
 
-<section class="card" id="dbPickerCard">
- <div class="row between" style="margin:0 0 6px">
-  <h2 style="margin:0">Database / Course</h2>
-  <button type="button" class="alt sm" id="toggleDbPicker">收起</button>
- </div>
- <p class="sub" id="dbSummary" style="margin:0 0 8px">讀稿庫同儲存位置會跟呢度揀嘅 Database 走。</p>
- <div id="dbPickerBody">
-  <div class="eyebrow">Database</div>
-  <select id="dbSelect" aria-label="揀 Database"></select>
-  <input id="customDbInput" hidden placeholder="輸入新 Database 名（例如 Y2S2）">
-  <div class="eyebrow" style="margin-top:8px">Course</div>
-  <select id="courseSelect" aria-label="揀 Course"></select>
-  <input id="customCourseInput" hidden placeholder="輸入新 Course／主題名（例如 TED、PSY205）">
- </div>
-</section>
+<!-- ================= MODE 1: 跟讀原文 ================= -->
+<div id="readPane">
+ <section class="card">
+  <div class="row between" style="margin:0 0 8px">
+   <h2>1. 揀讀稿／攞新稿</h2>
+   <button type="button" class="alt sm" id="toggleAddDrawer">＋ 貼稿／上載檔</button>
+  </div>
 
-<section class="card" id="source">
- <h2>今日讀稿</h2>
- <input id="yt" aria-label="YouTube 或 TED link" placeholder="貼 ted.com 或 YouTube link…" inputmode="url">
- <div class="row">
-  <button id="fetchScript" disabled>攞英文原稿</button>
-  <button class="alt" id="loadVideo">只睇影片</button>
- </div>
- <select id="saved" aria-label="已儲存讀稿"><option value="">未連 Mac，暫時只可以貼稿</option></select>
- <p class="sub" id="dailyMsg" role="status"></p>
-</section>
+  <div class="grid2">
+   <div>
+    <div class="eyebrow">讀稿庫 Database</div>
+    <select id="dbSelect" aria-label="讀稿庫 Database"></select>
+    <input id="customDbInput" hidden placeholder="輸入新 Database（例如 Y2S2）">
+   </div>
+   <div>
+    <div class="eyebrow">讀稿庫 Course</div>
+    <select id="courseSelect" aria-label="讀稿庫 Course"></select>
+    <input id="customCourseInput" hidden placeholder="輸入新 Course（例如 TED）">
+   </div>
+  </div>
 
-<div id="player"></div>
+  <div class="row" style="margin-top:8px">
+   <select id="saved" aria-label="已儲存讀稿" style="flex:1;min-width:180px">
+    <option value="">連線緊 Mac mini…</option>
+   </select>
+   <button type="button" class="danger sm" id="removeScript" hidden>移去垃圾桶</button>
+  </div>
 
-<main class="card" id="read">
- <div id="window" tabindex="0" aria-label="捲動原文"><div id="lines"></div></div>
- <div class="speed"><label for="wpm">速度</label><input id="wpm" type="range" min="60" max="350" step="5"><b id="wpmLabel"></b></div>
- <div class="row"><button id="scrollBtn">開始捲動</button><button class="alt" id="toTop">返到開頭</button></div>
-</main>
+  <hr class="divider">
 
-<main class="card" id="tell" hidden>
- <p class="sub">原文已收起。睇完片就直接講，每 30 秒出一段字，停咗之後可以改。</p>
- <textarea id="mine" rows="8" aria-label="我嘅重述" placeholder="你講嘅內容會喺呢度出現…"></textarea>
- <div class="row">
-  <button id="saveTell" disabled>存入 Reflection</button>
-  <button class="alt" id="getTell">下載 txt</button>
-  <button class="alt" id="clearTell">清空</button>
- </div>
- <details id="peek" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">講完先對照原文</summary><p id="original" style="white-space:pre-wrap;margin-top:8px"></p></details>
-</main>
+  <div class="eyebrow">貼 TED / YouTube 連結（攞完自動存入所選讀稿庫，唔會留殘餘 PDF）</div>
+  <input id="yt" aria-label="YouTube 或 TED link" placeholder="貼 ted.com 或 YouTube link…" inputmode="url">
+  <div class="row" style="margin-bottom:2px">
+   <button type="button" id="fetchScript" disabled>攞英文原稿</button>
+   <button type="button" class="alt" id="loadVideo">只睇影片</button>
+  </div>
+  <p class="sub" id="dailyMsg" role="status" style="margin-bottom:0"></p>
 
-<section class="card" id="recorder">
- <div class="row">
-  <button id="rec" class="rec">開始錄音</button>
-  <button class="alt" id="pause" hidden>暫停</button>
-  <span class="clock" id="clock">00:00</span>
-  <select id="lang" aria-label="錄音語言" style="width:auto;min-height:38px;margin:0;padding:6px 10px">
-   <option value="en">English</option>
-   <option value="yue">廣東話</option>
-   <option value="auto">自動</option>
-  </select>
- </div>
- <p class="sub" id="recMsg" role="status"></p>
- <div id="heard" hidden><h2>跟讀轉到嘅字</h2><p id="heardText" style="white-space:pre-wrap"></p></div>
- <audio id="playback" controls hidden></audio>
-</section>
+  <!-- Collapsible manual paste / file upload drawer -->
+  <div id="addDrawer" hidden style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+   <div class="eyebrow">手動貼稿、改稿或上載 .txt / .md（存入上方揀定嘅讀稿庫）</div>
+   <input id="title" aria-label="讀稿標題" placeholder="讀稿標題">
+   <textarea id="txt" rows="6" aria-label="讀稿原文" placeholder="貼英文稿，或者揀 .txt / .md 檔…"></textarea>
+   <div class="row">
+    <label class="file-btn alt sm">
+     <input type="file" id="file" accept=".txt,.md,text/plain,text/markdown" aria-label="揀 txt 或 md 檔">
+     <span id="fileBtnLabel">揀 .txt / .md 檔</span>
+    </label>
+    <button type="button" class="alt sm" id="getTxt">下載 .txt</button>
+    <button type="button" class="alt sm" id="cancelFile">清空</button>
+    <button type="button" class="sm" id="saveScript" disabled>存入讀稿庫</button>
+   </div>
+  </div>
+ </section>
 
-<details class="card" id="edit" open>
- <summary>貼稿、揀檔、改稿、存入 Database</summary>
- <div style="margin-top:10px">
-  <input id="title" aria-label="讀稿標題" placeholder="讀稿標題">
-  <textarea id="txt" rows="7" aria-label="讀稿原文" placeholder="貼英文稿，或者揀 .txt / .md 檔…"></textarea>
+ <div id="player"></div>
+
+ <section class="card">
+  <div class="row between" style="margin:0 0 8px">
+   <h2>2. 提詞機（跟讀原文）</h2>
+   <span class="sub" id="scriptTitleLabel" style="margin:0">未載入讀稿</span>
+  </div>
+  <div id="window" tabindex="0" aria-label="捲動原文"><div id="lines"></div></div>
+  <div class="speed"><label for="wpm">速度</label><input id="wpm" type="range" min="60" max="350" step="5"><b id="wpmLabel"></b></div>
+  <div class="row" style="margin-bottom:0">
+   <button type="button" id="scrollBtn">開始捲動</button>
+   <button type="button" class="alt" id="toTop">返到開頭</button>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2>3. 跟讀試錄（唔會存入資料庫）</h2>
+  <p class="sub" style="margin:4px 0 8px">純粹俾你即場聽返發音同核對轉字，完咗可直接清除。</p>
   <div class="row">
-   <label class="file-btn alt">
-    <input type="file" id="file" accept=".txt,.md,text/plain,text/markdown" aria-label="揀 txt 或 md 檔">
-    <span id="fileBtnLabel">揀 .txt / .md 檔</span>
-   </label>
-   <button class="alt" id="getTxt">下載 txt</button>
-   <button class="alt" id="cancelFile">取消／清空</button>
+   <button type="button" id="recRead" class="rec">開始試錄</button>
+   <button type="button" class="alt" id="pauseRead" hidden>暫停</button>
+   <span class="clock" id="clockRead">00:00</span>
+   <select id="langRead" aria-label="試錄語言" style="width:auto;min-height:38px;margin:0;padding:6px 10px">
+    <option value="en">English</option>
+    <option value="yue">廣東話</option>
+    <option value="auto">自動</option>
+   </select>
   </div>
-  <div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
-   <button id="saveScript" disabled>存入資料庫</button>
-   <button class="danger sm" id="removeScript" hidden>移去垃圾桶</button>
+  <div class="rec-status" id="readRecStatus" hidden></div>
+
+  <div class="result-box" id="readResult" hidden>
+   <div class="row between" style="margin:0 0 6px">
+    <b style="font-size:14px">今次試錄結果</b>
+    <button type="button" class="danger sm" id="clearReadRec">刪除今次錄音</button>
+   </div>
+   <p id="heardText" style="white-space:pre-wrap;margin:4px 0;font-size:14.5px"></p>
+   <audio id="playbackRead" controls hidden></audio>
   </div>
- </div>
-</details>
+ </section>
+</div>
 
-<section class="card" id="past" hidden>
- <h2>之前嘅重述</h2>
- <div id="pastList"></div>
-</section>
+<!-- ================= MODE 2: 用自己說話重述 ================= -->
+<div id="tellPane" hidden>
+ <section class="card">
+  <div class="row between" style="margin:0 0 6px">
+   <h2>1. 錄音重述</h2>
+   <span class="sub" id="tellTopicLabel" style="margin:0">未命名主題</span>
+  </div>
+  <p class="sub" style="margin:0 0 8px">原文已收起。直接用自己說話講，每 30 秒自動轉一段字落下面，講完再揀存去邊。</p>
 
-<script src="learning/bridge.js?v=8"></script>
-<script src="learning/live-recorder.js?v=8"></script>
+  <div class="row">
+   <button type="button" id="recTell" class="rec">開始錄音</button>
+   <button type="button" class="alt" id="pauseTell" hidden>暫停</button>
+   <span class="clock" id="clockTell">00:00</span>
+   <select id="langTell" aria-label="重述語言" style="width:auto;min-height:38px;margin:0;padding:6px 10px">
+    <option value="en">English</option>
+    <option value="yue">廣東話</option>
+    <option value="auto">自動</option>
+   </select>
+  </div>
+  <div class="rec-status" id="tellRecStatus" hidden></div>
+
+  <div class="result-box" id="tellAudioBox" hidden>
+   <div class="row between" style="margin:0 0 4px">
+    <b style="font-size:13.5px">今次錄音回聽</b>
+    <button type="button" class="danger sm" id="clearTellRec">刪除今次錄音</button>
+   </div>
+   <audio id="playbackTell" controls></audio>
+  </div>
+
+  <div style="margin-top:12px">
+   <div class="eyebrow">重述文字（可隨時修改）</div>
+   <input id="tellTitle" aria-label="重述標題" placeholder="重述標題（留空會自動用現時讀稿名）">
+   <textarea id="mine" rows="7" aria-label="我嘅重述" placeholder="你講嘅重述內容會喺呢度出現，亦可以直接打字…"></textarea>
+  </div>
+
+  <div class="save-panel">
+   <div class="eyebrow">2. 揀儲存位置（同讀稿庫分開，唔會混埋一齊）</div>
+   <select id="saveDestKind" aria-label="重述儲存位置">
+    <option value="reflection">Obsidian · Reflection（預設）</option>
+    <option value="database">StudyOS Database（獨立自選）</option>
+   </select>
+   <div id="tellDbBox" class="grid2" hidden style="margin-top:8px">
+    <div>
+     <div class="eyebrow">重述目標 Database</div>
+     <select id="tellDbSelect" aria-label="重述目標 Database"></select>
+     <input id="tellCustomDb" hidden placeholder="輸入新 Database">
+    </div>
+    <div>
+     <div class="eyebrow">重述目標 Course</div>
+     <select id="tellCourseSelect" aria-label="重述目標 Course"></select>
+     <input id="tellCustomCourse" hidden placeholder="輸入新 Course（例如 Retell）">
+    </div>
+   </div>
+   <div class="row" style="margin:10px 0 0">
+    <button type="button" id="saveTell" disabled>存入 Obsidian · Reflection</button>
+    <button type="button" class="alt sm" id="getTell">下載 .txt</button>
+    <button type="button" class="danger sm" id="clearTell">清空文字</button>
+   </div>
+   <p class="sub" id="tellSaveMsg" role="status" style="margin:6px 0 0"></p>
+  </div>
+
+  <details id="peek" style="margin-top:12px">
+   <summary style="cursor:pointer;font-weight:700;font-size:14px">講完先對照原文</summary>
+   <p id="original" style="white-space:pre-wrap;margin:8px 0 0;font-size:14.5px;color:var(--muted)"></p>
+  </details>
+ </section>
+
+ <section class="card" id="past">
+  <div class="row between" style="margin:0 0 8px">
+   <h2>之前嘅重述（Obsidian · Reflection）</h2>
+   <button type="button" class="alt sm" id="refreshPast">重新整理</button>
+  </div>
+  <div id="pastList"><p class="sub">連線後會載入紀錄。</p></div>
+ </section>
+</div>
+
+<script src="learning/bridge.js?v=9"></script>
+<script src="learning/live-recorder.js?v=9"></script>
 <script>
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
 const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch{return ''}};
 const say=t=>{$('dailyMsg').textContent=t};
+const NEW='__NEW__';
 
 let targetDb=keep('shadow-db')||'Knowledge';
 let targetCourse=keep('shadow-course')||'TED';
-let customDbMode=false,customCourseMode=false,pickerCollapsed=false;
+let customDbMode=false,customCourseMode=false;
+
+let tellDestKind=keep('shadow-tell-kind')||'reflection';
+let tellDb=keep('shadow-tell-db')||'Knowledge';
+let tellCourse=keep('shadow-tell-course')||'Retell';
+let tellCustomDb=false,tellCustomCourse=false;
+
 let libDocs=[],allDbs=['Knowledge','Y2S2','Y2S1'];
 let docs=[],mode='read',link='';
+let readAudioUrl='',tellAudioUrl='';
 
-function destLabel(){
- return (targetDb||'未選')+' · '+(targetCourse||'未選');
+const scriptLabel=()=>`${targetDb||'未選'} · ${targetCourse||'未選'}`;
+const tellDestLabel=()=>tellDestKind==='reflection'
+ ?'Obsidian · Reflection'
+ :`${tellDb||'未選'} · ${tellCourse||'未選'}`;
+
+function subjectsFor(db){
+ const api=window.studyOSBridge;
+ return [...new Set([
+  ...libDocs.filter(d=>d.term===db).map(d=>d.code),
+  ...((api&&api.courses)||[]).filter(c=>c.term===db).map(c=>c.code)
+ ].filter(Boolean))];
 }
+
 function syncDestUI(){
  keep('shadow-db',targetDb);
  keep('shadow-course',targetCourse);
- $('destBadge').textContent=destLabel();
- $('dbSummary').textContent='現正連接：'+destLabel()+'（讀稿列表同儲存位置都會用呢度）';
- $('saveScript').textContent='存入 '+destLabel();
+ $('saveScript').textContent='存入 '+scriptLabel();
+
+ keep('shadow-tell-kind',tellDestKind);
+ keep('shadow-tell-db',tellDb);
+ keep('shadow-tell-course',tellCourse);
+ $('tellDbBox').hidden=tellDestKind!=='database';
+ $('saveTell').textContent='存入 '+tellDestLabel();
+}
+
+function fillDbPair({dbSel,cSel,dbIn,cIn,dbVal,cVal,cDbMode,cCMode}){
+ const dbList=[...new Set([...allDbs,...libDocs.map(d=>d.term).filter(Boolean)])];
+ dbSel.replaceChildren(...dbList.map(d=>new Option(d,d)),new Option('＋ 新建 Database…',NEW));
+ if(cDbMode||!dbList.includes(dbVal)){
+  dbSel.value=NEW;dbIn.hidden=false;dbIn.value=dbVal;
+ }else{
+  dbSel.value=dbVal;dbIn.hidden=true;
+ }
+ const subs=subjectsFor(dbVal);
+ cSel.replaceChildren(...subs.map(s=>new Option(s,s)),new Option('＋ 新建 Course…',NEW));
+ if(cCMode||!subs.length||!subs.includes(cVal)){
+  cSel.value=NEW;cIn.hidden=false;cIn.value=cVal;
+ }else{
+  cSel.value=cVal;cIn.hidden=true;
+ }
 }
 
 function renderPickers(){
- const NEW='__NEW__';
- const dbList=[...new Set([...allDbs,...libDocs.map(d=>d.term).filter(Boolean)])];
- const dbSel=$('dbSelect');
- dbSel.replaceChildren(...dbList.map(db=>new Option(db,db)),new Option('＋ 新建 Database…',NEW));
- if(customDbMode||!dbList.includes(targetDb)){
-  dbSel.value=NEW;
-  $('customDbInput').hidden=false;
-  $('customDbInput').value=targetDb;
- }else{
-  dbSel.value=targetDb;
-  $('customDbInput').hidden=true;
- }
-
- const subs=subjectsFor(targetDb);
- const cSel=$('courseSelect');
- cSel.replaceChildren(...subs.map(s=>new Option(s,s)),new Option('＋ 新建 Course／主題…',NEW));
- if(customCourseMode||!subs.length||!subs.includes(targetCourse)){
-  cSel.value=NEW;
-  $('customCourseInput').hidden=false;
-  $('customCourseInput').value=targetCourse;
- }else{
-  cSel.value=targetCourse;
-  $('customCourseInput').hidden=true;
- }
+ fillDbPair({
+  dbSel:$('dbSelect'),cSel:$('courseSelect'),
+  dbIn:$('customDbInput'),cIn:$('customCourseInput'),
+  dbVal:targetDb,cVal:targetCourse,
+  cDbMode:customDbMode,cCMode:customCourseMode
+ });
+ $('saveDestKind').value=tellDestKind;
+ fillDbPair({
+  dbSel:$('tellDbSelect'),cSel:$('tellCourseSelect'),
+  dbIn:$('tellCustomDb'),cIn:$('tellCustomCourse'),
+  dbVal:tellDb,cVal:tellCourse,
+  cDbMode:tellCustomDb,cCMode:tellCustomCourse
+ });
  syncDestUI();
 }
 
 $('dbSelect').onchange=()=>{
  const v=$('dbSelect').value;
- if(v==='__NEW__'){
-  customDbMode=true;
-  $('customDbInput').hidden=false;
-  $('customDbInput').value='';
-  targetDb='';
-  $('customDbInput').focus();
- }else{
-  customDbMode=false;
-  targetDb=v;
+ if(v===NEW){customDbMode=true;targetDb='';renderPickers();$('customDbInput').focus();}
+ else{
+  customDbMode=false;targetDb=v;
   const subs=subjectsFor(v);
-  targetCourse=subs[0]||'';
-  customCourseMode=!subs.length;
+  targetCourse=subs[0]||'';customCourseMode=!subs.length;
+  renderPickers();reloadDocs();
  }
- renderPickers();reloadDocs();
 };
-
 $('courseSelect').onchange=()=>{
  const v=$('courseSelect').value;
- if(v==='__NEW__'){
-  customCourseMode=true;
-  $('customCourseInput').hidden=false;
-  $('customCourseInput').value='';
-  targetCourse='';
-  $('customCourseInput').focus();
- }else{
-  customCourseMode=false;
-  targetCourse=v;
- }
- renderPickers();reloadDocs();
+ if(v===NEW){customCourseMode=true;targetCourse='';renderPickers();$('customCourseInput').focus();}
+ else{customCourseMode=false;targetCourse=v;renderPickers();reloadDocs();}
 };
+$('customDbInput').oninput=()=>{targetDb=$('customDbInput').value.trim();syncDestUI()};
+$('customDbInput').onchange=()=>{renderPickers();reloadDocs()};
+$('customCourseInput').oninput=()=>{targetCourse=$('customCourseInput').value.trim();syncDestUI()};
+$('customCourseInput').onchange=()=>reloadDocs();
 
-function subjectsFor(db){
- const api=window.studyOSBridge;
- const set=new Set([
-  ...libDocs.filter(d=>d.term===db).map(d=>d.code),
-  ...((api&&api.courses)||[]).filter(c=>c.term===db).map(c=>c.code)
- ].filter(Boolean));
- return [...set];
-}
+$('saveDestKind').onchange=()=>{tellDestKind=$('saveDestKind').value;renderPickers();ready()};
+$('tellDbSelect').onchange=()=>{
+ const v=$('tellDbSelect').value;
+ if(v===NEW){tellCustomDb=true;tellDb='';renderPickers();$('tellCustomDb').focus();}
+ else{
+  tellCustomDb=false;tellDb=v;
+  const subs=subjectsFor(v);
+  if(!subs.includes(tellCourse)){tellCourse=subs[0]||'Retell';tellCustomCourse=!subs.length;}
+  renderPickers();
+ }
+};
+$('tellCourseSelect').onchange=()=>{
+ const v=$('tellCourseSelect').value;
+ if(v===NEW){tellCustomCourse=true;tellCourse='';renderPickers();$('tellCustomCourse').focus();}
+ else{tellCustomCourse=false;tellCourse=v;renderPickers();}
+};
+$('tellCustomDb').oninput=()=>{tellDb=$('tellCustomDb').value.trim();syncDestUI()};
+$('tellCustomCourse').oninput=()=>{tellCourse=$('tellCustomCourse').value.trim();syncDestUI()};
 
-$('customDbInput').oninput=()=>{targetDb=$('customDbInput').value.trim();syncDestUI();};
-$('customDbInput').onchange=()=>{renderPickers();reloadDocs();};
-$('customCourseInput').oninput=()=>{targetCourse=$('customCourseInput').value.trim();syncDestUI();};
-$('customCourseInput').onchange=()=>{reloadDocs();};
-$('toggleDbPicker').onclick=()=>{
- pickerCollapsed=!pickerCollapsed;
- $('dbPickerBody').hidden=pickerCollapsed;
- $('toggleDbPicker').textContent=pickerCollapsed?'更改 Database':'收起';
+$('toggleAddDrawer').onclick=()=>{
+ const open=$('addDrawer').hidden;
+ $('addDrawer').hidden=!open;
+ $('toggleAddDrawer').textContent=open?'收起貼稿':'＋ 貼稿／上載檔';
 };
 
 /* ---- 讀稿 ---- */
 const words=()=>($('txt').value.match(/\S+/g)||[]).length;
-function showScript(){$('original').textContent=$('txt').value||'未有原文。';paint();home()}
-function paint(){$('lines').textContent=$('txt').value.trim()||(mode==='read'&&rec.text())||'未有稿。貼 link 攞稿、由上面揀已存讀稿，或者直接錄音。'}
-function put(title,text,id=''){$('title').value=title;$('txt').value=text;$('saved').value=id;$('removeScript').hidden=!id;showScript()}
+function showScript(){
+ const t=$('title').value.trim();
+ $('scriptTitleLabel').textContent=t||'未載入讀稿';
+ $('tellTopicLabel').textContent=$('tellTitle').value.trim()||t||'未命名主題';
+ $('original').textContent=$('txt').value||'未有原文。';
+ $('lines').textContent=$('txt').value.trim()||'未有讀稿。喺上面揀已存讀稿、貼 TED／YouTube 連結，或者按「＋ 貼稿／上載檔」。';
+ home();
+}
+function put(title,text,id=''){
+ $('title').value=title;$('txt').value=text;$('saved').value=id;$('removeScript').hidden=!id;
+ if(title&&!$('tellTitle').value.trim())$('tellTitle').value=title;
+ showScript();
+}
 const videoId=u=>(u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1]||'';
 function video(u){
  const id=videoId(u);$('player').replaceChildren();if(!id)return false;
- const f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0';
- f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='影片';$('player').append(f);return true;
+ const f=document.createElement('iframe');
+ f.src='https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0';
+ f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='影片';
+ $('player').append(f);return true;
 }
-$('loadVideo').onclick=()=>{if(!video($('yt').value.trim()))say('認唔到 YouTube link。')};
+$('loadVideo').onclick=()=>{if(!video($('yt').value.trim()))say('認唔到 YouTube 連結。')};
 function paragraphs(raw){
  const s=raw.replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[],out=[];
  for(let i=0;i<s.length;i+=4)out.push(s.slice(i,i+4).join('').trim());
@@ -325,31 +451,26 @@ function download(name,text){
 async function reloadDocs(pick=''){
  if(!window.studyOSBridge)return;
  if(!targetDb||!targetCourse){
-  docs=[];
-  $('saved').replaceChildren(new Option('請先喺上面揀 Database 同主題',''));
-  $('removeScript').hidden=true;
-  return;
+  docs=[];$('saved').replaceChildren(new Option('請先揀讀稿庫 Database 同 Course',''));
+  $('removeScript').hidden=true;return;
  }
  try{
   docs=(await window.studyOSBridge.docs(targetDb,targetCourse)).docs||[];
   $('saved').replaceChildren(
-   new Option(docs.length?`揀 ${destLabel()} 已存讀稿（${docs.length} 篇）`:`${destLabel()} 未有讀稿，貼 link 或貼稿儲存`,''),
+   new Option(docs.length?`揀 ${scriptLabel()} 已存讀稿（${docs.length} 篇）`:`${scriptLabel()} 未有讀稿`,''),
    ...docs.map(d=>new Option(d.title,d.id))
   );
   $('saved').value=pick;$('removeScript').hidden=!pick;
- }catch(e){
-  say('讀稿庫載入失敗：'+e.message);
- }
+ }catch(e){say('讀稿庫載入失敗：'+e.message)}
 }
 async function saveScript(){
- if(!targetDb||!targetCourse)throw Error('請先喺上面揀好 Database 同科目／主題。');
+ if(!targetDb||!targetCourse)throw Error('請先揀好讀稿庫 Database 同 Course。');
  const text=$('txt').value.trim(),title=cleanTitle($('title').value);
- if(!text||!title)throw Error('要有標題同稿先可以儲存。');
+ if(!text||!title)throw Error('要有標題同內容先可以儲存。');
  const api=window.studyOSBridge,before=api.activeCourse;
  try{
   await api.upload({
-   database:targetDb,
-   course:targetCourse,
+   database:targetDb,course:targetCourse,
    files:[new File([text],title+'.txt',{type:'text/plain'})],
    study:targetDb.toLowerCase()!=='knowledge'
   });
@@ -365,41 +486,38 @@ $('saved').onchange=()=>{
  link='';$('player').replaceChildren();put(d.title,d.text,d.id);say('');
 };
 $('fetchScript').onclick=async()=>{
- const url=$('yt').value.trim();if(!/^https?:/.test(url)){say('請先貼 link。');return}
- $('fetchScript').disabled=true;say('攞緊英文稿…');video(url);
+ const url=$('yt').value.trim();if(!/^https?:/.test(url)){say('請先貼連結。');return}
+ $('fetchScript').disabled=true;say('連接 Mac mini 攞緊英文稿…');video(url);
  try{
-  const r=await window.studyOSBridge.transcript(url,'en',s=>say(s==='transcribing'?'冇英文字幕，Whisper 轉緊…':'攞緊英文稿…'));
-  link=url;put(r.title,paragraphs(r.text));say('已攞到原稿，儲存緊去 '+destLabel()+'…');
-  await saveScript();say('原稿已存入 '+destLabel()+'。');
+  const r=await window.studyOSBridge.transcript(url,'en',s=>say(s==='transcribing'?'冇英文字幕，Mac mini Whisper 轉緊…':'攞緊英文稿…'));
+  link=url;put(r.title,paragraphs(r.text));say('已攞到原稿，存入緊 '+scriptLabel()+'…');
+  await saveScript();say('已存入 '+scriptLabel()+'（唔會喺 ai/work 留多餘檔案）。');
  }catch(e){say('未完成：'+e.message)}finally{$('fetchScript').disabled=false}
 };
 $('saveScript').onclick=async()=>{
- $('saveScript').disabled=true;say('儲存緊去 '+destLabel()+'…');
- try{await saveScript();say('已存入 '+destLabel()+'。')}
+ $('saveScript').disabled=true;say('儲存緊去 '+scriptLabel()+'…');
+ try{await saveScript();say('已存入 '+scriptLabel()+'。');$('addDrawer').hidden=true;$('toggleAddDrawer').textContent='＋ 貼稿／上載檔';}
  catch(e){say('儲存失敗：'+e.message)}finally{$('saveScript').disabled=false}
 };
 $('removeScript').onclick=async()=>{
  const d=docs.find(x=>x.id===$('saved').value);
- if(!d||!confirm('將「'+d.title+'」移去垃圾桶？隨時可以喺 Learning Lab Database 垃圾桶還原，Obsidian 原檔會保留。'))return;
+ if(!d||!confirm('將「'+d.title+'」移去垃圾桶？隨時可以喺 Learning Lab Database 垃圾桶還原。'))return;
  try{await window.studyOSBridge.removeDoc(d.id);await reloadDocs();put('','');say('已移去垃圾桶。')}
  catch(e){say('移除失敗：'+e.message)}
 };
 $('file').onchange=async()=>{
  const f=$('file').files[0];
- if(f){
-  $('fileBtnLabel').textContent='已揀：'+f.name;
-  put(f.name.replace(/\.(txt|md)$/i,''),await f.text());
- }
+ if(f){$('fileBtnLabel').textContent='已揀：'+f.name;put(f.name.replace(/\.(txt|md)$/i,''),await f.text())}
 };
-$('cancelFile').onclick=()=>{
- $('file').value='';$('fileBtnLabel').textContent='揀 .txt / .md 檔';
- put('','');say('已清空，資料庫冇改動。');
-};
+$('cancelFile').onclick=()=>{$('file').value='';$('fileBtnLabel').textContent='揀 .txt / .md 檔';put('','');say('已清空，資料庫冇改動。')};
 $('getTxt').onclick=()=>{if(!download($('title').value,$('txt').value))say('未有稿可以下載。')};
 $('txt').oninput=showScript;
+$('title').oninput=showScript;
+$('tellTitle').oninput=()=>{$('tellTopicLabel').textContent=$('tellTitle').value.trim()||$('title').value.trim()||'未命名主題'};
 
 /* ---- 捲動 ---- */
-const win=$('window'),lines=$('lines');let raf=0,pos=0,last=0,wpm=Math.min(350,Math.max(60,+keep('shadow-wpm')||130));
+const win=$('window'),lines=$('lines');
+let raf=0,pos=0,last=0,wpm=Math.min(350,Math.max(60,+keep('shadow-wpm')||130));
 $('wpm').value=wpm;
 function speed(){wpm=+$('wpm').value;keep('shadow-wpm',wpm);$('wpmLabel').textContent=wpm+' wpm'}
 $('wpm').oninput=speed;speed();
@@ -420,69 +538,250 @@ $('scrollBtn').onclick=()=>{
 };
 $('toTop').onclick=home;
 
-/* ---- 錄音 ---- */
-let base='',target='read';
+/* ---- 錄音（清晰分離：跟讀試錄 vs 重述錄音，隨時可刪！） ---- */
+let base='',activeTarget='read',recError='';
 const rec=window.createLiveRecorder({
- owner:'shadow',lang:()=>$('lang').value,
- async connect(){const a=window.studyOSBridge||await window.studyOSBridgeProbe();if(!a)throw Error('連唔到 Mac，請開 Tailscale 同確認 tol 行緊。');return {base:a.base,key:a.key}},
- onError(t){$('recMsg').textContent=t},onChange:drawRec,
- onAudio(b){if($('playback').src)URL.revokeObjectURL($('playback').src);$('playback').src=URL.createObjectURL(b);$('playback').hidden=false}
+ owner:'shadow',
+ lang:()=>activeTarget==='tell'?$('langTell').value:$('langRead').value,
+ async connect(){
+  const a=window.studyOSBridge||await window.studyOSBridgeProbe();
+  if(!a)throw Error('連唔到 Mac mini 伺服器，請開 Tailscale 同確認 tol 行緊。');
+  return {base:a.base,key:a.key};
+ },
+ onError(t){recError=t;drawRec()},
+ onChange:drawRec,
+ onAudio(b){
+  const url=URL.createObjectURL(b);
+  if(activeTarget==='tell'){
+   if(tellAudioUrl)URL.revokeObjectURL(tellAudioUrl);
+   tellAudioUrl=url;$('playbackTell').src=url;$('tellAudioBox').hidden=false;
+  }else{
+   if(readAudioUrl)URL.revokeObjectURL(readAudioUrl);
+   readAudioUrl=url;$('playbackRead').src=url;$('playbackRead').hidden=false;$('readResult').hidden=false;
+  }
+ }
 });
+
+function statusLine(isTarget){
+ if(!isTarget)return {text:'',cls:''};
+ if(recError)return {text:recError,cls:'err'};
+ if(rec.connecting)return {text:'連接緊 Mac mini 語音服務…',cls:''};
+ if(rec.recording){
+  return {
+   text:rec.paused
+    ?'● 已連 Mac mini · 暫停中'
+    :'● 已連 Mac mini · 錄音中（每 30 秒自動轉字）',
+   cls:'live'
+  };
+ }
+ const q=rec.queue.length;
+ if(q)return {text:`● 已連 Mac mini · 轉寫緊 ${q} 段…`,cls:'live'};
+ if(rec.failed())return {text:`${rec.failed()} 段轉唔到，錄音已保留，重開呢頁會再試`,cls:'err'};
+ if(rec.segs.length){
+  const txt=rec.text();
+  return {text:txt?'● 已連 Mac mini · 全部轉完':'已停止（冇聽到說話）',cls:'live'};
+ }
+ if(rec.note)return {text:rec.note,cls:''};
+ return {text:'',cls:''};
+}
+
+function paintStatus(el,st){
+ el.hidden=!st.text;
+ el.textContent=st.text;
+ el.className='rec-status'+(st.cls?' '+st.cls:'');
+}
+
 function drawRec(){
- const n=rec.queue.length,b=$('rec'),text=rec.text();
- b.textContent=rec.connecting?'連接緊 Mac…':rec.recording?'停止錄音':'開始錄音';b.disabled=rec.connecting||(!rec.recording&&rec.busy());
- $('pause').hidden=!rec.recording;$('pause').textContent=rec.paused?'繼續':'暫停';$('clock').textContent=rec.time();
- $('recMsg').textContent=[rec.recording?(rec.paused?'暫停中':'錄緊'):n?'已停止':rec.failed()?rec.failed()+' 段轉唔到，錄音留住，重開呢頁會再試':rec.segs.length?(text?'全部轉完':'冇聽到說話'):'',n?'轉緊 '+n+' 段':'',rec.note].filter(Boolean).join('｜');
- for(const id of ['tabRead','tabTell','lang'])$(id).disabled=rec.busy();
- if(target==='tell'){
-  $('mine').readOnly=rec.busy();
-  if(text){const v=[base,text].filter(Boolean).join('\n\n');if($('mine').value!==v&&rec.busy()||!rec.busy()&&!rec.settled){$('mine').value=v;keep('shadow-tell',v)}}
-  if(rec.busy())$('mine').scrollTop=$('mine').scrollHeight;
-  rec.settled=!rec.busy();
+ const busy=rec.busy();
+ const forRead=activeTarget==='read',forTell=activeTarget==='tell';
+
+ $('recRead').textContent=forRead&&rec.connecting?'連接 Mac mini…':forRead&&rec.recording?'停止試錄':'開始試錄';
+ $('recRead').disabled=(forRead&&rec.connecting)||(!rec.recording&&busy)||(rec.recording&&!forRead);
+ $('pauseRead').hidden=!(forRead&&rec.recording);
+ $('pauseRead').textContent=rec.paused?'繼續':'暫停';
+ $('clockRead').textContent=forRead?rec.time():'00:00';
+ paintStatus($('readRecStatus'),statusLine(forRead));
+
+ $('recTell').textContent=forTell&&rec.connecting?'連接 Mac mini…':forTell&&rec.recording?'停止錄音':'開始錄音';
+ $('recTell').disabled=(forTell&&rec.connecting)||(!rec.recording&&busy)||(rec.recording&&!forTell);
+ $('pauseTell').hidden=!(forTell&&rec.recording);
+ $('pauseTell').textContent=rec.paused?'繼續':'暫停';
+ $('clockTell').textContent=forTell?rec.time():'00:00';
+ paintStatus($('tellRecStatus'),statusLine(forTell));
+
+ for(const id of ['tabRead','tabTell','langRead','langTell'])$(id).disabled=busy;
+
+ const text=rec.text();
+ if(forTell){
+  $('mine').readOnly=busy;
+  if(text){
+   const v=[base,text].filter(Boolean).join('\n\n');
+   if(($('mine').value!==v&&busy)||(!busy&&!rec.settled)){
+    $('mine').value=v;keep('shadow-tell',v);
+   }
+  }
+  if(busy)$('mine').scrollTop=$('mine').scrollHeight;
+  rec.settled=!busy;
  }else{
-  const has=!!$('txt').value.trim();$('heard').hidden=!text||!has;$('heardText').textContent=text;
-  if(!has&&lines.textContent!==text&&text){paint();win.scrollTop=win.scrollHeight}
+  $('heardText').textContent=text||(readAudioUrl?'（未有辨識文字，可按下方播放器重聽）':'');
+  $('readResult').hidden=!text&&!readAudioUrl;
  }
  ready();
 }
-$('rec').onclick=()=>{
- if(!rec.recording){target=mode;base=$('mine').value.trim();rec.settled=false;$('playback').hidden=true}
+
+function clearReadRecording(){
+ if(rec.busy())return;
+ if(readAudioUrl){URL.revokeObjectURL(readAudioUrl);readAudioUrl='';}
+ $('playbackRead').removeAttribute('src');$('playbackRead').load();$('playbackRead').hidden=true;
+ $('heardText').textContent='';$('readResult').hidden=true;
+ recError='';
+ if(activeTarget==='read')rec.reset();
+ else drawRec();
+}
+
+function clearTellRecording(){
+ if(rec.busy())return;
+ if(tellAudioUrl){URL.revokeObjectURL(tellAudioUrl);tellAudioUrl='';}
+ $('playbackTell').removeAttribute('src');$('playbackTell').load();$('tellAudioBox').hidden=true;
+ recError='';
+ if(activeTarget==='tell'){
+  const t=rec.text();
+  if(t&&$('mine').value.endsWith(t)){
+   const trimmed=$('mine').value.slice(0,$('mine').value.length-t.length).trim();
+   $('mine').value=trimmed;keep('shadow-tell',trimmed);
+  }
+  rec.reset();
+ }else drawRec();
+}
+
+$('recRead').onclick=()=>{
+ if(!rec.recording){activeTarget='read';recError='';rec.settled=false;clearReadRecording();}
  rec.toggle();
 };
-$('pause').onclick=()=>rec.pause();
+$('pauseRead').onclick=()=>rec.pause();
+$('clearReadRec').onclick=clearReadRecording;
 
-/* ---- 重述 ---- */
+$('recTell').onclick=()=>{
+ if(!rec.recording){
+  activeTarget='tell';recError='';base=$('mine').value.trim();rec.settled=false;
+  if(tellAudioUrl){URL.revokeObjectURL(tellAudioUrl);tellAudioUrl='';}
+  $('tellAudioBox').hidden=true;
+ }
+ rec.toggle();
+};
+$('pauseTell').onclick=()=>rec.pause();
+$('clearTellRec').onclick=clearTellRecording;
+
+/* ---- 模式切換 ---- */
 function show(m){
  mode=m;keep('shadow-mode',m);halt();
- $('read').hidden=m!=='read';$('tell').hidden=$('past').hidden=m!=='tell';$('peek').open=false;$('heard').hidden=true;
- $('edit').hidden=m!=='read';
- $('tabRead').className=m==='read'?'active':'';$('tabTell').className=m==='tell'?'active':'';
- $('tabRead').setAttribute('aria-pressed',m==='read');$('tabTell').setAttribute('aria-pressed',m==='tell');
- paint();if(m==='tell')past();
+ $('readPane').hidden=m!=='read';
+ $('tellPane').hidden=m!=='tell';
+ $('peek').open=false;
+ $('tabRead').className=m==='read'?'active':'';
+ $('tabTell').className=m==='tell'?'active':'';
+ if(m==='tell'){
+  $('tellTopicLabel').textContent=$('tellTitle').value.trim()||$('title').value.trim()||'未命名主題';
+  past();
+ }
 }
-$('tabRead').onclick=()=>show('read');$('tabTell').onclick=()=>show('tell');
-function ready(){$('saveTell').disabled=!window.studyOSBridge||rec.busy()||!$('mine').value.trim()}
+$('tabRead').onclick=()=>show('read');
+$('tabTell').onclick=()=>show('tell');
+
+/* ---- 重述儲存與刪除歷史紀錄 ---- */
+function ready(){
+ const hasDest=tellDestKind==='reflection'||(tellDb&&tellCourse);
+ $('saveTell').disabled=!window.studyOSBridge||rec.busy()||!$('mine').value.trim()||!hasDest;
+}
 $('mine').oninput=()=>{keep('shadow-tell',$('mine').value);ready()};
 $('mine').value=keep('shadow-tell');
-$('clearTell').onclick=()=>{if(rec.busy()||!$('mine').value||!confirm('清空呢份未儲存嘅重述？'))return;$('mine').value='';keep('shadow-tell','');ready()};
-$('getTell').onclick=()=>{if(!download('重述 '+($('title').value||new Date().toLocaleDateString('sv')),$('mine').value))$('recMsg').textContent='未有內容可以下載。'};
+$('clearTell').onclick=()=>{
+ if(rec.busy())return;
+ if($('mine').value&&!confirm('清空呢份未儲存嘅重述文字？'))return;
+ $('mine').value='';keep('shadow-tell','');clearTellRecording();ready();
+};
+$('getTell').onclick=()=>{
+ if(!download('重述 '+($('tellTitle').value||$('title').value||new Date().toLocaleDateString('sv')),$('mine').value)){
+  $('tellSaveMsg').textContent='未有內容可以下載。';
+ }
+};
 $('saveTell').onclick=async()=>{
- const title=cleanTitle($('title').value),body=$('mine').value.trim();$('saveTell').disabled=true;
+ const title=cleanTitle($('tellTitle').value||$('title').value||'未命名重述');
+ const body=$('mine').value.trim();
+ $('saveTell').disabled=true;
+ $('tellSaveMsg').textContent='儲存緊去 '+tellDestLabel()+'…';
  try{
-  await window.studyOSBridge.saveReflection({title:'重述｜'+(title||'未命名影片'),tags:['重述',targetCourse||'TED'],body:body+(link?'\n\n影片：'+link:'')});
-  $('mine').value='';keep('shadow-tell','');$('recMsg').textContent='已存入 Obsidian · Reflection。';past();
- }catch(e){$('recMsg').textContent='儲存失敗，內容仍然留喺度：'+e.message}
+  const fullBody=body+(link?'\n\n影片：'+link:'');
+  if(tellDestKind==='reflection'){
+   await window.studyOSBridge.saveReflection({
+    title:'重述｜'+title,
+    tags:['重述',targetCourse||'TED'],
+    body:fullBody
+   });
+   $('tellSaveMsg').textContent='已存入 Obsidian · Reflection。';
+   await past();
+  }else{
+   const api=window.studyOSBridge,before=api.activeCourse;
+   try{
+    await api.upload({
+     database:tellDb,course:tellCourse,
+     files:[new File([fullBody],`重述-${title}.txt`,{type:'text/plain'})],
+     study:tellDb.toLowerCase()!=='knowledge'
+    });
+   }finally{if(before)api.setCourse(before)}
+   await refreshLibraryMeta();
+   $('tellSaveMsg').textContent=`已存入 ${tellDb} · ${tellCourse}。`;
+  }
+  $('mine').value='';keep('shadow-tell','');
+  clearTellRecording();
+ }catch(e){
+  $('tellSaveMsg').textContent='儲存失敗，內容仍然留喺度：'+e.message;
+ }
  ready();
 };
+
 async function past(){
- if(!window.studyOSBridge)return;
- const items=(await window.studyOSBridge.listReflections(200)).items.filter(x=>(x.tags||[]).includes('重述')).slice(0,20);
- $('pastList').replaceChildren(...(items.length?items.map(x=>{
-  const d=document.createElement('div');d.className='item';
-  for(const [t,v] of [['b',x.title.replace(/^重述｜/,'')],['p',x.date],['p',x.snippet]]){const e=document.createElement(t);e.textContent=v;d.append(e)}
-  return d;
- }):[document.createTextNode('未有紀錄。')]));
+ if(!window.studyOSBridge){$('pastList').innerHTML='<p class="sub">連上 Mac mini 後會顯示紀錄。</p>';return}
+ try{
+  const items=(await window.studyOSBridge.listReflections(200)).items
+   .filter(x=>(x.tags||[]).includes('重述')).slice(0,25);
+  if(!items.length){
+   $('pastList').innerHTML='<p class="sub" style="margin:0">未有重述紀錄。</p>';
+   return;
+  }
+  $('pastList').replaceChildren(...items.map(x=>{
+   const d=document.createElement('div');d.className='item';
+   const head=document.createElement('div');head.className='row between';head.style.margin='0';
+   const b=document.createElement('b');b.textContent=x.title.replace(/^重述｜/,'')||'未命名';
+   const delBtn=document.createElement('button');
+   delBtn.type='button';delBtn.className='danger sm';delBtn.textContent='刪除';
+   delBtn.onclick=async()=>{
+    if(!confirm(`將重述「${b.textContent}」移去垃圾桶？`))return;
+    delBtn.disabled=true;
+    try{
+     await window.studyOSBridge.deleteReflection(x.filename||x.id);
+     d.remove();
+     if(!$('pastList').children.length)$('pastList').innerHTML='<p class="sub" style="margin:0">未有重述紀錄。</p>';
+    }catch(err){
+     delBtn.disabled=false;
+     if(err.status===404||err.status===405){
+      $('tellSaveMsg').textContent='tol 仲行緊舊版後端，請喺 Terminal 重開一次 tol 就即刻可以刪重述。';
+     }else{
+      $('tellSaveMsg').textContent='刪除失敗：'+err.message;
+     }
+    }
+   };
+   head.append(b,delBtn);
+   const dt=document.createElement('p');dt.className='sub';dt.style.margin='2px 0';dt.textContent=x.date||'';
+   const sn=document.createElement('p');sn.textContent=x.snippet||'';
+   d.append(head,dt,sn);
+   return d;
+  }));
+ }catch(e){
+  $('pastList').innerHTML='<p class="sub">載入失敗：'+e.message+'</p>';
+ }
 }
+$('refreshPast').onclick=()=>past();
 
 async function refreshLibraryMeta(){
  if(!window.studyOSBridge)return;
@@ -496,18 +795,28 @@ async function refreshLibraryMeta(){
  renderPickers();
 }
 
+function paintConn(ok){
+ const p=$('connPill');
+ p.className='status-pill '+(ok?'online':'offline');
+ p.textContent=ok?'● Mac mini 已連線':'離線模式';
+}
+
 renderPickers();
-show(keep('shadow-mode')==='tell'?'tell':'read');showScript();
+show(keep('shadow-mode')==='tell'?'tell':'read');
+showScript();
 let linked=false;
 async function online(){
  if(linked)return;linked=true;
- $('fetchScript').disabled=$('saveScript').disabled=false;ready();
+ paintConn(true);
+ $('fetchScript').disabled=$('saveScript').disabled=false;
+ ready();
  await refreshLibraryMeta();
  await reloadDocs($('saved').value);
  if(mode==='tell')past().catch(()=>{});
- target=mode;base=$('mine').value.trim();rec.recover();
+ activeTarget=mode;base=$('mine').value.trim();rec.recover();
 }
-window.addEventListener('studyos-bridge-ready',online);if(window.studyOSBridge)online();
+window.addEventListener('studyos-bridge-ready',online);
+if(window.studyOSBridge)online();
 })();
 </script>
 </body>

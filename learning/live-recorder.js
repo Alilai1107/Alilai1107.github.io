@@ -30,7 +30,7 @@
 
  /* opts: connect() → {base,key}；lang()；onChange(rec)；onError(text)；onAudio(blob)（要回聽先俾）；owner（補送時認返邊一頁） */
  window.createLiveRecorder = function (opts) {
-  const rec = { recording: false, paused: false, connecting: false, note: '', segs: [], queue: [], session: '' };
+  const rec = { recording: false, paused: false, connecting: false, connected: false, note: '', segs: [], queue: [], session: '' };
   let stream = null, recorder = null, whole = null, mime = '', ext = 'webm', conn = null;
   let startedAt = 0, pausedTotal = 0, pauseBegan = 0, stoppedAt = 0, segOffset = 0, segNo = 0;
   let segTimer = null, tick = null, processing = false, saving = 0, wake = null, losing = false, held = false;
@@ -161,9 +161,10 @@
     conn = await opts.connect();
     const ping = await fetch(conn.base + '/status/ping' + (conn.key ? '?key=' + encodeURIComponent(conn.key) : ''));
     if (ping.status === 403) throw new Error('存取碼唔啱');
+    rec.connected = true;
    } catch (e) {
-    rec.connecting = false; changed();
-    opts.onError(e instanceof TypeError ? '連唔到 Mac，請開 Tailscale 同確認 tol 行緊。' : e.message); return;
+    rec.connecting = false; rec.connected = false; changed();
+    opts.onError(e instanceof TypeError ? '連唔到 Mac mini 伺服器，請開 Tailscale 同確認 tol 行緊。' : e.message); return;
    }
    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
    catch { rec.connecting = false; changed(); opts.onError('用唔到咪高峰，喺瀏覽器設定俾返權限。'); return; }
@@ -208,6 +209,12 @@
    changed();
   };
   rec.toggle = () => rec.recording ? rec.stop() : rec.start();
+  rec.reset = function () {
+   if (rec.busy()) return false;
+   rec.segs = []; rec.note = ''; startedAt = 0; stoppedAt = 0; pausedTotal = 0; segNo = 0;
+   changed();
+   return true;
+  };
 
   // 每個 owner 同一時間只有一個分頁揸住，避免兩個分頁重複送同一段。
   function hold() {

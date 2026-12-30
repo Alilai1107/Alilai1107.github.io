@@ -132,6 +132,7 @@
     async transcript(url, lang, onStage) {
      const fd = new FormData();
      fd.append('mode', 'txt'); fd.append('lang', lang); fd.append('url', url);
+     fd.append('no_pdf', '1'); fd.append('ephemeral', '1');
      const { job_id: id } = await req('/run', { method: 'POST', body: fd }, 30000);
      for (;;) {
       await new Promise(r => setTimeout(r, 1500));
@@ -205,6 +206,9 @@
     },
     async saveReflection(payload) {
      return req('/studyos/reflections', { method: 'POST', body: JSON.stringify(payload || {}) }, 30000);
+    },
+    async deleteReflection(filename) {
+     return req('/studyos/reflections/' + encodeURIComponent(filename), { method: 'DELETE' }, 15000);
     },
     async searchReflections(query, opts = {}) {
      return req('/studyos/reflections/search', {

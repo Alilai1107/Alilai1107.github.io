@@ -105,12 +105,12 @@ function paintNet(){
  const a=api();
  if(a){
   net.className='status-pill online';
-  net.textContent='已連 Mac';
-  net.title='已連線到本機 StudyOS，點擊開啟 Database';
+  net.textContent='Mac mini 已連線';
+  net.title='已連線到你嘅 Mac mini 本機伺服器（tol），點擊開啟 Database';
  }else{
   net.className='status-pill offline';
   net.textContent='離線模式';
-  net.title='點擊重新連線到 Mac StudyOS';
+  net.title='點擊重新連線到 Mac mini 伺服器';
  }
 }
 net.addEventListener('click',async()=>{
@@ -118,8 +118,8 @@ net.addEventListener('click',async()=>{
  net.textContent='連線中…';
  const res=window.studyOSBridgeProbe?await window.studyOSBridgeProbe():null;
  paintNet();
- if(res){flash('已重新連線到 Mac StudyOS。');await onBridgeReady();}
- else flash('連唔到 Mac。請確認 Tailscale 已開，同 Mac 嘅 tol 服務運作緊。','warn');
+ if(res){flash('已連線到 Mac mini 伺服器。');await onBridgeReady();}
+ else flash('連唔到 Mac mini 伺服器。請確認 Tailscale 已開，同 tol 服務運作緊。','warn');
 });
 brandHome.addEventListener('click',()=>{
  stopVoice();clearInterval(timerId);
@@ -329,10 +329,11 @@ function drawHome(){
  const wrap=el('div',{class:'stack'});
 
  // 1. Active Database / Subject Context Bar — Tapping heading opens Database!
- const idxStats=libCache?.indexStats;
- const idxMeta=idxStats
-  ? (idxStats.missing>0?`向量未齊 (${idxStats.indexed}/${idxStats.total})`:`向量已就緒 (${idxStats.indexed})`)
-  : (online()?'已連線 StudyOS':'離線模式');
+ const courseDocs=(libCache?.docs||[]).filter(d=>d.active&&p&&d.courseId===p.id);
+ const courseMissing=courseDocs.filter(d=>d.cards>0&&!d.indexed).length;
+ const idxMeta=courseDocs.length
+  ? (courseMissing>0?`本科有 ${courseMissing} 份未建向量`:'本科向量已就緒')
+  : (online()?'已連 Mac mini':'離線模式');
 
  const headCard=el('div',{class:'card tight'});
  headCard.append(
@@ -678,7 +679,7 @@ async function drawDatabase(){
   const ok=idxStats.missing===0;
   idxBar.append(
    el('span',{class:'badge '+(ok?'ok':'warn')},
-    ok?`● 向量索引完整：${idxStats.indexed}/${idxStats.total} 張卡`:`⚠ 尚有 ${idxStats.missing} 張未建索引 (${idxStats.indexed}/${idxStats.total})`
+    ok?`● 全庫語意索引完整：${idxStats.indexed}/${idxStats.total} 段（所有 Database）`:`⚠ 全庫尚有 ${idxStats.missing} 段未建索引 (${idxStats.indexed}/${idxStats.total})`
    ),
    el('button',{
     type:'button',
@@ -1365,18 +1366,27 @@ async function drawHistory(){
      el('div',{class:'stat-box'},el('div',{class:'stat-val'},t.events?Math.round((t.passed/t.events)*100)+'%':'—'),el('div',{class:'stat-lbl'},'通過率'))
     )
    );
-   if(weak.length){
+   const weakCards=collectWeaknessCards(p,data);
+   if(weakCards.length){
     block.append(el('div',{class:'card tight'},
-     el('h3',{},'薄弱／需補洞概念'),
+     el('h3',{},`薄弱／需補洞卡片（${weakCards.length} 張）`),
      el('div',{class:'stack',style:'gap:8px;margin-top:8px'},
-      ...weak.slice(0,5).map(w=>el('div',{class:'row between'},
-       el('span',{style:'font-size:14px;font-weight:600;min-width:0;flex:1'},w.q),
+      ...weakCards.slice(0,8).map(w=>el('div',{class:'row between'},
+       el('div',{style:'min-width:0;flex:1'},
+        el('div',{style:'font-size:14px;font-weight:700'},w.q),
+        el('div',{class:'small muted'},[w.lesson,w.reasons?.join(' · ')].filter(Boolean).join(' · '))
+       ),
        el('button',{type:'button',class:'btn sm soft',onclick:()=>{
-        const card=(p?.cards||[]).find(c=>c.id===w.card_id)||{id:w.card_id,q:w.q,a:w.excerpt||'',source:w.source||''};
+        const card=(p?.cards||[]).find(c=>c.id===w.cardId)||{id:w.cardId,q:w.q,a:w.a||'',source:w.source||''};
         startTask(Games.make('blank',[card]));
        }},'練呢張')
       ))
      )
+    ));
+   }else{
+    block.append(el('div',{class:'card tight'},
+     el('h3',{},'薄弱卡片（0 張）'),
+     el('p',{class:'sub',style:'margin:4px 0 0'},'完成正式作答或標記缺漏後，薄弱卡片會自動收錄喺呢度，並包含喺「匯出本科統計」入面。')
     ));
    }
    statHolder.replaceWith(block);
@@ -1463,6 +1473,84 @@ function exportHistory(){
  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 
+function collectWeaknessCards(p,analyticsData){
+ const byId=new Map();
+ const cardLookup=new Map((p?.cards||[]).map(c=>[c.id,c]));
+
+ const upsert=(id,patch)=>{
+  const key=id||patch.q||uid('weak');
+  const prev=byId.get(key)||{
+   cardId:id||'',q:'',a:'',lesson:'',source:'',
+   blind:false,repair:false,fails:0,rule:'',reasons:[]
+  };
+  const reasons=new Set([...(prev.reasons||[]),...(patch.reasons||[])]);
+  byId.set(key,{
+   ...prev,
+   ...patch,
+   blind:Boolean(prev.blind||patch.blind),
+   repair:Boolean(prev.repair||patch.repair),
+   fails:Math.max(Number(prev.fails||0),Number(patch.fails||0)),
+   reasons:[...reasons]
+  });
+ };
+
+ for(const w of (analyticsData?.weak_pack||[])){
+  const full=cardLookup.get(w.card_id);
+  const reasons=[];
+  if(w.repair)reasons.push('需補洞');
+  if(w.blind)reasons.push('盲點');
+  if(w.fails)reasons.push(`錯 ${w.fails} 次`);
+  upsert(w.card_id,{
+   cardId:w.card_id,
+   q:w.q||full?.q||'',
+   a:full?.a||w.excerpt||'',
+   lesson:w.lesson||full?.lesson||'',
+   source:w.source||full?.source||'',
+   blind:!!w.blind,
+   repair:!!w.repair,
+   fails:Number(w.fails||0),
+   rule:w.rule||'',
+   reasons
+  });
+ }
+
+ for(const c of (p?.cards||[])){
+  if(c.blind||c.repair){
+   const reasons=[];
+   if(c.repair)reasons.push('需補洞');
+   if(c.blind)reasons.push('盲點');
+   upsert(c.id,{
+    cardId:c.id,q:c.q,a:c.a||'',lesson:c.lesson||'',source:c.source||'',
+    blind:!!c.blind,repair:!!c.repair,reasons
+   });
+  }
+ }
+
+ const cardIds=new Set((p?.cards||[]).map(c=>c.id));
+ for(const a of (S.attempts||[])){
+  const inSub=(p?.id&&a.packId===p.id)||(a.ids||[]).some(id=>cardIds.has(id));
+  if(!inSub)continue;
+  const isWeak=a.passed===false||a.verdict==='fail'||a.verdict==='partial'||(typeof a.score==='number'&&a.score<60)||!!a.gap;
+  if(!isWeak)continue;
+  const ids=(a.ids&&a.ids.length)?a.ids:[''];
+  for(const cid of ids){
+   const full=cardLookup.get(cid);
+   upsert(cid||a.topics?.join(' · '),{
+    cardId:cid,
+    q:full?.q||a.topics?.join(' · ')||'',
+    a:full?.a||'',
+    lesson:full?.lesson||'',
+    source:full?.source||'',
+    fails:1,
+    rule:a.gap||'',
+    reasons:[a.gap?`缺漏：${a.gap}`:'本機練習未達標']
+   });
+  }
+ }
+
+ return [...byId.values()].sort((a,b)=>(Number(b.repair)-Number(a.repair))||(Number(b.blind)-Number(a.blind))||(b.fails-a.fails));
+}
+
 function exportSubjectStats(p,analyticsData){
  const day=new Date().toISOString().slice(0,10);
  const db=p?.term||'Offline';
@@ -1473,6 +1561,7 @@ function exportSubjectStats(p,analyticsData){
   if(p?.id&&a.packId===p.id)return true;
   return (a.ids||[]).some(id=>cardIds.has(id));
  });
+ const weaknessCards=collectWeaknessCards(p,analyticsData);
  const payload={
   exportedAt:new Date().toISOString(),
   subject:{
@@ -1484,6 +1573,8 @@ function exportSubjectStats(p,analyticsData){
    dueCards:p?.due??0,
    lessons:p?.lessons||[]
   },
+  weaknessCount:weaknessCards.length,
+  weaknessCards,
   analytics:analyticsData?{
    totals:analyticsData.totals||{},
    calibration:analyticsData.calibration||null,
@@ -1501,7 +1592,7 @@ function exportSubjectStats(p,analyticsData){
  a.download=`${safe}_stats_${day}.json`;
  a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
- flash(`已匯出「${p?.title||course}」統計報告。`);
+ flash(`已匯出「${p?.title||course}」統計報告（含 ${weaknessCards.length} 張薄弱卡片）。`);
 }
 
 /* ================================================================
@@ -1887,9 +1978,13 @@ function ensureVoice(){
    const btn=$('voice-rec-btn'),clk=$('voice-clock');
    if(btn){
     btn.className='btn sm '+(voiceRec.recording?'rec-live':'soft');
-    btn.textContent=voiceRec.connecting?'連線中…':voiceRec.recording?'停止錄音':'語音作答';
+    btn.textContent=voiceRec.connecting?'連接 Mac mini…':voiceRec.recording?'停止錄音':'語音作答';
    }
-   if(clk)clk.textContent=voiceRec.recording||voiceRec.busy()?voiceRec.time():'';
+   if(clk){
+    clk.textContent=voiceRec.recording
+     ? `已連 Mac mini · ${voiceRec.time()}`
+     : voiceRec.busy()?`轉寫緊 · ${voiceRec.time()}`:'';
+   }
   }
  });
  return voiceRec;
