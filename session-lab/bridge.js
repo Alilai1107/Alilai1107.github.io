@@ -81,6 +81,7 @@
     disagree(payload) { return req('/sessionlab/disagree', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
     saveNotes(id, notes) { return req('/sessionlab/notes', { method: 'POST', body: JSON.stringify({ session_id: id, notes }) }, 15000); },
     cloudText(id) { return req('/sessionlab/cloud/' + encodeURIComponent(id), { method: 'GET' }, 15000); },
+    cloudJson(id) { return reqText('/sessionlab/cloud/' + encodeURIComponent(id) + '?format=json'); },
     groups(lang) { return req('/sessionlab/group?lang=' + encodeURIComponent(lang), { method: 'GET' }, 10000); },
     groupStart(payload) { return req('/sessionlab/group/start', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
     groupTurn(payload) { return req('/sessionlab/group/turn', { method: 'POST', body: JSON.stringify(payload) }, 180000); },

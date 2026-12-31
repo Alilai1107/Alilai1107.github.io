@@ -78,8 +78,8 @@
   msgEl.textContent = text || '';
   if (text) msgEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
  }
- function downloadMd(filename, content) {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+ function downloadMd(filename, content, type = 'text/markdown') {
+  const blob = new Blob([content], { type: type + ';charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -660,6 +660,12 @@
   });
   if (opts.onExport) btn(act, '匯出 Markdown', async () => {
    try { await saveNotes(run, PREP); await opts.onExport(); } catch (err) { st.textContent = err.message; }
+  });
+  btn(act, '下載全部數據', async () => {
+   try {
+    await saveNotes(run, PREP);
+    downloadMd(`sessionlab-${run.sessionId}.json`, await state.bridge.cloudJson(run.sessionId), 'application/json');
+   } catch (err) { st.textContent = err.message; }
   });
  }
 
