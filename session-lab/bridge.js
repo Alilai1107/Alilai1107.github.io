@@ -67,15 +67,23 @@
    const api = {
     base,
     models: Array.isArray(info.models) ? info.models : [],
-    defaultModel: info.default_model || 'qwen3.5:9b',
+    defaultModel: info.default_model || 'gemma4:12b',
+    graderModel: info.grader_model || '',
     whisperReady: !!info.whisper_ready,
     sessionsCount: info.sessions_count || 0,
     cases() { return req('/sessionlab/cases', { method: 'GET' }, 10000); },
     start(payload) { return req('/sessionlab/start', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
     turn(payload) { return req('/sessionlab/turn', { method: 'POST', body: JSON.stringify(payload) }, 120000); },
-    debrief(payload) { return req('/sessionlab/debrief', { method: 'POST', body: JSON.stringify(payload) }, 120000); },
+    debrief(payload) { return req('/sessionlab/debrief', { method: 'POST', body: JSON.stringify(payload) }, 240000); },
     practice(lang) { return req('/sessionlab/practice?lang=' + encodeURIComponent(lang), { method: 'GET' }, 10000); },
     practiceCheck(payload) { return req('/sessionlab/practice/check', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
+    practiceGrade(payload) { return req('/sessionlab/practice/grade', { method: 'POST', body: JSON.stringify(payload) }, 60000); },
+    disagree(payload) { return req('/sessionlab/disagree', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
+    saveNotes(id, notes) { return req('/sessionlab/notes', { method: 'POST', body: JSON.stringify({ session_id: id, notes }) }, 15000); },
+    cloudText(id) { return req('/sessionlab/cloud/' + encodeURIComponent(id), { method: 'GET' }, 15000); },
+    groups(lang) { return req('/sessionlab/group?lang=' + encodeURIComponent(lang), { method: 'GET' }, 10000); },
+    groupStart(payload) { return req('/sessionlab/group/start', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
+    groupTurn(payload) { return req('/sessionlab/group/turn', { method: 'POST', body: JSON.stringify(payload) }, 180000); },
     redo(payload) { return req('/sessionlab/redo', { method: 'POST', body: JSON.stringify(payload) }, 15000); },
     openSession(id) { return req('/sessionlab/session/' + encodeURIComponent(id), { method: 'GET' }, 15000); },
     history() { return req('/sessionlab/history', { method: 'GET' }, 15000); },
@@ -112,7 +120,7 @@
      return req('/sessionlab/observe/analyze', {
       method: 'POST',
       body: JSON.stringify({ modality, lang: lang || 'yue', use_llm: !!useLlm, model, transcript })
-     }, 120000);
+     }, 240000);
     },
     // Load on page entry, release RAM when finished. keepalive lets it survive closing the tab.
     setModel(model, loaded) {

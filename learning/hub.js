@@ -581,20 +581,21 @@ async function drawDatabase(){
   return;
  }
 
- // Obsidian Sync Banner (exact endpoint: /docs/pull)
- if(changedDocs.length){
+ // Obsidian Sync Banner: edited, moved/renamed and new notes (/docs/sync)
+ const vaultDiff=[[changedDocs.length,'改咗內容'],[libCache.obsidian?.moved||0,'搬咗位或者改咗名'],[libCache.obsidian?.added||0,'新加']].filter(x=>x[0]);
+ if(vaultDiff.length){
   wrap.append(el('div',{class:'card tight warn-card row between'},
    el('div',{style:'min-width:0;flex:1'},
-    el('b',{},`Obsidian 有 ${changedDocs.length} 份文件更新咗`),
-    el('div',{class:'sub',style:'margin:0'},'同步會重新切片並更新向量索引')
+    el('b',{},'Obsidian 有改動'),
+    el('div',{class:'sub',style:'margin:0'},vaultDiff.map(([n,t])=>`${n} 份${t}`).join('、'))
    ),
    el('button',{type:'button',class:'btn sm warn',onclick:async(e)=>{
     e.currentTarget.disabled=true;
     flash('同步緊 Obsidian 改動…');
     try{
-     await api().docAction('pull',{ids:changedDocs.map(x=>x.id)});
+     const r=await api().docAction('sync',{});
      await fetchLibrary(true);await syncLiveCourses(true);
-     flash('Obsidian 改動已同步。');
+     flash(r.skipped?.length?'有檔案入唔到：'+r.skipped.join('；'):'Obsidian 改動已同步。',r.skipped?.length?'warn':undefined);
     }catch(err){flash('同步失敗：'+err.message,'err');}
     draw();
    }},'立即同步')
@@ -1252,7 +1253,7 @@ async function drawAdd(){
    el('label',{class:'dropzone'+(addForm.files.length?' has-files':'')},
     fileInput,
     el('b',{},addForm.files.length?`已揀 ${addForm.files.length} 個檔案`:'點擊揀選檔案（支援 .md / .txt / .pdf）'),
-    el('span',{class:'small'},addForm.files.length?addForm.files.map(f=>f.name).join('、'):'可一次過揀多份講義')
+    el('span',{class:'small'},addForm.files.length?addForm.files.map(f=>f.name).join('、'):'可一次過揀多份。PDF 會自動轉做 MD，掃描頁每頁要多幾秒')
    ),
    addForm.files.length?el('button',{type:'button',class:'btn sm ghost',onclick:()=>{addForm.files=[];draw();}},'清除已選檔案'):null
   ),
@@ -1315,7 +1316,7 @@ async function submitAddForm(){
  if(!files.length){flash('請至少揀一個檔案或者貼入文字。','warn');return;}
 
  addForm.busy=true;draw();
- flash('上傳緊並自動建立向量索引…');
+ flash(files.some(f=>/\.pdf$/i.test(f.name))?'上傳緊，PDF 轉緊做 MD…':'上傳緊並自動建立向量索引…');
  try{
   const res=await api().upload({
    database:db,

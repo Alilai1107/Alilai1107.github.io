@@ -339,3 +339,19 @@ button.stat-box small{display:block}
 .practice h2{margin:0}
 .practice .check-top{align-items:center}
 .check-top .pill{flex-shrink:0;white-space:nowrap}
+.check-item.maybe{border-left:4px solid var(--line-strong,#8a8f98)}
+.judge{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.judge .line-note{flex:1 1 220px}
+.judge.off .line-note{opacity:.7}
+.judge .btn-mini{flex:0 0 auto}
+.maybe-slot{margin:6px 0 12px}
+.btn-mini.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.talk-row{display:grid;grid-template-columns:minmax(110px,170px) 1fr 44px;gap:10px;align-items:center;margin:6px 0}
+.talk-bar{height:10px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden}
+.talk-bar div{height:100%;background:#8a8f98}
+.talk-bar .me{background:var(--ink)}
+.talk-row b{text-align:right;font-variant-numeric:tabular-nums}
+.group-members{margin:6px 0 10px;padding-left:20px}
+.practice-sets{margin:10px 0 14px}
+@media(max-width:480px){.sub-tabs{flex-wrap:nowrap;gap:6px}.sub-tabs button{min-width:0;padding:8px 2px;font-size:13.5px}.review-tabs{gap:4px}.review-tabs button{font-size:12.5px;letter-spacing:0;white-space:nowrap}}
+.redo-actions+h3{margin-top:22px}

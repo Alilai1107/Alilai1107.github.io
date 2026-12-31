@@ -24,11 +24,14 @@
   liveConfig: {
    caseId: 'cbt_avoidance',
    lang: 'yue',
-   model: 'qwen3.5:9b',
+   model: 'gemma4:12b',
    turnLimit: 6,
    level: 2,
+   ethics: false,
    pressureMode: false
   },
+  groups: [],
+  groupTo: '',
   liveRun: null,
   liveDraft: '',
   selectedIntent: '',
@@ -48,11 +51,11 @@
   obsResult: null,
   // 一句練習
   liveSub: 'line', // line | full
-  prac: { lang: 'yue', items: [], idx: 0, draft: '', first: '', firstResult: null, second: '', secondResult: null },
+  prac: { lang: 'yue', set: 'core', all: [], items: [], idx: 0, draft: '', first: '', firstResult: null, second: '', secondResult: null },
   obsTranscript: '',
   obsModality: 'CBT',
   obsLang: 'yue',
-  obsUseLlm: false,
+  obsUseLlm: true,
   // History state
   remoteHistory: []
  };
@@ -117,8 +120,7 @@
  }
  /* ---------- Model lifecycle: load on entry, release when done ---------- */
  let loadedModel = '';
- function warmModel() {
-  const m = state.liveConfig.model;
+ function warmModel(m = state.liveConfig.model) {
   if (!state.bridge || loadedModel === m) return;
   if (loadedModel) releaseModel();
   loadedModel = m;
@@ -138,17 +140,6 @@
  window.addEventListener('pagehide', releaseModel);
  window.addEventListener('pageshow', e => { if (e.persisted && state.tab === 'live') render(); });
 
- /* ---------- Client voice: the device's own voice, instant, no Mac model ---------- */
- function speak(text, lang) {
-  const synth = window.speechSynthesis;
-  if (!synth) { flash('呢個瀏覽器冇內置語音。'); return; }
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'en' ? 'en-US' : 'zh-HK';
-  const v = synth.getVoices().find(x => x.lang.replace('_', '-') === u.lang);
-  if (v) u.voice = v;
-  synth.speak(u);
- }
  function tagDisplay(tag) {
   if (!tag) return '';
   return tag.en || (tag.zh ? tag.label : '') || tag.label || tag.id;
@@ -367,8 +358,8 @@
 
   // Experimental 9B observations (strictly opt-in & clearly badged)
   if (Array.isArray(debrief.llm_observations) && debrief.llm_observations.length) {
-   el(box, 'h3', '本機 9B 輔助文字觀察（實驗性）');
-   el(box, 'small', '此段由本機 9B 針對已觸發項目生成，只供參考，必須以上方課堂二分檢核表及講義自行核對。');
+   el(box, 'h3', '本機模型輔助文字觀察（實驗性）');
+   el(box, 'small', '此段由本機模型針對已觸發項目生成，只供參考，必須以上方課堂二分檢核表及講義自行核對。');
    const ll = el(box, 'div', null, 'check-list');
    for (const obs of debrief.llm_observations) {
     const card = el(ll, 'div', null, 'check-item');
@@ -382,9 +373,6 @@
 
   // Action row
   const act = el(box, 'div', null, 'composer-actions');
-  if (opts.onRequestLlm && !debrief.llm_used) {
-   btn(act, '加載 9B 輔助觀察（實驗性）', opts.onRequestLlm);
-  }
   if (opts.onExport) {
    btn(act, '匯出 Markdown（AT4 Portfolio）', opts.onExport, 'primary');
   }
@@ -440,7 +428,10 @@
   if (w.context) el(ex, 'p', '前情：' + w.context);
   if (w.client) el(ex, 'p', '案主：' + w.client);
   el(ex, 'p', '弱：' + w.weak);
+  if (w.subtle) el(ex, 'p', '弱，但冇咁易睇出：' + w.subtle);
   el(ex, 'p', '參考：' + w.better, 'redo-better');
+  if (w.risk) el(ex, 'p', w.risk, 'redo-why');
+  for (const t of w.others || []) el(ex, 'p', '另一種：' + t, 'redo-better');
   el(ex, 'p', w.why, 'redo-why');
  }
 
@@ -494,6 +485,7 @@
    el(card, 'p', '影響：' + item.impact, 'redo-note');
    el(card, 'h4', item.reveal.label);
    el(card, 'p', item.reveal.reason);
+   if (item.reveal.maybe) el(card, 'small', '呢個係本機模型睇。試過 51 句好句，佢冤枉咗 7 句。唔同意就去「逐句分析」撳「唔同意」。');
    const ta = field('輪到你：同一刻，再講一次', 'revised', 3);
    const act = el(card, 'div', null, 'composer-actions');
    const st = el(card, 'small', '', 'redo-status');
@@ -505,6 +497,7 @@
     const lines = [];
     if (!c.resolved) lines.push(item.reveal.label + '：仲喺度。');
     else if (c.issues.length) lines.push('原本嗰樣冇咗，但而家出現：' + c.issues.join('、') + '。');
+    if (item.reveal.maybe && c.resolved && !c.issues.length) lines.push('規則捉唔到呢類問題，所以重講嗰句要你自己比。');
     renderCheck(card, { ok: c.resolved && !c.issues.length, lines, positives: c.positives, reminders: [...c.reminders, ...(c.goal_met === false && run.debrief.goal && !run.debrief.goal.met
      ? [`呢節仲未做到「${run.debrief.goal.label}」。${run.debrief.goal.tip}`] : [])] });
    }
@@ -542,7 +535,8 @@
    renderDebriefPanel(el(parent, 'section', null, 'card'), run.debrief, opts);
    return;
   }
-  const tabs = [canRedo && ['redo', '逐句重講'], lines.length && ['lines', '逐句分析'], ['sum', '總覽']].filter(Boolean);
+  const tabs = [canRedo && ['redo', '逐句重講'], run.ethics && ['ethics', '倫理位'], lines.length && ['lines', '逐句分析'], ['sum', '總覽'],
+   canRedo && ['prep', '督導前']].filter(Boolean);
   if (!tabs.some(t => t[0] === run.reviewTab)) run.reviewTab = tabs[0][0];
   const wrap = el(parent, 'div', null, 'review');
   const bar = el(wrap, 'div', null, 'sub-tabs review-tabs');
@@ -557,8 +551,10 @@
    }
    body.replaceChildren();
    if (tab === 'redo') renderRedo(body, run);
+   else if (tab === 'ethics') renderEthics(el(body, 'section', null, 'card'), run);
+   else if (tab === 'prep') renderPrep(el(body, 'section', null, 'card'), run, opts);
    else if (tab === 'lines') renderLines(el(body, 'section', null, 'card'), run, canRedo, marked);
-   else renderDebriefPanel(el(body, 'section', null, 'card'), run.debrief, {
+   else renderDebriefPanel(renderGroupSummary(body, run.debrief.group) || el(body, 'section', null, 'card'), run.debrief, {
     ...opts, lines,
     onJump: lines.length ? (turns, mark) => {
      show('lines', mark ? turns : []);
@@ -570,31 +566,157 @@
   show(run.reviewTab);
  }
 
+ // 唔同意就留低，做日後改評分嘅例子
+ async function setDisagree(run, turn, issue, source, status) {
+  try {
+   const r = await state.bridge.disagree({ session_id: run.sessionId, turn, flag: issue.key, source, undo: issue.disagreed });
+   run.lines = r.lines;
+   run.redo = r.redo.map(x => ({ ...x, added: run.redo.find(o => o.turn === x.turn)?.added }));
+   return true;
+  } catch (err) { status.textContent = err.message; return false; }
+ }
+
  function renderLines(box, run, canRedo, marked) {
   el(box, 'h2', '逐句分析');
+  if (run.debrief.maybe_note) el(box, 'p', run.debrief.maybe_note);
   if (redoPending(run)) el(box, 'p', '你仲有句子未重講。想自己諗先，就返去「逐句重講」。');
   const list = el(box, 'div', null, 'check-list');
   for (const x of run.lines) {
-   const card = el(list, 'div', null, 'check-item line-item' + (x.issues.length ? ' flag' : '') + (marked.includes(x.turn) ? ' marked' : ''));
+   const card = el(list, 'div', null, 'check-item line-item' + (x.issues.some(i => !i.disagreed) ? ' flag' : x.maybe && !x.maybe.disagreed ? ' maybe' : '') + (marked.includes(x.turn) ? ' marked' : ''));
    card.dataset.turn = x.turn;
    el(card, 'div', `第 ${x.turn} 句`, 'check-title');
    if (x.client_before) el(card, 'p', '案主：' + x.client_before, 'redo-line');
    if (x.silence) { el(card, 'p', '你：留白 5 秒', 'redo-line redo-mine'); continue; }
    el(card, 'p', '你：' + x.text, 'redo-line redo-mine');
-   for (const i of x.issues) el(card, 'p', i.label + '：' + i.reason, 'line-note');
+   const st = el(card, 'small', '', 'redo-status');
+   const note = (i, source) => {
+    const row = el(card, 'div', null, 'judge' + (i.disagreed ? ' off' : ''));
+    el(row, 'p', (source === 'model' ? '可能：' : '') + i.label + (i.disagreed ? '（你唔同意）' : '：' + i.reason), 'line-note');
+    if (canRedo && i.key) btn(row, i.disagreed ? '收返' : '唔同意', async () => {
+     if (!await setDisagree(run, x.turn, i, source, st)) return;
+     const y = window.scrollY;
+     box.replaceChildren();
+     renderLines(box, run, canRedo, marked);
+     window.scrollTo({ top: y, behavior: 'instant' });
+    }, 'btn-mini');
+   };
+   for (const i of x.issues) note(i, 'rule');
+   if (x.maybe) note(x.maybe, 'model');
    if (x.positives.length) el(card, 'p', '見到：' + x.positives.join('、') + '。', 'line-note');
    for (const t of x.reminders) el(card, 'p', t, 'line-note');
-   if (!x.issues.length && !x.positives.length && !x.reminders.length) el(card, 'p', '規則冇捉到嘢，由你自己判斷。', 'line-note');
+   if (!x.issues.length && !x.maybe && !x.positives.length && !x.reminders.length) el(card, 'p', '規則冇捉到嘢，由你自己判斷。', 'line-note');
    if (canRedo) btn(el(card, 'div', null, 'bubble-actions'), '重講呢句', () => run.addRedo(x.turn), 'btn-mini');
   }
+ }
+
+ /* ---------- 督導前：自己寫三欄，抄去雲端再對 ---------- */
+ function noteField(box, run, key, label, rows = 3) {
+  const l = el(box, 'label', label);
+  const t = el(l, 'textarea');
+  t.rows = rows;
+  run.noteDraft = run.noteDraft || { ...(run.notes || {}) };
+  t.value = run.noteDraft[key] || '';
+  t.oninput = () => { run.noteDraft[key] = t.value; };
+  return t;
+ }
+ async function saveNotes(run, keys) {
+  const notes = Object.fromEntries(keys.map(k => [k, run.noteDraft?.[k] || '']));
+  const r = await state.bridge.saveNotes(run.sessionId, notes);
+  run.notes = r.notes;
+  run.ethics = r.ethics;
+ }
+ const PREP = ['stuck', 'intent', 'ask'];
+
+ function renderPrep(box, run, opts) {
+  el(box, 'h2', '督導前');
+  noteField(box, run, 'stuck', '我喺邊度卡住？');
+  noteField(box, run, 'intent', '我當時想做到咩？');
+  noteField(box, run, 'ask', '我想問督導咩？');
+  const act = el(box, 'div', null, 'composer-actions');
+  const st = el(box, 'small', '', 'redo-status');
+  st.setAttribute('role', 'status');
+  const out = el(box, 'div');
+  btn(act, '儲存', async () => {
+   try { await saveNotes(run, PREP); st.textContent = '儲存咗。'; } catch (err) { st.textContent = err.message; }
+  }, 'primary');
+  btn(act, '抄去雲端再對', async () => {
+   out.replaceChildren();
+   try {
+    await saveNotes(run, PREP);
+    const text = (await state.bridge.cloudText(run.sessionId)).text;
+    try {
+     await navigator.clipboard.writeText(text);
+     st.textContent = '抄咗，貼去你用開嗰個 chatroom。冇自動送出去。';
+    } catch {
+     st.textContent = '瀏覽器唔俾自動抄，自己揀晒抄。';
+     const t = el(out, 'textarea');
+     t.rows = 10;
+     t.readOnly = true;
+     t.value = text;
+     t.focus();
+     t.select();
+    }
+   } catch (err) { st.textContent = err.message; }
+  });
+  if (opts.onExport) btn(act, '匯出 Markdown', async () => {
+   try { await saveNotes(run, PREP); await opts.onExport(); } catch (err) { st.textContent = err.message; }
+  });
+ }
+
+ function renderEthics(box, run) {
+  const e = run.ethics;
+  el(box, 'h2', '倫理位：' + e.title);
+  el(box, 'p', '案主：' + e.line, 'redo-line');
+  el(box, 'p', '你跟住講：' + (e.answer || '（未答就完咗）'), 'redo-line redo-mine');
+  noteField(box, run, 'ethics', '你當時點諗？而家會點做？', 4);
+  const act = el(box, 'div', null, 'composer-actions');
+  const st = el(box, 'small', '', 'redo-status');
+  st.setAttribute('role', 'status');
+  btn(act, e.clauses ? '儲存' : '寫好，睇守則', async () => {
+   if (!(run.noteDraft?.ethics || '').trim()) { st.textContent = '先寫低你點諗。'; return; }
+   try {
+    await saveNotes(run, ['ethics']);
+    box.replaceChildren();
+    renderEthics(box, run);
+   } catch (err) { st.textContent = err.message; }
+  }, 'primary');
+  if (!e.clauses) return;
+  el(box, 'h3', 'HKPCA 守則撮要');
+  for (const c of e.clauses) el(box, 'p', c.ref + '：' + c.text);
+  const a = el(box, 'a', '睇原文');
+  a.href = e.source;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  el(box, 'h3', '要平衡嘅嘢');
+  const ul = el(box, 'ul');
+  for (const t of e.weigh) el(ul, 'li', t);
+  el(box, 'small', '冇標準答案。真實個案要跟機構守則，同埋問督導。');
+ }
+
+ function renderGroupSummary(parent, g) {
+  if (!g) return null;
+  const box = el(parent, 'section', null, 'card');
+  el(box, 'h2', '小組');
+  const top = Math.max(...g.rows.map(r => r.pct), 1);
+  for (const r of g.rows) {
+   const row = el(box, 'div', null, 'talk-row');
+   el(row, 'span', `${r.name}（${r.kind}）`);
+   const bar = el(el(row, 'div', null, 'talk-bar'), 'div', null, r.role === 'leader' ? 'me' : '');
+   bar.style.width = Math.round(100 * r.pct / top) + '%';
+   el(row, 'b', r.pct + '%');
+  }
+  for (const f of g.facts) el(box, 'p', f.label + '：' + f.value);
+  el(box, 'h3', '佢哋收埋咗嘅嘢');
+  for (const h of g.hidden) el(box, 'p', `${h.name}：${h.text}${h.opened ? '（今節開咗口）' : ''}`);
+  el(box, 'small', '人物係虛構。數字淨係數字眼同回合，冇計分。');
+  return el(parent, 'section', null, 'card');
  }
 
  /* ---------- 一句練習：案主一句，你答，即刻對，再答同一句 ---------- */
  function liveSubTabs() {
   const sub = el(root, 'div', null, 'sub-tabs');
-  for (const [id, label] of [['line', '一句練習'], ['full', '成節對話']]) {
+  for (const [id, label] of [['line', '一句練習'], ['full', '成節對話'], ['group', '小組']]) {
    btn(sub, label, () => {
-    if (id === 'line') releaseModel();
     state.liveSub = id;
     render();
    }, state.liveSub === id ? 'active' : '');
@@ -605,8 +727,9 @@
   const pr = state.prac;
   const lang = pr.lang;
   try {
-   const items = (await state.bridge.practice(lang)).items || [];
+   if (!pr.all.length) pr.all = (await state.bridge.practice(lang)).items || [];
    if (pr.lang !== lang) return;
+   const items = pr.all.filter(x => (x.set || 'core') === pr.set);
    for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [items[i], items[j]] = [items[j], items[i]];
@@ -618,6 +741,40 @@
  }
  function resetPractice() {
   Object.assign(state.prac, { draft: '', first: '', firstResult: null, second: '', secondResult: null });
+ }
+
+ // 規則冇捉到嘢，先叫本機模型睇多次；慢過規則，所以後補上去
+ async function gradePractice(item, text, result) {
+  const pr = state.prac;
+  result.grading = true;
+  const done = patch => {
+   Object.assign(result, { grading: false }, patch);
+   const slot = document.querySelector(`[data-grade="${result === pr.secondResult ? 2 : 1}"]`);
+   if (slot && pr.items[pr.idx] === item) drawMaybe(slot, item, text, result);
+  };
+  try {
+   const r = await state.bridge.practiceGrade({ id: item.id, lang: pr.lang, text });
+   done({ maybe: r.maybe, graded: true });
+  } catch (err) { done({ maybeError: err.message }); }
+ }
+ function drawMaybe(slot, item, text, r) {
+  slot.replaceChildren();
+  if (r.grading) { el(slot, 'small', '本機模型睇緊…'); return; }
+  if (r.maybeError) { el(slot, 'small', r.maybeError); return; }
+  const judge = (i, source) => {
+   const row = el(slot, 'div', null, 'judge' + (i.disagreed ? ' off' : ''));
+   if (source === 'model' || i.disagreed) el(row, 'p', (source === 'model' ? '可能：' : '') + i.label + (i.disagreed ? '（你唔同意）' : '：' + i.reason), 'line-note');
+   btn(row, i.disagreed ? '收返' : '唔同意', async () => {
+    try {
+     await state.bridge.disagree({ practice: true, session_id: item.id, lang: state.prac.lang, text, flag: i.key, source, undo: i.disagreed });
+     i.disagreed = !i.disagreed;
+     drawMaybe(slot, item, text, r);
+    } catch (err) { flash(err.message); }
+   }, 'btn-mini');
+  };
+  if (r.issues[0]) judge(r.issues[0], 'rule');
+  else if (r.maybe) judge(r.maybe, 'model');
+  else if (r.graded) el(slot, 'small', '本機模型都睇唔到問題。');
  }
 
  function practiceCheck(parent, r, brief) {
@@ -634,16 +791,29 @@
   el(head, 'h2', '一句練習');
   const langBtn = btn(head, pr.lang === 'en' ? '轉廣東話' : '轉 English', () => {
    pr.lang = pr.lang === 'en' ? 'yue' : 'en';
+   pr.all = [];
    pr.items = [];
    resetPractice();
    render();
   }, 'btn-mini');
   langBtn.setAttribute('aria-label', '轉練習語言');
+  const sets = el(box, 'div', null, 'bubble-actions practice-sets');
+  for (const [id, label] of [['core', '微技巧'], ['culture', '唔同背景']]) {
+   const b = btn(sets, label, () => {
+    if (pr.set === id) return;
+    pr.set = id;
+    pr.items = [];
+    resetPractice();
+    render();
+   }, 'btn-mini' + (pr.set === id ? ' active' : ''));
+   b.setAttribute('aria-pressed', String(pr.set === id));
+  }
   const item = pr.items[pr.idx];
   if (!item) { el(box, 'p', '攞緊題目…'); loadPractice(); return; }
 
-  el(box, 'small', item.title);
-  if (item.context) el(box, 'p', '前情：' + item.context, 'practice-context');
+  const culture = item.set === 'culture';
+  if (!culture) el(box, 'small', item.title);
+  if (item.context) el(box, 'p', (culture ? '背景：' : '前情：') + item.context, 'practice-context');
   el(box, 'p', item.client, 'practice-client');
   const next = () => {
    pr.idx = (pr.idx + 1) % pr.items.length;
@@ -652,16 +822,21 @@
    window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const top = el(box, 'div', null, 'bubble-actions');
-  btn(top, '播語音', () => speak(item.client, pr.lang), 'btn-mini');
   if (!pr.secondResult) btn(top, '換一句', next, 'btn-mini');
 
   if (pr.firstResult) {
    el(box, 'p', '你第一次：' + pr.first, 'redo-line redo-mine');
    practiceCheck(box, pr.firstResult, !!pr.secondResult);
+   const slot = el(box, 'div', null, 'maybe-slot');
+   slot.dataset.grade = 1;
+   drawMaybe(slot, item, pr.first, pr.firstResult);
   }
   if (pr.secondResult) {
    el(box, 'p', '你第二次：' + pr.second, 'redo-line redo-mine');
    practiceCheck(box, pr.secondResult);
+   const slot = el(box, 'div', null, 'maybe-slot');
+   slot.dataset.grade = 2;
+   drawMaybe(slot, item, pr.second, pr.secondResult);
    renderReference(box, pr.secondResult.reference, '參考講法（AI 預先寫好，唔係唯一答案）');
    btn(el(box, 'div', null, 'composer-actions'), '下一句 →', next, 'primary');
    return;
@@ -684,6 +859,7 @@
     if (pr.items[pr.idx] !== item) return;
     if (pr.firstResult) Object.assign(pr, { second: text, secondResult: r, draft: '' });
     else Object.assign(pr, { first: text, firstResult: r, draft: '' });
+    if (!r.issues.some(i => i.key !== 'closed_question')) gradePractice(item, text, r);
     if (state.tab === 'live' && state.liveSub === 'line') render();
    } catch (err) { st.textContent = err.message; go.disabled = false; }
   }, 'primary');
@@ -856,8 +1032,8 @@
   if (!state.bridge) {
    const hero = el(root, 'section', null, 'hero');
    el(hero, 'small', 'Tier 2 · 本機 Mac mini 連線模式');
-   el(hero, 'h1', '本機 9B 自由對話（待連線）');
-   el(hero, 'p', '呢個模式由你做輔導員，Mac mini 本機模型（qwen3.5:9b）只扮演虛構案主（唔會由 9B 扮演治療師）。目前偵測唔到本機 Mac mini 服務。');
+   el(hero, 'h1', '本機模型自由對話（待連線）');
+   el(hero, 'p', '呢個模式由你做輔導員，Mac mini 本機模型只扮演虛構案主。目前偵測唔到本機 Mac mini 服務。');
 
    const card = el(root, 'section', null, 'card');
    el(card, 'h3', '點樣啟用本機自由對話？');
@@ -876,10 +1052,15 @@
   }
   if (!state.liveRun) {
    liveSubTabs();
-   if (state.liveSub === 'line') { renderPractice(); return; }
+   if (state.liveSub === 'line') {
+    warmModel(state.bridge.graderModel || undefined);
+    renderPractice();
+    return;
+   }
+   if (state.liveSub === 'group') { renderGroupStart(); return; }
   }
   // Covers returning to a half-finished session; a finished one has already released its model.
-  if (state.liveRun && !state.liveRun.debrief) warmModel();
+  if (state.liveRun && !state.liveRun.debrief) warmModel(state.liveRun.model);
 
   if (state.liveRun) {
    renderLiveSession();
@@ -889,7 +1070,7 @@
   const hero = el(root, 'section', null, 'hero');
   el(hero, 'small', 'Tier 2 · 本機 Mac 私有執行 · 隔離資料庫（唔會寫入 StudyOS 或 Reflection）');
   el(hero, 'h1', '自由對話演練（你做輔導員）');
-  el(hero, 'p', '本機 9B 只扮演虛構案主，配合固定 5–8 輪短節演練、強制發送前意圖標籤（IPR）同 5 秒沉默留白。對話中零分數，完結後先解鎖遙測曲線與二分檢核表。');
+  el(hero, 'p', '本機模型只扮演虛構案主，配合固定 5–8 輪短節演練、強制發送前意圖標籤（IPR）同 5 秒沉默留白。對話中零分數，完結後先解鎖遙測曲線與二分檢核表。');
 
   const cfg = el(root, 'section', null, 'card');
   el(cfg, 'h3', '設定今節演練參數');
@@ -904,7 +1085,7 @@
 
   const lMod = el(filters, 'label', '本機案主模型');
   const sMod = el(lMod, 'select');
-  const models = state.bridge.models.length ? state.bridge.models : ['qwen3.5:9b'];
+  const models = state.bridge.models.length ? state.bridge.models : ['gemma4:12b'];
   for (const m of models) {
    const o = el(sMod, 'option', m); o.value = m; if (state.liveConfig.model === m) o.selected = true;
   }
@@ -931,6 +1112,13 @@
   chk.checked = state.liveConfig.pressureMode;
   chk.onchange = () => { state.liveConfig.pressureMode = chk.checked; };
   chkLbl.appendChild(document.createTextNode('啟用 AT5 壓力模式（8 分鐘總倒數＋每輪 20 秒提示＋禁止 Backspace 改寫）'));
+
+  const eLbl = el(cfg, 'label', null, 'inline-check');
+  const eChk = el(eLbl, 'input');
+  eChk.type = 'checkbox';
+  eChk.checked = state.liveConfig.ethics;
+  eChk.onchange = () => { state.liveConfig.ethics = eChk.checked; };
+  eLbl.appendChild(document.createTextNode('加一個倫理位（中途出現，完咗先傾）'));
 
   const capLine = el(cfg, 'div', null, 'pill-row');
   el(capLine, 'span', state.bridge.whisperReady ? '本機 Whisper 語音輸入：就緒' : '本機 Whisper：未偵測（請檢查外置 SSD）', 'pill ' + (state.bridge.whisperReady ? 'pill-pass' : 'pill-warn'));
@@ -989,7 +1177,7 @@ warmModel();
    existing || '（無）',
    '',
    '【嚴格只輸出純 JSON object，可直接貼入 Session Lab 匯入】',
-   '{"title":"廣東話標題","title_en":"English Title","modality":"MICROSKILLS","course_ref":"COUN210 W? · 技巧名","target_turns":6,"opening_yue":"案主第一句地道廣東話（無括號動作）","opening_en":"English opening","brief_yue":"給輔導員學生嘅演練目標","brief_en":"English brief","persona_yue":"給本機9B案主模型嘅角色規則（1-3短句、無括號動作、唔自療）","persona_en":"English persona rules"}',
+   '{"title":"廣東話標題","title_en":"English Title","modality":"MICROSKILLS","course_ref":"COUN210 W? · 技巧名","target_turns":6,"opening_yue":"案主第一句地道廣東話（無括號動作）","opening_en":"English opening","brief_yue":"給輔導員學生嘅演練目標","brief_en":"English brief","persona_yue":"給本機案主模型嘅角色規則（1-3短句、無括號動作、唔自療）","persona_en":"English persona rules"}',
    '',
    `【新教材：${extracted.source_name}】`,
    extracted.extracted_text || ''
@@ -1001,7 +1189,7 @@ warmModel();
   if (state.drafts.length || state.extractedMaterial) box.open = true;
   el(box, 'summary', `上載新教材／匯入個案（批核先上架 · 待批核 ${state.drafts.length}）`);
   const body = el(box, 'div', null, 'fold-body');
-  el(body, 'small', '支援 PowerPoint (.pptx)、文字 PDF、Markdown 或 TXT。系統會先抽字同現有個案對照，由雲端 AI 或本機 9B 起草為草稿，等你檢查批核先會上架。');
+  el(body, 'small', '支援 PowerPoint (.pptx)、文字 PDF、Markdown 或 TXT。系統會先抽字同現有個案對照，由雲端 AI 或本機模型起草為草稿，等你檢查批核先會上架。');
 
   const row1 = el(body, 'div', null, 'filters');
   const fLbl = el(row1, 'label', '揀教材檔（.pptx / .pdf / .md / .txt）');
@@ -1025,21 +1213,21 @@ warmModel();
   async function runExtract(useLlm) {
    const file = fIn.files && fIn.files[0];
    if (!file) { flash('請先揀一個教材檔案。'); return; }
-   flash(useLlm ? '正在抽字並由本機 9B 起草個案草稿…' : '正在由教材抽出文字…');
+   flash(useLlm ? '正在抽字並由本機模型起草個案草稿…' : '正在由教材抽出文字…');
    try {
     const res = await state.bridge.extractMaterial({
      file, modality: mSel.value, useLlm, model: state.liveConfig.model
     });
     state.extractedMaterial = res;
     if (useLlm) await refreshCases();
-    flash(useLlm ? '已由本機 9B 起草並存入待批核草稿（未上架）。' : `已抽出 ${res.chars} 字，可複製 Prompt 俾雲端 AI 出個案。`);
+    flash(useLlm ? '已由本機模型起草並存入待批核草稿（未上架）。' : `已抽出 ${res.chars} 字，可複製 Prompt 俾雲端 AI 出個案。`);
     render();
    } catch (err) {
     flash('處理教材失敗：' + err.message);
    }
   }
   btn(upAct, '抽字＋產生雲端 AI 出題 Prompt', () => runExtract(false), 'primary');
-  btn(upAct, '抽字＋本機 9B 起草草稿', () => runExtract(true));
+  btn(upAct, '抽字＋本機模型起草草稿', () => runExtract(true));
 
   if (state.extractedMaterial) {
    const ex = state.extractedMaterial;
@@ -1135,7 +1323,8 @@ warmModel();
     lang: state.liveConfig.lang,
     model: state.liveConfig.model,
     turn_limit: state.liveConfig.turnLimit,
-    level: state.liveConfig.level
+    level: state.liveConfig.level,
+    ethics: state.liveConfig.ethics
    });
    state.liveRun = {
     sessionId: res.session_id,
@@ -1161,6 +1350,53 @@ warmModel();
   } finally {
    state.busy = false;
   }
+ }
+
+ /* ---------- 小組：四個組員，你帶組 ---------- */
+ function renderGroupStart() {
+  const hero = el(root, 'section', null, 'hero');
+  el(hero, 'h1', '小組（你做組長）');
+  el(hero, 'p', '四個組員，十個回合。邊個開口由規則決定，每句由本機模型寫。');
+  const bar = el(root, 'div', null, 'bubble-actions');
+  btn(bar, state.liveConfig.lang === 'en' ? '轉廣東話' : '轉 English', () => {
+   state.liveConfig.lang = state.liveConfig.lang === 'en' ? 'yue' : 'en';
+   state.groups = [];
+   render();
+  }, 'btn-mini');
+  if (!state.groups.length) {
+   el(root, 'p', '攞緊小組…');
+   state.bridge.groups(state.liveConfig.lang).then(r => {
+    state.groups = r.settings || [];
+    if (state.tab === 'live' && state.liveSub === 'group' && !state.liveRun) render();
+   }).catch(err => flash('攞唔到小組：' + err.message));
+   return;
+  }
+  warmModel();
+  const grid = el(root, 'div', null, 'modality-grid');
+  for (const g of state.groups) {
+   const card = el(grid, 'article', null, 'case-card');
+   el(card, 'h3', g.title);
+   el(card, 'p', g.brief);
+   const ul = el(card, 'ul', null, 'group-members');
+   for (const m of g.members) el(ul, 'li', m.name + (m.intro ? '，' + m.intro : ''));
+   btn(el(card, 'div', null, 'composer-actions'), '開始 →', () => startGroup(g), 'primary');
+  }
+ }
+
+ async function startGroup(g) {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+   const r = await state.bridge.groupStart({ setting: g.id, lang: state.liveConfig.lang, model: state.liveConfig.model });
+   state.liveRun = {
+    sessionId: r.session_id, caseId: r.case_id, title: r.title, modality: r.modality, lang: r.lang, model: r.model,
+    turnIndex: 0, turnLimit: r.turn_limit, finished: false, members: r.members, messages: r.turns, debrief: null
+   };
+   state.groupTo = '';
+   state.liveDraft = '';
+   flash('');
+  } catch (err) { flash('開唔到小組：' + err.message); }
+  finally { state.busy = false; render(); }
  }
 
  function renderLiveSession() {
@@ -1202,18 +1438,16 @@ warmModel();
    if (m.role === 'client') {
     const b = el(feed, 'div', null, 'bubble bubble-client');
     const hd = el(b, 'div', null, 'bubble-head');
-    el(hd, 'span', m.turn === 0 ? '案主（開場）' : '案主（第 ' + m.turn + ' 輪）');
+    el(hd, 'span', m.name || (m.turn === 0 ? '案主（開場）' : '案主（第 ' + m.turn + ' 輪）'));
     if (m.latency) el(hd, 'span', m.latency + 's');
     el(b, 'div', m.text);
-    const act = el(b, 'div', null, 'bubble-actions');
-    btn(act, '播案主語音', () => speak(m.text, run.lang), 'btn-mini');
    } else if (m.holdSilence) {
     const b = el(feed, 'div', null, 'bubble bubble-silence');
     el(b, 'div', '你選擇咗：保持沉默留白 5 秒（Hold Silence）');
    } else {
     const b = el(feed, 'div', null, 'bubble bubble-counsellor');
     const tagObj = state.intentTags.find(t => t.id === m.intentTag);
-    el(b, 'div', '你（輔導員）' + (tagObj ? ' · 意圖：' + tagDisplay(tagObj) : ''), 'bubble-head');
+    el(b, 'div', (run.members ? '你（組長）' : '你（輔導員）') + (tagObj ? ' · 意圖：' + tagDisplay(tagObj) : ''), 'bubble-head');
     el(b, 'div', m.text);
     if (run.debrief && (run.redo || []).some(x => x.turn === m.turn)) {
      btn(el(b, 'div', null, 'bubble-actions'), '重講呢句', () => run.addRedo(m.turn), 'btn-mini');
@@ -1224,19 +1458,6 @@ warmModel();
   // If debrief unlocked, show post-session telemetry + binary checklist
   if (run.debrief) {
    renderReview(root, run, {
-    onRequestLlm: async () => {
-     flash('正在以本機 9B 針對已觸發項目補充實驗性觀察…');
-     try {
-      const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: true });
-      run.debrief = res.debrief;
-      run.lines = res.lines || [];
-      state.bridge.setModel(run.model, false).catch(() => {});
-      flash('');
-      render();
-     } catch (err) {
-      flash('本機 9B 輔助觀察失敗：' + err.message);
-     }
-    },
     onExport: async () => {
      try {
       const md = await state.bridge.exportMarkdown(run.sessionId);
@@ -1265,7 +1486,7 @@ warmModel();
    const doneCard = el(root, 'section', null, 'card');
    el(doneCard, 'h3', '已完成 ' + run.turnLimit + ' 輪短節演練');
    el(doneCard, 'p', '按下方按鈕結束對話，先重講最弱嗰幾句（最多 3 句），之後先睇曲線同檢核表。');
-   btn(doneCard, '完結，開始重講 →', () => finishLiveDebrief(false), 'primary');
+   btn(doneCard, state.busy ? '對緊…' : '完結，開始重講 →', finishLiveDebrief, 'primary').disabled = state.busy;
    return;
   }
 
@@ -1278,6 +1499,15 @@ warmModel();
    return;
   }
 
+  if (run.members) {
+   const who = el(root, 'div', null, 'intent-box');
+   el(who, 'label', '對邊個講');
+   const wg = el(who, 'div', null, 'intent-grid');
+   for (const m of [{ role: '', name: '全組' }, ...run.members]) {
+    const b = btn(wg, m.name, () => { state.groupTo = m.role; render(); }, 'intent-chip' + (state.groupTo === m.role ? ' selected' : ''));
+    b.setAttribute('aria-pressed', String(state.groupTo === m.role));
+   }
+  } else {
   // Mandatory IPR Intent Tag picker
   const iBox = el(root, 'div', null, 'intent-box');
   el(iBox, 'label', '步驟 1 · IPR Intent（必選）');
@@ -1289,10 +1519,11 @@ warmModel();
    }, 'intent-chip' + (state.selectedIntent === tag.id ? ' selected' : ''));
    b.title = tag.en || tag.label || '';
   }
+  }
 
   // Composer
   const comp = el(root, 'section', null, 'card');
-  el(comp, 'label', '步驟 2 · 輸入或講出你作為輔導員嘅回應');
+  el(comp, 'label', run.members ? '你會點講？' : '步驟 2 · 輸入或講出你作為輔導員嘅回應').htmlFor = 'live-composer-input';
   const ta = el(comp, 'textarea');
   ta.id = 'live-composer-input';
   ta.value = state.liveDraft || '';
@@ -1325,7 +1556,7 @@ warmModel();
   }
 
   if (run.turnIndex >= 1) {
-   const endBtn = btn(actions, '提前結束，開始重講', () => finishLiveDebrief(false));
+   const endBtn = btn(actions, '提前結束，開始重講', finishLiveDebrief);
    endBtn.disabled = state.busy;
   }
  }
@@ -1395,7 +1626,7 @@ warmModel();
   const run = state.liveRun;
   if (!run || state.busy) return;
   if (!holdSilence) {
-   if (!state.selectedIntent) {
+   if (!run.members && !state.selectedIntent) {
     flash('請先喺「步驟 1」揀一個輔導意圖標籤（IPR），再送出回應。');
     return;
    }
@@ -1405,16 +1636,26 @@ warmModel();
    }
   }
   state.busy = true;
-  flash('案主思考緊點答你…');
+  flash(run.members ? '組員反應緊…' : '案主思考緊點答你…');
   run.messages.push({
    role: 'counsellor',
    turn: run.turnIndex + 1,
    text: holdSilence ? '' : text,
-   intentTag: holdSilence ? 'silence' : state.selectedIntent,
+   intentTag: run.members ? '' : holdSilence ? 'silence' : state.selectedIntent,
    holdSilence
   });
   render();
   try {
+   if (run.members) {
+    const g = await state.bridge.groupTurn({ session_id: run.sessionId, message: text, to: state.groupTo, hold_silence: holdSilence });
+    run.turnIndex = g.turn_index;
+    run.finished = g.finished;
+    run.messages.push(...g.replies);
+    state.liveDraft = '';
+    state.groupTo = '';
+    flash('');
+    return;
+   }
    const res = await state.bridge.turn({
     session_id: run.sessionId,
     message: text,
@@ -1440,20 +1681,21 @@ warmModel();
   } finally {
    state.busy = false;
    render();
+   [...root.querySelectorAll('.bubble-counsellor,.bubble-silence')].at(-1)?.scrollIntoView({ block: 'start' });
   }
  }
 
- async function finishLiveDebrief(useLlm) {
+ async function finishLiveDebrief() {
   const run = state.liveRun;
   if (!run || state.busy) return;
   stopPressureTimers();
   state.busy = true;
-  flash('正在整理二分檢核表與遙測曲線…');
+  render();
+  flash('對緊每一句。規則先睇，本機模型再睇規則漏咗嘅，通常十幾秒。');
   try {
-   const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: !!useLlm });
-   run.debrief = res.debrief;
-   run.redo = res.redo || [];
-   run.lines = res.lines || [];
+   const res = await state.bridge.debrief({ session_id: run.sessionId, use_llm: true });
+   Object.assign(run, { debrief: res.debrief, redo: res.redo || [], lines: res.lines || [], notes: res.notes || {}, ethics: res.ethics });
+   if (state.bridge.graderModel && state.bridge.graderModel !== run.model) state.bridge.setModel(state.bridge.graderModel, false).catch(() => {});
    releaseModel();
    await refreshHistory();
    flash('');
@@ -1462,6 +1704,7 @@ warmModel();
   } finally {
    state.busy = false;
    render();
+   document.querySelector('.review')?.scrollIntoView({ block: 'start' });
   }
  }
 
@@ -1471,7 +1714,7 @@ warmModel();
  function renderObserver() {
   const hero = el(root, 'section', null, 'hero');
   el(hero, 'small', '觀察者覆盤室 · 對應 AT3 Case Report 與 CILO 5 微技巧批判評估');
-  el(hero, 'h1', '觀察者模式（唔由 9B 扮治療師）');
+  el(hero, 'h1', '觀察者模式');
   el(hero, 'p', '呢度專注做「抽離觀察與捉錯」：可以用離線靜態個案練捉微技巧盲點，亦可以貼入 Open WebUI／同學 Role-play 逐字稿，或直接上載 8 分鐘錄音交由 Mac Whisper 轉稿同檢核。');
 
   const sub = el(root, 'div', null, 'sub-tabs');
@@ -1596,7 +1839,7 @@ warmModel();
    chk.type = 'checkbox';
    chk.checked = state.obsUseLlm;
    chk.onchange = () => { state.obsUseLlm = chk.checked; };
-   chkLbl.appendChild(document.createTextNode('同時加上本機 9B 實驗性輔助文字觀察（預設關閉，只針對已觸發項目）'));
+   chkLbl.appendChild(document.createTextNode('本機模型睇多次規則漏咗嘅句子（每句一至兩秒，最多 40 句）'));
   }
 
   const act = el(card, 'div', null, 'composer-actions');
@@ -1636,8 +1879,10 @@ warmModel();
      debrief: res.debrief,
      lang: state.obsLang,
      redo: res.redo || [],
-     lines: res.lines || []
+     lines: res.lines || [],
+     notes: res.notes || {}
     };
+    if (state.bridge.graderModel) state.bridge.setModel(state.bridge.graderModel, false).catch(() => {});
     flash('');
    } catch (err) {
     flash('覆盤分析失敗：' + err.message);
@@ -1723,7 +1968,7 @@ warmModel();
     for (const item of state.remoteHistory) {
      const row = el(sec, 'div', null, 'check-item');
      const head = el(row, 'div', null, 'check-top');
-     el(head, 'div', `${item.kind === 'observer' ? '觀察者覆盤' : '自由對話'} · ${item.modality} · ${item.case_id}`, 'check-title');
+     el(head, 'div', `${{ observer: '觀察者覆盤', group: '小組' }[item.kind] || '自由對話'} · ${item.modality} · ${item.case_id}`, 'check-title');
      el(head, 'span', fmtDate(item.created_at), 'pill pill-subtle');
      el(row, 'small', `輔導員回合：${item.counsellor_turns ?? item.turns_count ?? 0} ｜ 模型：${item.model} ｜ ${item.has_debrief ? '已完成覆盤' : '未完成覆盤'}`);
      const act = el(row, 'div', null, 'bubble-actions');
@@ -1766,8 +2011,9 @@ warmModel();
    state.liveRun = {
     sessionId: r.session_id, caseId: r.case_id, title: r.title, modality: r.modality, lang: r.lang, model: r.model,
     turnIndex: r.turns.filter(t => t.role === 'counsellor').length, turnLimit: r.turn_limit, finished: true,
-    messages: r.turns.map(t => ({ role: t.role, turn: t.turn, text: t.text, holdSilence: !!t.hold_silence, intentTag: t.intent_tag })),
-    debrief: r.debrief, redo: r.redo, lines: r.lines || []
+    messages: r.turns.map(t => ({ name: t.name, role: t.role, turn: t.turn, text: t.text, holdSilence: !!t.hold_silence, intentTag: t.intent_tag })),
+    debrief: r.debrief, redo: r.redo, lines: r.lines || [], notes: r.notes || {}, ethics: r.ethics,
+    members: r.kind === 'group' ? [] : undefined
    };
    state.tab = 'live';
    try { history.replaceState(null, '', '#live'); } catch {}

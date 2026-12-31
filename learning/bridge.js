@@ -99,7 +99,7 @@
      fd.append('saveToObsidian', saveToObsidian ? 'true' : 'false');
      if (typeof study === 'boolean') fd.append('study', study ? 'true' : 'false');
      for (const f of (files || [])) fd.append('files', f, f.name);
-     const res = await req('/studyos/upload', { method: 'POST', body: fd }, 180000);
+     const res = await req('/studyos/upload', { method: 'POST', body: fd }, 1800000); // 掃描 PDF 要逐頁認字
      if (res?.ok) {
       if (Array.isArray(res.courses)) api.courses = res.courses;
       if (Array.isArray(res.databases) && res.databases.length) api.databases = res.databases;
