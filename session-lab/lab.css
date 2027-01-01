@@ -368,3 +368,4 @@ button.stat-box small{display:block}
 .feel-row{display:flex;gap:8px;margin-bottom:14px}
 .feel-row button{flex:1;min-width:0;padding-inline:6px}
 .feel-row .selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+html{overflow-anchor:none}

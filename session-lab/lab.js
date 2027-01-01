@@ -199,10 +199,11 @@
    const b = btn(nav, label, () => {
     flash('');
     if (id !== 'live') releaseModel();
+    tabY[state.tab] = window.scrollY;
+    if (id !== state.tab) nextY = tabY[id] || 0; // 轉去另一頁，返到上次睇到嗰個位
     state.tab = id;
     try { history.replaceState(null, '', '#' + id); } catch {}
     render();
-    window.scrollTo({ top: 0, behavior: 'instant' });
    });
    if (state.tab === id) b.setAttribute('aria-current', 'page');
   }
@@ -845,7 +846,6 @@
    pr.idx = (pr.idx + 1) % pr.items.length;
    resetPractice();
    render();
-   window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const top = el(box, 'div', null, 'bubble-actions');
   if (!pr.secondResult) btn(top, '換一句', next, 'btn-mini');
@@ -1531,10 +1531,7 @@ warmModel();
     flash('送出失敗：' + err.message);
    } finally {
     state.busy = false;
-    if (state.swap === run) {
-     render();
-     [...root.querySelectorAll('.bubble-counsellor')].at(-1)?.scrollIntoView({ block: 'start' });
-    }
+    if (state.swap === run) render();
    }
   }, 'primary');
   recordButton(act, run.lang, st, text => { state.swapDraft = text; if (ta.isConnected) ta.value = text; });
@@ -1899,7 +1896,6 @@ warmModel();
   } finally {
    state.busy = false;
    render();
-   [...root.querySelectorAll('.bubble-counsellor,.bubble-silence')].at(-1)?.scrollIntoView({ block: 'start' });
   }
  }
 
@@ -1922,7 +1918,6 @@ warmModel();
   } finally {
    state.busy = false;
    render();
-   document.querySelector('.review')?.scrollIntoView({ block: 'start' });
   }
  }
 
@@ -2316,7 +2311,9 @@ warmModel();
   }
  }
 
- let lastView = '';
+ let lastView = '', nextY = null;
+ const tabY = {}, listY = {};
+ let lastRun = '';
  function viewKey() {
   const live = state.liveRun, sw = state.swap;
   return [state.tab, state.liveSub, state.obsSub, state.obsStaticIdx, state.treeRun?.drill.id,
@@ -2325,7 +2322,14 @@ warmModel();
 
  function render() {
   closeMic();
-  const key = viewKey(), y = key === lastView ? window.scrollY : 0;
+  const key = viewKey(), same = key === lastView;
+  const run = (state.tab === 'trees' && state.treeRun) || (state.tab === 'live' && state.liveRun) || (state.tab === 'live' && state.liveSub === 'swap' && state.swap) ? state.tab : '';
+  // 由清單開一題，返出嚟就返到清單原本嗰個位
+  if (run && !lastRun && nextY === null) listY[run] = window.scrollY;
+  const back = !run && lastRun === state.tab && nextY === null ? listY[lastRun] : undefined;
+  const y = nextY ?? back ?? window.scrollY;
+  nextY = null;
+  lastRun = run;
   lastView = key;
   renderNav();
   root.replaceChildren();
@@ -2333,7 +2337,17 @@ warmModel();
   else if (state.tab === 'live') renderLive();
   else if (state.tab === 'observer') renderObserver();
   else renderHistory();
-  window.scrollTo({ top: y, behavior: 'instant' }); // 同一頁重畫就留喺原位，換頁先返頂
+  // 撳完任何掣都留喺原位。內容短咗，就喺底補少少空位，唔好俾瀏覽器扯返上去
+  root.style.minHeight = '';
+  const gap = () => y + window.innerHeight - document.documentElement.scrollHeight;
+  const short = gap();
+  if (same && short > 1) {
+   const pad = Math.min(short, window.innerHeight / (state.busy ? 1 : 4));
+   root.style.minHeight = root.offsetHeight + pad + 'px';
+   const rest = gap() - (short - pad); // 最底嗰格嘅外距會縮走，補返
+   if (rest > 0) root.style.minHeight = root.offsetHeight + rest + 'px';
+  }
+  window.scrollTo({ top: y, behavior: 'instant' });
  }
 
  // Initial render immediately (never blocks offline Tier 1 on network probe!)
