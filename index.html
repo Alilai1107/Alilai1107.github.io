@@ -844,7 +844,10 @@ var PANELS = {
       ["✍️", "英文讀寫", "研究判斷・搭配・改寫", "study.html"]
     ] },
   computer: { title: "💻 電腦", bg: "computer",
-    text: "建築物入面就係電腦區。之後可以喺呢度放電腦工具、設定同心得。" },
+    text: "建築物入面就係電腦區。揀一個入口查返成部 Mac 發生緊咩事：",
+    cards: [
+      ["🗺️", "我的電腦地圖", "視覺化系統架構・逐檔拆解・改動連鎖・3 個月 Pick-Up 與自學", "computer-map.html"]
+    ] },
   tools: { title: "🧰 小工具", bg: "tools",
     text: "摩天輪嗰邊就係小工具區。全部喺我部 Mac 本地運行，唔上雲。揀一個工具開始：",
     tools: true },
@@ -913,13 +916,13 @@ $("detailBack").addEventListener("click", function () {
 
 /* #map 直接入地圖；#tools 直接入地圖小工具詳情（script.html 返回用，
    唔經雲端、唔經 script.html 重複入口頁） */
-if (["#map","#tools","#study"].includes(location.hash)) {
+if (["#map","#tools","#study","#computer"].includes(location.hash)) {
   $("homeScroll").classList.add("home-hidden"); $("homeWrap").classList.add("home-hidden");
   $("mapPage").classList.add("show");
   document.body.classList.add("map-open");
   window.scrollTo(0, 0);
   if (typeof resetMapView === "function") resetMapView();
-  if (location.hash === "#tools" || location.hash === "#study") {
+  if (location.hash === "#tools" || location.hash === "#study" || location.hash === "#computer") {
     var toolsHotspot = document.querySelector('.hotspot[data-panel="'+location.hash.slice(1)+'"]');
     if (toolsHotspot) toolsHotspot.click();
   }
