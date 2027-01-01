@@ -394,7 +394,7 @@ tr:hover td{background:#f8fbff}
     <div>
       <div class="hero-kicker">SPEC-01 // MAC MINI ARM64 · LIVING SYSTEM BLUEPRINT</div>
       <h1>我的電腦地圖</h1>
-      <p>成部 Mac mini 嘅工程藍圖：一眼睇清網站、StudyOS、Session Lab、Alidrome、Obsidian 同 7 個 GitHub 倉庫點樣連結。改動前查紅線與連鎖影響，隔幾個月返嚟亦可 3 分鐘 Pick Up。</p>
+      <p>成部 Mac mini 嘅工程藍圖：一眼睇清網站、StudyOS、Session Lab、Alidrome、Obsidian 同 GitHub 倉庫點樣連結。改動前查紅線與連鎖影響，隔幾個月返嚟亦可 3 分鐘 Pick Up。</p>
     </div>
   </div>
   <div class="hero-stats" id="heroStats"></div>
@@ -436,7 +436,7 @@ tr:hover td{background:#f8fbff}
 
   <div class="card">
     <span class="card-tag">FIG.02 · SUBSYSTEMS</span>
-    <h2>8 大部份總覽（撳入去直接睇晒該區檔案）</h2>
+    <h2>各部份總覽（撳入去直接睇晒該區檔案）</h2>
     <div class="grid-2" id="partsOverview"></div>
   </div>
 </section>
@@ -446,12 +446,13 @@ tr:hover td{background:#f8fbff}
   <div class="card">
     <span class="card-tag">SPEC · FILE INDEX</span>
     <h2>每份檔案講緊乜嘢？</h2>
-    <p class="subtext">輸入檔名（例：<code>engine.py</code>、<code>hub.js</code>、<code>ml</code>、<code>pub</code>）、指令（<code>imr</code>、<code>tol</code>）或功能字眼即時搜尋。</p>
+    <p class="subtext">輸入檔名（例：<code>hub.js</code>、<code>ml</code>、<code>pub</code>）、指令（<code>imr</code>、<code>tol</code>）或功能字眼即時搜尋。</p>
     <div class="search-row">
-      <input id="fileSearch" class="search-input" type="search" placeholder="搜尋檔名、指令或功能（例：engine.py / obsidian / 藍牙 / 重講 / pdf）">
+      <input id="fileSearch" class="search-input" type="search" placeholder="搜尋檔名、指令或功能（例：hub.js / obsidian / 藍牙 / 重講 / pdf）">
       <button id="toggleCurated" type="button" class="chip active">只睇重點白話拆解</button>
     </div>
     <div class="chips" id="partChips"></div>
+    <div id="staleNote" class="subtext" style="margin-bottom:10px"></div>
     <div id="fileCount" class="subtext" style="margin-bottom:10px"></div>
     <div id="fileGrid" class="file-grid"></div>
   </div>
@@ -477,9 +478,9 @@ tr:hover td{background:#f8fbff}
   <div class="card">
     <span class="card-tag">TRACE · REVERSE LOOKUP</span>
     <h2>即時檔案引用反查</h2>
-    <p class="subtext">輸入檔名或劇本名（例：<code>ocr</code>、<code>tol</code>、<code>bridge.js</code>、<code>_prep.zsh</code>）睇關聯檔案；要逐行全機反查可喺 Terminal 打 <code>map impact &lt;名&gt;</code>。</p>
+    <p class="subtext">輸入檔名或劇本名（例：<code>ocr</code>、<code>tol</code>、<code>bridge.js</code>）睇關聯檔案；要逐行全機反查可喺 Terminal 打 <code>map impact &lt;名&gt;</code>。</p>
     <div class="search-row">
-      <input id="impactSearch" class="search-input" type="search" placeholder="輸入要反查嘅名（例：ocr / tol / live-recorder.js / metadata.py）">
+      <input id="impactSearch" class="search-input" type="search" placeholder="輸入要反查嘅名（例：ocr / tol / live-recorder.js）">
     </div>
     <div id="impactLookupResult"></div>
   </div>
@@ -497,19 +498,19 @@ tr:hover td{background:#f8fbff}
       </div>
       <div class="impact-item" style="margin:0">
         <div class="f-name">02 · 唔記得邊個檔即查</div>
-        <div class="subtext" style="margin:0">Terminal 打 <code>map engine.py</code> 或喺呢度搜尋，唔使自己開幾千行程式碼由頭睇。</div>
+        <div class="subtext" style="margin:0">Terminal 打 <code>map hub.js</code> 或喺呢度搜尋，唔使自己開幾千行程式碼由頭睇。</div>
       </div>
       <div class="impact-item" style="margin:0">
         <div class="f-name">03 · 改完必做體檢同同步</div>
-        <div class="subtext" style="margin:0">打 <code>check</code> → <code>map</code> → <code>save</code>（公開網站明確打 <code>save home</code>）。</div>
+        <div class="subtext" style="margin:0">打 <code>save</code>（會自動先 check；公開網站明確打 <code>save home</code>）。</div>
       </div>
     </div>
   </div>
 
   <div class="card">
     <span class="card-tag">GIT · RECENT ACTIVITY</span>
-    <h2>最近改動時間線（由 <code>map</code> 自動掃描 7 個倉庫）</h2>
-    <p class="subtext">每次喺 Mac 打 <code>map</code> 自動刷新，唔使人手寫進度日記。</p>
+    <h2>最近改動時間線（由 <code>map</code> 自動掃描全部倉庫）</h2>
+    <p class="subtext">每次打開呢頁都會即時掃描，唔使人手寫進度日記。</p>
     <ul class="timeline" id="commitTimeline"></ul>
   </div>
 
@@ -550,8 +551,8 @@ tr:hover td{background:#f8fbff}
 <section id="tab-routes" class="panel">
   <div class="card">
     <span class="card-tag">REPOS · SYNC MATRIX</span>
-    <h2>7 個 GitHub 倉庫與同步模式</h2>
-    <p class="subtext"><code>direct</code>＝原地 git；<code>cache</code>＝經 <code>~/.cache/repo-*</code> 用 <code>rsync --delete</code> 中轉。公開倉庫只有 <code>Alilai1107.github.io</code> 一個。</p>
+    <h2>GitHub 倉庫與同步模式</h2>
+    <p class="subtext"><code>direct</code>＝原地 git；<code>cache</code>＝經 <code>~/.cache/repo-*</code> 用 <code>rsync --delete</code> 中轉。邊個公開、邊個私人，睇 VISIBILITY 嗰欄。</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>KEY</th><th>REPO</th><th>VISIBILITY</th><th>MODE</th><th>LOCAL SOURCE</th><th>LAST COMMIT</th></tr></thead>
@@ -562,10 +563,10 @@ tr:hover td{background:#f8fbff}
 
   <div class="card">
     <span class="card-tag">STORAGE &amp; MODELS</span>
-    <h2>3 個隔離 SQLite 資料庫 ＋ 本地 Ollama Modelfiles</h2>
+    <h2>隔離 SQLite 資料庫 ＋ 本地 Ollama Modelfiles</h2>
     <div class="grid-2">
       <div>
-        <h3>SQLite 隔離結構（公開頁只顯示表名，絕無個人內容）</h3>
+        <h3>SQLite 隔離結構（只顯示表名，絕無個人內容）</h3>
         <div id="dbList"></div>
       </div>
       <div>
@@ -598,12 +599,26 @@ tr:hover td{background:#f8fbff}
   </div>
 </section>
 
-<script src="computer-map-data.js"></script>
 <script>
-(() => {
-  const DATA = window.COMPUTER_MAP;
+(async () => {
+  // 公開網站只有呢個空殼。檔名、紀錄同架構全部即時向 Ali 部 Mac 攞（要喺 Mac 或者 Tailscale 入面）。
+  async function fetchMap() {
+    const DEFAULT_API = 'https://alilais-mac-mini-1.tail39c003.ts.net:8444';
+    const validApi = (u) => { try { const p = new URL(u); return p.protocol === 'https:' && p.hostname.endsWith('.tail39c003.ts.net'); } catch { return false; } };
+    let stored = '', key = '';
+    try { stored = localStorage.getItem('whisper-api') || ''; key = localStorage.getItem('whisper-key') || ''; } catch {}
+    const onMac = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.hostname.endsWith('.ts.net');
+    const base = onMac ? '' : (validApi(stored) ? stored : DEFAULT_API).replace(/\/$/, '');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const r = await fetch(base + '/computer-map/data', { headers: key ? { 'X-Access-Key': key } : {}, signal: ctrl.signal, cache: 'no-store' });
+      return r.ok ? await r.json() : null;
+    } catch { return null; } finally { clearTimeout(timer); }
+  }
+  const DATA = await fetchMap();
   if (!DATA) {
-    document.body.innerHTML = '<main style="padding:40px;font-family:sans-serif"><h1>未載入 computer-map-data.js</h1><p>請喺 Terminal 執行 <code>map</code> 重新生成地圖數據檔。</p></main>';
+    document.body.innerHTML = '<main style="padding:40px;font-family:sans-serif"><h1>連唔到你部 Mac</h1><p>電腦地圖嘅內容只放喺你部 Mac。喺 Mac 打 <code>tol</code>；用手機就開返 Tailscale，再重新整理呢頁。</p><p><a href="index.html#computer">← 返回電腦</a></p></main>';
     return;
   }
 
@@ -649,7 +664,7 @@ tr:hover td{background:#f8fbff}
     { id: 'web', label: '網頁與 API 流' },
     { id: 'data', label: '資料隔離牆' },
     { id: 'scripts', label: '劇本互叫網' },
-    { id: 'repos', label: '7 個 Repo 驗收' },
+    { id: 'repos', label: '倉庫驗收' },
   ];
   let currentView = 'all';
   let selectedNodeId = 'n_tool';
@@ -666,6 +681,58 @@ tr:hover td{background:#f8fbff}
         renderGraph();
       });
     });
+  }
+
+  // 排版：字太長自動分行，方格跟住變高，下面嘅格自動讓位；新項目自動排喺底部。
+  const NODE_PAD = 12, SUB_LINE = 14;
+  let graphHeight = 520, newLaneY = 0;
+  (function layoutGraph() {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const wrap = (text, width, font) => {
+      ctx.font = font;
+      const out = [];
+      let line = '';
+      for (const piece of text.match(/[\x21-\x7e]+\s*|[^\x21-\x7e]/g) || []) {
+        for (const part of ctx.measureText(piece.trimEnd()).width > width ? [...piece] : [piece]) {
+          if (line && ctx.measureText((line + part).trimEnd()).width > width) { out.push(line.trim()); line = ''; }
+          line += part;
+        }
+      }
+      if (line.trim()) out.push(line.trim());
+      return out;
+    };
+    const size = (n) => {
+      const w = n.w - NODE_PAD * 2;
+      n.titleLines = wrap(n.label, w, '750 11.8px "Noto Sans TC","PingFang TC",-apple-system,sans-serif');
+      n.subLines = n.sub.split('\n').flatMap((t) => wrap(t, w, '9.1px ui-monospace,"SF Mono",Menlo,monospace'));
+      n.h = Math.max(n.h || 0, 37 + (n.titleLines.length - 1) * 15 + n.subLines.length * SUB_LINE);
+    };
+    const fixed = DATA.graph.nodes.filter((n) => !n.auto);
+    const extra = DATA.graph.nodes.filter((n) => n.auto);
+    fixed.forEach(size);
+    const columns = {};
+    fixed.forEach((n) => (columns[n.x] = columns[n.x] || []).push(n));
+    for (const col of Object.values(columns)) {
+      col.sort((a, b) => a.y - b.y);
+      let bottom = 0;
+      for (const n of col) { n.y = Math.max(n.y, bottom ? bottom + 14 : 0); bottom = n.y + n.h; }
+    }
+    newLaneY = Math.max(508, ...fixed.map((n) => n.y + n.h + 14));
+    graphHeight = newLaneY + 12;
+    if (!extra.length) return;
+    extra.forEach((n) => { n.w = 222; size(n); });
+    let y = newLaneY + 46;
+    for (let i = 0; i < extra.length; i += 4) {
+      const row = extra.slice(i, i + 4);
+      row.forEach((n, j) => { n.x = 24 + j * 240; n.y = y; });
+      y += Math.max(...row.map((n) => n.h)) + 14;
+    }
+    graphHeight = y + 12;
+  })();
+
+  if (DATA.stale.length) {
+    document.getElementById('staleNote').innerHTML = `<span class="pill amber">${DATA.stale.length} 個說明可能過期</span> ` +
+      DATA.stale.map((x) => `<code>${esc(x.name)}</code>（${esc(x.why)}）`).join('、');
   }
 
   const nodeById = Object.fromEntries(DATA.graph.nodes.map((n) => [n.id, n]));
@@ -701,6 +768,7 @@ tr:hover td{background:#f8fbff}
       { x: 744, w: 244, title: '04 · 隔離資料與本機 AI' },
     ];
 
+    svg.setAttribute('viewBox', `0 0 1000 ${graphHeight}`);
     let html = `
       <defs>
         <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#94a3b8"/></marker>
@@ -709,8 +777,13 @@ tr:hover td{background:#f8fbff}
       </defs>`;
 
     for (const ln of lanes) {
-      html += `<rect class="lane-bg" x="${ln.x}" y="12" width="${ln.w}" height="496" rx="12"/>`;
+      html += `<rect class="lane-bg" x="${ln.x}" y="12" width="${ln.w}" height="${newLaneY - 12}" rx="12"/>`;
       html += `<text class="lane-title" x="${ln.x + 12}" y="33">${ln.title}</text>`;
+    }
+
+    if (graphHeight > newLaneY + 12) {
+      html += `<rect class="lane-bg" x="12" y="${newLaneY + 12}" width="976" height="${graphHeight - newLaneY - 18}" rx="12"/>`;
+      html += `<text class="lane-title" x="24" y="${newLaneY + 33}">05 · 新項目（自動發現）</text>`;
     }
 
     for (const e of visibleEdges) {
@@ -730,14 +803,17 @@ tr:hover td{background:#f8fbff}
       else if (outIds.has(n.id)) cls += ' out-rel';
       else if (selectedNodeId) cls += ' dim';
 
-      const subLines = n.sub.split('\n');
-      const subSvg = subLines.map((line, i) =>
-        `<text class="n-sub" x="${n.x + 12}" y="${n.y + 37 + i * 14}">${esc(line)}</text>`
+      const titleSvg = n.titleLines.map((line, i) =>
+        `<text class="n-title" x="${n.x + 12}" y="${n.y + 21 + i * 15}">${esc(line)}</text>`
+      ).join('');
+      const subY = n.y + 37 + (n.titleLines.length - 1) * 15;
+      const subSvg = n.subLines.map((line, i) =>
+        `<text class="n-sub" x="${n.x + 12}" y="${subY + i * SUB_LINE}">${esc(line)}</text>`
       ).join('');
       html += `
         <g class="${cls}" data-node="${n.id}" tabindex="0" role="button" aria-label="${esc(n.label)}">
           <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"/>
-          <text class="n-title" x="${n.x + 12}" y="${n.y + 21}">${esc(n.label)}</text>
+          ${titleSvg}
           ${subSvg}
         </g>`;
     }
@@ -860,7 +936,7 @@ tr:hover td{background:#f8fbff}
 
   function updateCuratedBtn() {
     toggleCuratedBtn.classList.toggle('active', onlyCurated);
-    toggleCuratedBtn.textContent = onlyCurated ? '只睇重點白話拆解（切換睇全部）' : '顯示全部 170+ 掃描檔';
+    toggleCuratedBtn.textContent = onlyCurated ? '只睇重點白話拆解（切換睇全部）' : `顯示全部 ${DATA.files.length} 個掃描檔`;
   }
   toggleCuratedBtn.addEventListener('click', () => {
     onlyCurated = !onlyCurated;
@@ -926,6 +1002,7 @@ tr:hover td{background:#f8fbff}
             <div class="file-path mono">${esc(f.path)}</div>
             <span class="pill mono" style="flex:0 0 auto">${f.lines}L</span>
           </div>
+          ${f.stale ? `<span class="pill amber">說明可能過期：${esc(f.stale)}</span>` : ''}
           <p class="file-plain">${esc(f.plain)}</p>
           ${f.io ? `<div class="file-io"><strong>數據流向：</strong>${esc(f.io)}</div>` : ''}
           ${routesHtml}
@@ -1002,7 +1079,7 @@ tr:hover td{background:#f8fbff}
     const q = impactSearchEl.value.trim().toLowerCase();
     const out = document.getElementById('impactLookupResult');
     if (!q) {
-      out.innerHTML = '<div class="subtext">試下打 <code>ocr</code>、<code>tol</code>、<code>bridge.js</code>、<code>_prep.zsh</code> 或 <code>metadata.py</code>。</div>';
+      out.innerHTML = '<div class="subtext">試下打 <code>ocr</code>、<code>tol</code>、<code>bridge.js</code>、或 <code>hub.js</code>。</div>';
       return;
     }
     const matches = DATA.files.filter((f) => {
