@@ -90,7 +90,7 @@ function dots(n){return '<div class="dots">'+'●'.repeat(n)+'○'.repeat(5-n)+'
 
 function home(){
  view='home';S={};
- app.innerHTML='<div class="nav"><a href="index.html#map">← 返回地圖</a><div class="nav-links"><a href="#" onclick="reflectionView();return false">反思 · Time Spot</a><a href="#" onclick="hist();return false">我嘅紀錄</a></div></div><h1>你而家點呀，真心嗰種？</h1><p class="sub">撳最接近而家感覺嗰個。</p><div class="grid">'+Object.entries(E).map(([k,v])=>`<button class="card" style="background:${v[0]}33" onclick="pick('${k}')">${v[1]}<br>${esc(t(k))}</button>`).join('')+'</div>';
+ app.innerHTML='<div class="nav"><a href="index.html#emotion">← 返回心情</a><div class="nav-links"><a href="#" onclick="reflectionView();return false">反思 · Time Spot</a><a href="#" onclick="hist();return false">我嘅紀錄</a></div></div><h1>你而家點呀，真心嗰種？</h1><p class="sub">撳最接近而家感覺嗰個。</p><div class="grid">'+Object.entries(E).map(([k,v])=>`<button class="card" style="background:${v[0]}33" onclick="pick('${k}')">${v[1]}<br>${esc(t(k))}</button>`).join('')+'</div>';
 }
 function pick(k){S={emo:k,sub:[],intensity:5,need:'',coping:[],syncObs:true};step=1;render()}
 function toggle(arr,v,el){const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);el.classList.toggle('on')}
