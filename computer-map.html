@@ -3,173 +3,377 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#103f38">
-<title>我的電腦地圖 · Mac mini 全系統架構</title>
+<meta name="theme-color" content="#1d4ed8">
+<title>我的電腦地圖 · Mac mini 工程藍圖</title>
 <link rel="icon" href="learning/book.svg">
 <style>
 *{box-sizing:border-box}
 :root{
-  --bg:#f6f7f1;
+  --bg:#f3f7fc;
   --surface:#ffffff;
-  --ink:#103f38;
-  --ink-soft:#1c4e46;
-  --muted:#4d665e;
-  --line:#d7e0d7;
-  --line-strong:#b7c7bc;
-  --leaf:#d5f2ac;
-  --leaf-soft:#eef8df;
-  --amber:#ba7723;
-  --amber-soft:#fff3dc;
-  --blue:#1c5d99;
-  --blue-soft:#e8f2fc;
-  --green:#0e7a57;
-  --green-soft:#e6f6ef;
-  --red:#9e2a2b;
-  --red-soft:#fdeeee;
-  --radius:18px;
-  --shadow:0 8px 26px rgba(16,63,56,.06);
-  font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans TC",system-ui,sans-serif;
+  --surface-alt:#f8fbff;
+  --ink:#0f172a;
+  --ink-soft:#1e293b;
+  --muted:#475569;
+  --line:#cbd5e1;
+  --line-soft:#e2e8f0;
+  --cobalt:#1d4ed8;
+  --cobalt-dark:#1e3a8a;
+  --cobalt-soft:#eff6ff;
+  --cobalt-border:#93c5fd;
+  --sky:#0284c7;
+  --sky-soft:#e0f2fe;
+  --teal:#0f766e;
+  --teal-soft:#ccfbf1;
+  --amber:#b45309;
+  --amber-soft:#fef3c7;
+  --red:#b91c1c;
+  --red-soft:#fee2e2;
+  --radius:14px;
+  --shadow:0 4px 18px rgba(15,23,42,.05);
+  font:15.5px/1.6 -apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans TC",system-ui,sans-serif;
   color:var(--ink);
   background:var(--bg);
 }
 html,body{max-width:100%;overflow-x:clip}
-body{margin:0 auto;width:min(100%,1140px);padding:0 clamp(14px,3.2vw,28px) calc(64px + env(safe-area-inset-bottom))}
-a{color:var(--ink);text-underline-offset:4px}
+body{
+  margin:0 auto;
+  width:min(100%,1160px);
+  padding:0 clamp(14px,3.2vw,28px) calc(64px + env(safe-area-inset-bottom));
+  background-color:var(--bg);
+  background-image:radial-gradient(#cbd5e1 1px,transparent 1px);
+  background-size:18px 18px;
+}
+a{color:var(--cobalt);text-underline-offset:4px}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;touch-action:manipulation;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:9px 14px;font-weight:600;transition:transform .1s ease,background .15s ease,border-color .15s ease}
-button:hover{border-color:var(--ink-soft)}
+button{
+  cursor:pointer;
+  touch-action:manipulation;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  padding:8px 14px;
+  font-weight:600;
+  transition:transform .1s ease,background .15s ease,border-color .15s ease,color .15s ease;
+}
+button:hover{border-color:var(--cobalt);color:var(--cobalt)}
 button:active{transform:translateY(1px)}
-:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
 code,pre,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-code{font-size:.88em;background:#ebf1eb;padding:2px 6px;border-radius:6px;color:var(--ink);word-break:break-word}
+code{font-size:.87em;background:#eaf1fb;color:var(--cobalt-dark);padding:2px 6px;border-radius:6px;word-break:break-word}
 
-/* Header */
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0 14px;border-bottom:1px solid var(--line)}
-.nav-back{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.back-btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:650;font-size:14px;padding:7px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
-.back-btn:hover{border-color:var(--ink);background:#f0f6ef}
-.back-btn.primary-back{background:var(--ink);color:#fff;border-color:var(--ink)}
-.back-btn.primary-back:hover{background:#18554c}
-.sync-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.pill{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:650;padding:4px 10px;border-radius:999px;background:#e4ede3;color:var(--ink)}
-.pill.leaf{background:var(--leaf);color:var(--ink)}
-.pill.amber{background:var(--amber-soft);color:#6e430c}
-.pill.red{background:var(--red-soft);color:var(--red)}
-.pill.blue{background:var(--blue-soft);color:var(--blue)}
-.pill.green{background:var(--green-soft);color:var(--green)}
+/* Topbar (ONLY ← 返回電腦) */
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  padding:18px 0 14px;
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  text-decoration:none;
+  font-weight:650;
+  font-size:14px;
+  padding:8px 15px;
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--cobalt);
+  border:1px solid var(--cobalt-border);
+  box-shadow:0 2px 8px rgba(29,78,216,.08);
+}
+.back-btn:hover{background:var(--cobalt);color:#fff;border-color:var(--cobalt)}
+.sync-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:12px;
+  font-weight:650;
+  padding:4px 10px;
+  border-radius:8px;
+  background:#e2e8f0;
+  color:var(--ink-soft);
+}
+.pill.cobalt{background:var(--cobalt-soft);color:var(--cobalt-dark);border:1px solid #bfdbfe}
+.pill.amber{background:var(--amber-soft);color:#78350f;border:1px solid #fde68a}
+.pill.red{background:var(--red-soft);color:var(--red);border:1px solid #fecaca}
+.pill.sky{background:var(--sky-soft);color:#0369a1;border:1px solid #bae6fd}
+.pill.teal{background:var(--teal-soft);color:var(--teal);border:1px solid #99f6e4}
 
-/* Hero */
-.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--ink);color:#fff;border-radius:24px;padding:clamp(20px,3.6vw,32px);margin:18px 0 16px;box-shadow:0 14px 36px rgba(16,63,56,.14)}
-.hero::after{content:"";position:absolute;z-index:-1;width:300px;height:300px;right:-90px;top:-110px;border-radius:46%;transform:rotate(28deg);background:repeating-radial-gradient(ellipse at center,transparent 0 11px,rgba(202,233,173,.18) 12px 13px)}
-.hero-kicker{font-size:13px;letter-spacing:.6px;color:#cae9ad;font-weight:650}
-.hero h1{margin:6px 0 8px;font-size:clamp(25px,4.2vw,36px);line-height:1.2;font-family:Georgia,"PingFang HK",serif}
-.hero p{margin:0 0 16px;color:#d6e8df;max-width:760px;font-size:15px}
-.hero-stats{display:flex;flex-wrap:wrap;gap:8px}
-.stat-chip{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);color:#f3faf5;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
-.stat-chip strong{color:var(--leaf);font-weight:750}
+/* Blueprint Spec Hero */
+.hero{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-left:5px solid var(--cobalt);
+  border-radius:16px;
+  padding:clamp(18px,3vw,28px);
+  margin:4px 0 16px;
+  box-shadow:var(--shadow);
+}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hero-kicker{
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.7px;
+  color:var(--cobalt);
+  text-transform:uppercase;
+}
+.hero h1{margin:6px 0 8px;font-size:clamp(24px,3.8vw,34px);line-height:1.2;letter-spacing:-.4px;color:var(--ink)}
+.hero p{margin:0;color:var(--muted);max-width:760px;font-size:14.8px}
+.hero-stats{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:10px;
+  margin-top:18px;
+  padding-top:16px;
+  border-top:1px dashed var(--line);
+}
+.stat-box{
+  background:var(--surface-alt);
+  border:1px solid var(--line-soft);
+  border-radius:10px;
+  padding:9px 12px;
+}
+.stat-box .s-label{font-size:11.5px;color:var(--muted);font-family:ui-monospace,"SF Mono",monospace}
+.stat-box .s-val{font-size:19px;font-weight:750;color:var(--cobalt-dark);line-height:1.3;margin-top:2px}
 
-/* Tabs */
-.tabs{position:sticky;top:0;z-index:20;background:rgba(246,247,241,.94);backdrop-filter:blur(10px);padding:10px 0 12px;margin:0 0 12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);max-width:100%}
+/* Sticky Tabs */
+.tabs{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(243,247,252,.92);
+  backdrop-filter:blur(10px);
+  padding:10px 0 12px;
+  margin:0 0 14px;
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  border-bottom:1px solid var(--line);
+  max-width:100%;
+}
 .tabs::-webkit-scrollbar{display:none}
-.tab-btn{flex:0 0 auto;border-radius:999px;padding:9px 15px;font-size:14px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
-.tab-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab-btn{
+  flex:0 0 auto;
+  border-radius:10px;
+  padding:9px 15px;
+  font-size:14px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  color:var(--ink-soft);
+}
+.tab-btn.active{background:var(--cobalt);color:#fff;border-color:var(--cobalt)}
+.tab-btn.active:hover{color:#fff}
 
-/* Cards & layout */
+/* Panels & Spec Cards */
 .panel{display:none;max-width:100%}
-.panel.active{display:block;animation:fadeIn .18s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(15px,2.4vw,22px);margin-bottom:16px;box-shadow:var(--shadow);max-width:100%;min-width:0}
-.card h2{margin:0 0 8px;font-size:20px;line-height:1.3}
-.card h3{margin:0 0 8px;font-size:16.5px;line-height:1.35}
-.subtext{color:var(--muted);font-size:14px;margin:0 0 12px}
+.panel.active{display:block;animation:fadeIn .16s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:clamp(16px,2.4vw,22px);
+  margin-bottom:16px;
+  box-shadow:var(--shadow);
+  max-width:100%;
+  min-width:0;
+}
+.card-tag{
+  display:inline-block;
+  font-family:ui-monospace,"SF Mono",monospace;
+  font-size:11px;
+  font-weight:700;
+  color:var(--cobalt);
+  background:var(--cobalt-soft);
+  border:1px solid #bfdbfe;
+  padding:2px 8px;
+  border-radius:6px;
+  margin-bottom:8px;
+}
+.card h2{margin:0 0 6px;font-size:19.5px;line-height:1.3;color:var(--ink)}
+.card h3{margin:0 0 8px;font-size:16px;line-height:1.35;color:var(--ink)}
+.subtext{color:var(--muted);font-size:13.8px;margin:0 0 12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 14px}
-.chip{font-size:13px;padding:6px 12px;border-radius:999px;background:#eef3ee;border:1px solid transparent;color:var(--ink);font-weight:600}
-.chip.active{background:var(--ink);color:#fff}
+.chip{
+  font-size:13px;
+  padding:6px 12px;
+  border-radius:8px;
+  background:#edf2f9;
+  border:1px solid #d5e1f0;
+  color:var(--ink-soft);
+  font-weight:600;
+}
+.chip.active{background:var(--cobalt);color:#fff;border-color:var(--cobalt)}
+.chip.active:hover{color:#fff}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 
-/* Graph */
-.graph-wrap{background:#fbfcf8;border:1px solid var(--line);border-radius:16px;overflow-x:auto;padding:10px;-webkit-overflow-scrolling:touch;width:100%;max-width:100%}
+/* Interactive Blueprint SVG */
+.graph-wrap{
+  background-color:#f8fbff;
+  background-image:
+    linear-gradient(to right,#e6eef9 1px,transparent 1px),
+    linear-gradient(to bottom,#e6eef9 1px,transparent 1px);
+  background-size:24px 24px;
+  border:1px solid var(--cobalt-border);
+  border-radius:12px;
+  overflow-x:auto;
+  padding:10px;
+  -webkit-overflow-scrolling:touch;
+  width:100%;
+  max-width:100%;
+}
 .graph-svg{display:block;width:100%;min-width:860px;height:auto}
-.lane-bg{fill:#f1f5ee;stroke:#dde6dc;stroke-width:1}
-.lane-title{font-size:12px;font-weight:700;fill:#4d665e;letter-spacing:.5px}
+.lane-bg{fill:rgba(255,255,255,.78);stroke:#cbd5e1;stroke-width:1;stroke-dasharray:4 3}
+.lane-title{font-size:11.5px;font-weight:700;fill:#1e3a8a;font-family:ui-monospace,"SF Mono",monospace;letter-spacing:.3px}
 .g-node{cursor:pointer;transition:opacity .18s ease}
-.g-node rect{fill:#ffffff;stroke:#9cb5a8;stroke-width:1.6;rx:12;ry:12;transition:all .16s ease}
-.g-node:hover rect{stroke:#103f38;stroke-width:2.3;fill:#f7fbf4}
-.g-node.selected rect{fill:#103f38;stroke:#103f38;stroke-width:2.6}
+.g-node rect{fill:#ffffff;stroke:#94a3b8;stroke-width:1.4;rx:10;ry:10;transition:all .15s ease}
+.g-node:hover rect{stroke:var(--cobalt);stroke-width:2.2;fill:#f0f7ff}
+.g-node.selected rect{fill:#1d4ed8;stroke:#1e3a8a;stroke-width:2.4}
 .g-node.selected .n-title{fill:#ffffff}
-.g-node.selected .n-sub{fill:#cae9ad}
-.g-node.in-rel rect{fill:#eef6ff;stroke:var(--blue);stroke-width:2.2}
-.g-node.out-rel rect{fill:#ebf9f2;stroke:var(--green);stroke-width:2.2}
+.g-node.selected .n-sub{fill:#dbeafe}
+.g-node.in-rel rect{fill:#e0f2fe;stroke:var(--sky);stroke-width:2.1}
+.g-node.out-rel rect{fill:#f0fdfa;stroke:var(--teal);stroke-width:2.1}
 .g-node.dim{opacity:.28}
-.n-title{font-size:12px;font-weight:750;fill:#103f38}
-.n-sub{font-size:9.8px;fill:#4d665e}
-.g-edge{fill:none;stroke:#b7c7bc;stroke-width:1.5;transition:opacity .18s ease,stroke .18s ease}
+.n-title{font-size:11.8px;font-weight:750;fill:#0f172a}
+.n-sub{font-size:9.1px;fill:#475569;font-family:ui-monospace,"SF Mono",monospace}
+.g-edge{fill:none;stroke:#94a3b8;stroke-width:1.4;transition:opacity .18s ease,stroke .18s ease}
 .g-edge.dim{opacity:.14}
-.g-edge.in-rel{stroke:var(--blue);stroke-width:2.6;opacity:1}
-.g-edge.out-rel{stroke:var(--green);stroke-width:2.6;opacity:1}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin-top:10px}
+.g-edge.in-rel{stroke:var(--sky);stroke-width:2.6;opacity:1}
+.g-edge.out-rel{stroke:var(--teal);stroke-width:2.6;opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.8px;color:var(--muted);margin-top:10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
 
-.inspector{margin-top:14px;border-left:4px solid var(--ink);background:#f9fbf7;border-radius:14px;padding:16px 18px}
-.inspector-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:10px}
-.concept-box{background:var(--leaf-soft);border:1px solid #cce6a8;border-radius:12px;padding:11px 13px;font-size:13.5px;color:#153e35}
-.concept-box strong{display:block;margin-bottom:3px;font-size:13px;color:var(--ink)}
+.inspector{
+  margin-top:14px;
+  border:1px solid #bfdbfe;
+  border-left:4px solid var(--cobalt);
+  background:var(--surface-alt);
+  border-radius:12px;
+  padding:16px 18px;
+}
+.inspector-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:10px}
+.concept-box{
+  background:var(--cobalt-soft);
+  border:1px solid #bfdbfe;
+  border-radius:10px;
+  padding:11px 13px;
+  font-size:13.5px;
+  color:var(--ink-soft);
+}
+.concept-box strong{display:block;margin-bottom:4px;font-size:12.5px;color:var(--cobalt-dark);font-family:ui-monospace,"SF Mono",monospace}
 
 /* Search & File Explorer */
 .search-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.search-input{flex:1 1 260px;min-height:44px;border-radius:12px;border:1px solid var(--line-strong);padding:9px 14px;background:#fff;font-size:15px}
+.search-input{
+  flex:1 1 260px;
+  min-height:42px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  padding:8px 13px;
+  background:#fff;
+  font-size:14.5px;
+}
+.search-input:focus{border-color:var(--cobalt)}
 .file-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.file-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 16px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s ease}
-.file-card:hover{border-color:var(--ink-soft)}
+.file-card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:14px 16px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.file-card:hover{border-color:var(--cobalt-border);box-shadow:0 4px 14px rgba(29,78,216,.07)}
 .file-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.file-path{font-weight:700;font-size:13.5px;word-break:break-all;color:var(--ink)}
-.file-plain{font-size:14.2px;margin:0;color:#1e3a34}
-.file-io{font-size:13px;color:var(--muted);background:#f5f8f4;border-radius:10px;padding:7px 10px}
+.file-path{font-weight:700;font-size:13.2px;word-break:break-all;color:var(--cobalt-dark)}
+.file-plain{font-size:14px;margin:0;color:var(--ink-soft)}
+.file-io{font-size:12.8px;color:var(--muted);background:var(--surface-alt);border:1px solid var(--line-soft);border-radius:8px;padding:7px 10px}
 .tag-list{display:flex;flex-wrap:wrap;gap:5px}
-.mini-tag{font-size:11.8px;background:#eef3ee;color:var(--ink);padding:3px 8px;border-radius:8px;border:none;font-weight:600}
-button.mini-tag:hover{background:var(--leaf)}
-details.learn-more{border:1px dashed #b9ccb9;background:#fafcf8;border-radius:11px;padding:7px 10px;font-size:13.2px}
-details.learn-more summary{cursor:pointer;font-weight:650;color:var(--ink)}
-details.learn-more p{margin:6px 0 0;color:#274740}
+.mini-tag{
+  font-size:11.6px;
+  background:#edf2f9;
+  color:var(--ink-soft);
+  padding:3px 8px;
+  border-radius:6px;
+  border:1px solid #dbe5f2;
+  font-weight:600;
+}
+button.mini-tag:hover{background:var(--cobalt);color:#fff;border-color:var(--cobalt)}
+details.learn-more{border:1px dashed #93c5fd;background:#f8fbff;border-radius:9px;padding:7px 10px;font-size:13px}
+details.learn-more summary{cursor:pointer;font-weight:650;color:var(--cobalt-dark)}
+details.learn-more p{margin:6px 0 0;color:var(--ink-soft)}
 
 /* Traffic light boundaries */
-.boundary-card{border-radius:14px;padding:13px 15px;border:1px solid var(--line);margin-bottom:10px}
-.boundary-card.green{background:#f2faf5;border-color:#b8dfc6}
-.boundary-card.yellow{background:#fff9ec;border-color:#edd39a}
-.boundary-card.red{background:#fdf3f3;border-color:#ecc0c0}
-.boundary-card h4{margin:0 0 4px;font-size:15px}
-.boundary-card p{margin:3px 0 0;font-size:13.8px;color:#263f3a}
+.boundary-card{border-radius:11px;padding:13px 15px;border:1px solid var(--line);border-left-width:4px;margin-bottom:10px;background:#fff}
+.boundary-card.green{border-left-color:#0f766e;background:#f5fdfb}
+.boundary-card.yellow{border-left-color:#d97706;background:#fffcf2}
+.boundary-card.red{border-left-color:#dc2626;background:#fef6f6}
+.boundary-card h4{margin:0 0 4px;font-size:14.8px;color:var(--ink)}
+.boundary-card p{margin:3px 0 0;font-size:13.6px;color:var(--ink-soft)}
 
-/* Impact cards */
-.impact-item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fbfcf9;margin-bottom:9px}
-.impact-item .f-name{font-weight:700;font-size:13.5px;margin-bottom:3px}
-.verify-cmd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:12px;padding:11px 14px;margin-top:10px;font-size:13.5px}
-.verify-cmd code{background:rgba(255,255,255,.14);color:var(--leaf)}
-.copy-btn{background:var(--leaf);color:var(--ink);border:none;padding:6px 12px;font-size:13px;border-radius:9px}
+/* Impact items */
+.impact-item{border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;background:var(--surface-alt);margin-bottom:9px}
+.impact-item .f-name{font-weight:700;font-size:13.2px;color:var(--cobalt-dark);margin-bottom:3px}
+.verify-cmd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  background:#0f172a;
+  color:#f8fafc;
+  border-radius:10px;
+  padding:11px 14px;
+  margin-top:10px;
+  font-size:13.2px;
+}
+.verify-cmd code{background:rgba(147,197,253,.18);color:#bfdbfe}
+.copy-btn{background:var(--cobalt);color:#fff;border:none;padding:6px 12px;font-size:12.5px;border-radius:8px}
+.copy-btn:hover{background:#2563eb;color:#fff}
 
 /* Tables */
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12.5px;color:var(--muted);background:#f4f7f2;font-weight:700;white-space:nowrap}
-tr:hover td{background:#fafcf9}
+table{width:100%;border-collapse:collapse;font-size:13.3px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-size:12px;color:var(--muted);background:var(--surface-alt);font-weight:700;white-space:nowrap;font-family:ui-monospace,"SF Mono",monospace}
+tr:hover td{background:#f8fbff}
 
-/* Pick-up timeline, CLI cards & Quiz */
-.timeline{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.timeline li{display:grid;grid-template-columns:132px 140px 1fr;gap:10px;align-items:baseline;padding:9px 12px;border-radius:12px;background:#f8faf6;border:1px solid var(--line);font-size:13.5px}
-.cli-card{border:1px solid var(--line);border-radius:15px;padding:14px 15px;background:#fff;display:flex;flex-direction:column;gap:6px}
-.cli-card.known{background:#f3faf5;border-color:#9fd3b3}
-.cli-cmd{font-size:15px;font-weight:750;color:var(--ink)}
-.quiz-card{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:#fff;margin-bottom:12px}
-.quiz-card.mastered{border-color:#8ec8a6;background:#f5fbf7}
-.quiz-answer{margin-top:10px;padding:12px 14px;border-radius:12px;background:#f3f8f4;border-left:3px solid var(--green);font-size:14px}
+/* Timeline, CLI & Quiz */
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.timeline li{
+  display:grid;
+  grid-template-columns:132px 148px 1fr;
+  gap:10px;
+  align-items:baseline;
+  padding:9px 12px;
+  border-radius:10px;
+  background:var(--surface-alt);
+  border:1px solid var(--line-soft);
+  font-size:13.4px;
+}
+.cli-card{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.cli-card.known{background:#f0fdfa;border-color:#5eead4}
+.cli-cmd{font-size:14.5px;font-weight:750;color:var(--cobalt-dark)}
+.quiz-card{border:1px solid var(--line);border-radius:12px;padding:15px 17px;background:#fff;margin-bottom:11px}
+.quiz-card.mastered{border-color:#5eead4;background:#f0fdfa}
+.quiz-answer{margin-top:10px;padding:11px 13px;border-radius:9px;background:var(--cobalt-soft);border-left:3px solid var(--cobalt);font-size:13.8px}
 
-.empty{text-align:center;padding:28px 14px;color:var(--muted);font-size:14.5px}
+.empty{text-align:center;padding:28px 14px;color:var(--muted);font-size:14px}
 
 @media (max-width:860px){
+  .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid-2,.grid-3,.file-grid,.inspector-grid{grid-template-columns:1fr}
   .timeline li{grid-template-columns:1fr;gap:3px}
 }
@@ -178,58 +382,61 @@ tr:hover td{background:#fafcf9}
 <body>
 
 <header class="topbar">
-  <div class="nav-back">
-    <a class="back-btn primary-back" href="index.html#computer">← 返回電腦</a>
-    <a class="back-btn" href="index.html#map">← 維港地圖</a>
-  </div>
+  <a class="back-btn" href="index.html#computer">← 返回電腦</a>
   <div class="sync-meta">
     <span class="pill" id="syncTime">載入數據中…</span>
-    <span class="pill leaf">Terminal 打 <code>map</code> 自動更新</span>
+    <span class="pill cobalt mono">Terminal: map</span>
   </div>
 </header>
 
 <section class="hero">
-  <div class="hero-kicker">MAC MINI × ALILAI1107.GITHUB.IO · LIVING SYSTEM MAP</div>
-  <h1>我的電腦地圖</h1>
-  <p>一眼睇清部 Mac mini 點樣同網站、StudyOS、Session Lab、Alidrome、Obsidian 同 7 個 GitHub 倉庫相連。無論係改動前查連鎖影響，定係三個月後返嚟 Pick Up 進度同溫故知新，呢度就係單一入口。</p>
+  <div class="hero-top">
+    <div>
+      <div class="hero-kicker">SPEC-01 // MAC MINI ARM64 · LIVING SYSTEM BLUEPRINT</div>
+      <h1>我的電腦地圖</h1>
+      <p>成部 Mac mini 嘅工程藍圖：一眼睇清網站、StudyOS、Session Lab、Alidrome、Obsidian 同 7 個 GitHub 倉庫點樣連結。改動前查紅線與連鎖影響，隔幾個月返嚟亦可 3 分鐘 Pick Up。</p>
+    </div>
+  </div>
   <div class="hero-stats" id="heroStats"></div>
 </section>
 
 <nav class="tabs" role="tablist" aria-label="電腦地圖分頁">
-  <button class="tab-btn active" data-tab="graph" role="tab" aria-selected="true">🗺️ 視覺地圖</button>
-  <button class="tab-btn" data-tab="files" role="tab" aria-selected="false">📂 逐檔拆解</button>
-  <button class="tab-btn" data-tab="impact" role="tab" aria-selected="false">⚡ 改動連鎖與紅線</button>
-  <button class="tab-btn" data-tab="pickup" role="tab" aria-selected="false">🧠 3 個月 Pick-Up 與自學</button>
-  <button class="tab-btn" data-tab="routes" role="tab" aria-selected="false">📡 路由與倉庫總表</button>
+  <button class="tab-btn active" data-tab="graph" role="tab" aria-selected="true">視覺地圖</button>
+  <button class="tab-btn" data-tab="files" role="tab" aria-selected="false">逐檔拆解</button>
+  <button class="tab-btn" data-tab="impact" role="tab" aria-selected="false">改動連鎖與紅線</button>
+  <button class="tab-btn" data-tab="pickup" role="tab" aria-selected="false">3 個月 Pick-Up 與自學</button>
+  <button class="tab-btn" data-tab="routes" role="tab" aria-selected="false">路由與倉庫總表</button>
 </nav>
 
-<!-- TAB 1: INTERACTIVE VISUAL GRAPH -->
+<!-- TAB 1: INTERACTIVE BLUEPRINT GRAPH -->
 <section id="tab-graph" class="panel active">
   <div class="card">
     <div class="row">
       <div>
-        <h2>系統架構互動地圖</h2>
-        <p class="subtext">點擊任何一格節點，即時亮起佢嘅<strong>上游輸入（藍線）</strong>同<strong>下游去向（綠線）</strong>，並展開白話拆解。</p>
+        <span class="card-tag">FIG.01 · ARCHITECTURE</span>
+        <h2>系統架構互動藍圖</h2>
+        <p class="subtext">點擊任何一格節點，即時亮起佢嘅<strong>上游輸入（天藍線）</strong>同<strong>下游去向（藍綠線）</strong>，並喺下方睇白話拆解。</p>
       </div>
       <div class="chips" id="viewFilters" style="margin:0"></div>
     </div>
 
     <div class="graph-wrap">
-      <svg id="archSvg" class="graph-svg" viewBox="0 0 1000 520" role="img" aria-label="Mac mini 全系統架構互動圖"></svg>
+      <svg id="archSvg" class="graph-svg" viewBox="0 0 1000 520" role="img" aria-label="Mac mini 全系統架構互動藍圖"></svg>
     </div>
 
     <div class="legend">
-      <span><i class="dot" style="background:#103f38"></i>已選節點</span>
-      <span><i class="dot" style="background:#1c5d99"></i>上游輸入／呼叫佢嘅系統</span>
-      <span><i class="dot" style="background:#0e7a57"></i>下游輸出／被佢呼叫嘅系統</span>
-      <span>左右滑動可睇完整全景</span>
+      <span><i class="dot" style="background:#1d4ed8"></i>已選節點</span>
+      <span><i class="dot" style="background:#0284c7"></i>上游輸入／呼叫佢嘅系統</span>
+      <span><i class="dot" style="background:#0f766e"></i>下游輸出／被佢呼叫嘅系統</span>
+      <span>手機可左右滑動睇完整藍圖</span>
     </div>
 
     <div id="nodeInspector" class="inspector"></div>
   </div>
 
   <div class="card">
-    <h2>8 大部份一覽（撳入去直接睇晒入面所有檔案）</h2>
+    <span class="card-tag">FIG.02 · SUBSYSTEMS</span>
+    <h2>8 大部份總覽（撳入去直接睇晒該區檔案）</h2>
     <div class="grid-2" id="partsOverview"></div>
   </div>
 </section>
@@ -237,8 +444,9 @@ tr:hover td{background:#fafcf9}
 <!-- TAB 2: FILE EXPLORER -->
 <section id="tab-files" class="panel">
   <div class="card">
+    <span class="card-tag">SPEC · FILE INDEX</span>
     <h2>每份檔案講緊乜嘢？</h2>
-    <p class="subtext">輸入檔名（例如 <code>engine.py</code>、<code>hub.js</code>、<code>ml</code>、<code>pub</code>）、指令（<code>imr</code>、<code>tol</code>）或功能字眼即時搜尋。</p>
+    <p class="subtext">輸入檔名（例：<code>engine.py</code>、<code>hub.js</code>、<code>ml</code>、<code>pub</code>）、指令（<code>imr</code>、<code>tol</code>）或功能字眼即時搜尋。</p>
     <div class="search-row">
       <input id="fileSearch" class="search-input" type="search" placeholder="搜尋檔名、指令或功能（例：engine.py / obsidian / 藍牙 / 重講 / pdf）">
       <button id="toggleCurated" type="button" class="chip active">只睇重點白話拆解</button>
@@ -252,21 +460,24 @@ tr:hover td{background:#fafcf9}
 <!-- TAB 3: CHANGE IMPACT & EDIT BOUNDARIES -->
 <section id="tab-impact" class="panel">
   <div class="card">
-    <h2>邊度改得、邊度只讀唔好直接手改？（單一真源頭紅綠燈）</h2>
-    <p class="subtext">記住呢張紅綠燈表，以後唔會再出現「改完 Obsidian 唔見進度」或者「改完網頁俾 build 洗走」嘅情況。</p>
+    <span class="card-tag">SAFETY · SINGLE SOURCE OF TRUTH</span>
+    <h2>邊度改得、邊度只讀唔好直接手改？（紅綠燈守則）</h2>
+    <p class="subtext">鎖死一邊寫、一邊讀：學科講義一律去 StudyOS 網頁改，屋企 Obsidian 淨係攞嚟讀，進度就永遠唔會脫鉤。</p>
     <div id="boundaryList"></div>
   </div>
 
   <div class="card">
+    <span class="card-tag">DEPENDENCY · CHANGE IMPACT</span>
     <h2>改動連鎖模擬器（「改 X 要同時改邊幾個？」）</h2>
-    <p class="subtext">揀一個常見改動場景，即刻睇晒所有必改檔案同驗證指令。</p>
+    <p class="subtext">揀一個改動場景，即刻睇晒所有必改檔案同改完驗證指令。</p>
     <div class="chips" id="impactChips"></div>
     <div id="impactDetail"></div>
   </div>
 
   <div class="card">
+    <span class="card-tag">TRACE · REVERSE LOOKUP</span>
     <h2>即時檔案引用反查</h2>
-    <p class="subtext">輸入任何檔案名或劇本名（例如 <code>ocr</code>、<code>bridge.js</code>、<code>_prep.zsh</code>、<code>casebook.py</code>），睇下圖譜入面邊啲檔案連住佢；想做全機精準掃描可以喺 Terminal 打 <code>map impact &lt;名&gt;</code>。</p>
+    <p class="subtext">輸入檔名或劇本名（例：<code>ocr</code>、<code>tol</code>、<code>bridge.js</code>、<code>_prep.zsh</code>）睇關聯檔案；要逐行全機反查可喺 Terminal 打 <code>map impact &lt;名&gt;</code>。</p>
     <div class="search-row">
       <input id="impactSearch" class="search-input" type="search" placeholder="輸入要反查嘅名（例：ocr / tol / live-recorder.js / metadata.py）">
     </div>
@@ -277,46 +488,46 @@ tr:hover td{background:#fafcf9}
 <!-- TAB 4: 3-MONTH PICK-UP & LEARNING -->
 <section id="tab-pickup" class="panel">
   <div class="card">
+    <span class="card-tag">SOP · 3-MIN PICK-UP</span>
     <h2>3 分鐘 Pick-Up 流程（隔幾個月返嚟點重拾進度？）</h2>
     <div class="grid-3">
       <div class="impact-item" style="margin:0">
-        <div class="f-name">① 先睇「最近改動」</div>
-        <div class="subtext" style="margin:0">Terminal 打 <code>map recent</code>（或者直接睇下面時間線），10 秒記返上次收工前改咗邊幾個倉庫。</div>
+        <div class="f-name">01 · 先睇最近改動</div>
+        <div class="subtext" style="margin:0">Terminal 打 <code>map recent</code> 或睇下方時間線，10 秒記返上次收工前改咗邊幾個倉庫。</div>
       </div>
       <div class="impact-item" style="margin:0">
-        <div class="f-name">② 唔記得任何檔即查</div>
-        <div class="subtext" style="margin:0">Terminal 打 <code>map engine.py</code> 或喺呢度搜尋，唔使自己打開幾千行程式碼由頭睇。</div>
+        <div class="f-name">02 · 唔記得邊個檔即查</div>
+        <div class="subtext" style="margin:0">Terminal 打 <code>map engine.py</code> 或喺呢度搜尋，唔使自己開幾千行程式碼由頭睇。</div>
       </div>
       <div class="impact-item" style="margin:0">
-        <div class="f-name">③ 改完必行「體檢＋同步」</div>
-        <div class="subtext" style="margin:0">改完嘢打 <code>check</code> → <code>map</code> → <code>save</code>（推公開站明確打 <code>save home</code>）。</div>
+        <div class="f-name">03 · 改完必做體檢同同步</div>
+        <div class="subtext" style="margin:0">打 <code>check</code> → <code>map</code> → <code>save</code>（公開網站明確打 <code>save home</code>）。</div>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <div class="row">
-      <div>
-        <h2>最近改動時間線（由 <code>map</code> 自動掃描 7 個 Git 倉庫）</h2>
-        <p class="subtext">每次喺 Mac 打 <code>map</code> 就會刷新，唔使自己人手寫日記。</p>
-      </div>
-    </div>
+    <span class="card-tag">GIT · RECENT ACTIVITY</span>
+    <h2>最近改動時間線（由 <code>map</code> 自動掃描 7 個倉庫）</h2>
+    <p class="subtext">每次喺 Mac 打 <code>map</code> 自動刷新，唔使人手寫進度日記。</p>
     <ul class="timeline" id="commitTimeline"></ul>
   </div>
 
   <div class="card">
+    <span class="card-tag">CHEATSHEET · COMPARISON</span>
     <h2>最易搞亂嘅指令對照表</h2>
-    <p class="subtext">把以前最頭痛嘅 <code>check / save / u</code>、<code>ollama</code> 四兄弟同 <code>imr / ims / imd</code> 放埋一齊對照，睇一次就通。</p>
+    <p class="subtext">把 <code>check / save / u</code>、<code>ollama</code> 四兄弟同 <code>imr / ims / imd</code> 放埋一齊對照，一眼分清。</p>
     <div id="compareTables"></div>
   </div>
 
   <div class="card">
     <div class="row">
       <div>
+        <span class="card-tag">CLI · MEMORY CARDS</span>
         <h2>Terminal 生存指令卡</h2>
-        <p class="subtext">唔使再翻散落嘅筆記；記熟咗嘅可以撳「已記熟」收起心頭大石（進度存喺你部機瀏覽器）。</p>
+        <p class="subtext">記熟咗可以撳「標記已記熟」存落本機瀏覽器，慢慢就唔再需要靠筆記硬背。</p>
       </div>
-      <span class="pill green" id="cliProgress">已記熟 0 / 0</span>
+      <span class="pill teal" id="cliProgress">已記熟 0 / 0</span>
     </div>
     <div class="chips" id="cliGroupChips"></div>
     <div class="grid-2" id="cliCards"></div>
@@ -325,10 +536,11 @@ tr:hover td{background:#fafcf9}
   <div class="card">
     <div class="row">
       <div>
+        <span class="card-tag">RECALL · SYSTEM THINKING</span>
         <h2>先估後揭：電腦心法自測（唔教寫程式，只練判斷力）</h2>
-        <p class="subtext">每題都係你部 Mac 嘅真實運作場景。先喺腦入面自己答，再撳開核對答案同背後原理。</p>
+        <p class="subtext">每題都係你部 Mac 嘅真實運作場景。先自己諗答案，再撳開核對原理。</p>
       </div>
-      <span class="pill leaf" id="quizProgress">已內化 0 / 0</span>
+      <span class="pill cobalt" id="quizProgress">已內化 0 / 0</span>
     </div>
     <div id="quizList"></div>
   </div>
@@ -337,18 +549,20 @@ tr:hover td{background:#fafcf9}
 <!-- TAB 5: ROUTES, DBS & REPOS -->
 <section id="tab-routes" class="panel">
   <div class="card">
+    <span class="card-tag">REPOS · SYNC MATRIX</span>
     <h2>7 個 GitHub 倉庫與同步模式</h2>
-    <p class="subtext"><code>direct</code>＝原地 git；<code>cache</code>＝<code>~/.cache/repo-*</code> 用 <code>rsync --delete</code> 中轉。公開倉庫只有 <code>Alilai1107.github.io</code> 一個。</p>
+    <p class="subtext"><code>direct</code>＝原地 git；<code>cache</code>＝經 <code>~/.cache/repo-*</code> 用 <code>rsync --delete</code> 中轉。公開倉庫只有 <code>Alilai1107.github.io</code> 一個。</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>簡稱</th><th>GitHub 倉庫</th><th>公開／私人</th><th>模式</th><th>本機真源頭</th><th>最後改動</th></tr></thead>
+        <thead><tr><th>KEY</th><th>REPO</th><th>VISIBILITY</th><th>MODE</th><th>LOCAL SOURCE</th><th>LAST COMMIT</th></tr></thead>
         <tbody id="repoTableBody"></tbody>
       </table>
     </div>
   </div>
 
   <div class="card">
-    <h2>3 個物理隔離 SQLite 資料庫 ＋ 本地 Ollama Modelfiles</h2>
+    <span class="card-tag">STORAGE &amp; MODELS</span>
+    <h2>3 個隔離 SQLite 資料庫 ＋ 本地 Ollama Modelfiles</h2>
     <div class="grid-2">
       <div>
         <h3>SQLite 隔離結構（公開頁只顯示表名，絕無個人內容）</h3>
@@ -358,7 +572,7 @@ tr:hover td{background:#fafcf9}
         <h3>Ollama 自建 Context Modelfiles（<code>~/AI/modelfiles/</code>）</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>模型名</th><th>基底</th><th>num_ctx</th></tr></thead>
+            <thead><tr><th>MODEL</th><th>BASE</th><th>NUM_CTX</th></tr></thead>
             <tbody id="modelTableBody"></tbody>
           </table>
         </div>
@@ -369,14 +583,15 @@ tr:hover td{background:#fafcf9}
   <div class="card">
     <div class="row">
       <div>
+        <span class="card-tag">HTTP · ENDPOINTS</span>
         <h2>全部本機 HTTP API 路由表（自動掃描）</h2>
-        <p class="subtext">經由 <code>tool/app.py</code>（本機 <code>:8000</code>／Tailscale <code>:8444</code>）統一分流。</p>
+        <p class="subtext">全部經由 <code>tool/app.py</code>（本機 <code>:8000</code>／Tailscale <code>:8444</code>）統一分流。</p>
       </div>
       <input id="routeSearch" class="search-input" style="max-width:300px" type="search" placeholder="篩選路由（例：studyos / group / metadata）">
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>模組</th><th>方法</th><th>路由</th><th>所在檔案</th></tr></thead>
+        <thead><tr><th>MODULE</th><th>METHOD</th><th>ROUTE</th><th>FILE</th></tr></thead>
         <tbody id="routeTableBody"></tbody>
       </table>
     </div>
@@ -404,15 +619,15 @@ tr:hover td{background:#fafcf9}
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  // Header & Hero
-  document.getElementById('syncTime').textContent = `上次掃描：${DATA.generated_at}`;
+  // Header & Spec Hero Stats
+  document.getElementById('syncTime').textContent = `掃描同步：${DATA.generated_at}`;
   const st = DATA.stats;
   document.getElementById('heroStats').innerHTML = [
-    `<span class="stat-chip"><strong>${st.total_files}</strong> 個核心檔案</span>`,
-    `<span class="stat-chip"><strong>${st.total_scripts}</strong> 條終端機劇本</span>`,
-    `<span class="stat-chip"><strong>${st.total_routes}</strong> 條本機 API 路由</span>`,
-    `<span class="stat-chip"><strong>${st.total_repos}</strong> 個 GitHub 倉庫</span>`,
-    `<span class="stat-chip">SW <strong>${esc(st.sw_version || '-')}</strong></span>`,
+    `<div class="stat-box"><div class="s-label">核心檔案</div><div class="s-val">${st.total_files}</div></div>`,
+    `<div class="stat-box"><div class="s-label">終端機劇本</div><div class="s-val">${st.total_scripts}</div></div>`,
+    `<div class="stat-box"><div class="s-label">HTTP 路由</div><div class="s-val">${st.total_routes}</div></div>`,
+    `<div class="stat-box"><div class="s-label">GitHub 倉庫</div><div class="s-val">${st.total_repos}</div></div>`,
+    `<div class="stat-box"><div class="s-label">離線快取版本</div><div class="s-val mono" style="font-size:14px;padding-top:4px">${esc(st.sw_version || '-')}</div></div>`,
   ].join('');
 
   // Tabs
@@ -428,7 +643,7 @@ tr:hover td{background:#fafcf9}
   }
   tabs.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
-  // ==================== TAB 1: INTERACTIVE SVG GRAPH ====================
+  // ==================== TAB 1: INTERACTIVE BLUEPRINT GRAPH ====================
   const VIEWS = [
     { id: 'all', label: '全部全景' },
     { id: 'web', label: '網頁與 API 流' },
@@ -461,7 +676,6 @@ tr:hover td{background:#fafcf9}
     const bx = b.x + b.w / 2, by = b.y + b.h / 2;
     let x1, y1, x2, y2;
     if (Math.abs(ax - bx) < 40) {
-      // vertical connection inside same column
       x1 = ax; x2 = bx;
       if (ay < by) { y1 = a.y + a.h; y2 = b.y; }
       else { y1 = a.y; y2 = b.y + b.h; }
@@ -481,22 +695,22 @@ tr:hover td{background:#fafcf9}
     const outIds = new Set(visibleEdges.filter((e) => e.from === selectedNodeId).map((e) => e.to));
 
     const lanes = [
-      { x: 12, w: 206, title: '① 公開前端 / 入口層' },
-      { x: 244, w: 218, title: '② 橋樑、中樞與驗收' },
-      { x: 490, w: 228, title: '③ 引擎與終端機劇本' },
-      { x: 744, w: 244, title: '④ 隔離資料與本機 AI' },
+      { x: 12, w: 206, title: '01 · 公開前端 / 入口層' },
+      { x: 244, w: 218, title: '02 · 橋樑、中樞與驗收' },
+      { x: 490, w: 228, title: '03 · 引擎與終端機劇本' },
+      { x: 744, w: 244, title: '04 · 隔離資料與本機 AI' },
     ];
 
     let html = `
       <defs>
-        <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#9fb3a6"/></marker>
-        <marker id="arr-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#1c5d99"/></marker>
-        <marker id="arr-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#0e7a57"/></marker>
+        <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#94a3b8"/></marker>
+        <marker id="arr-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#0284c7"/></marker>
+        <marker id="arr-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/></marker>
       </defs>`;
 
     for (const ln of lanes) {
-      html += `<rect class="lane-bg" x="${ln.x}" y="12" width="${ln.w}" height="496" rx="16"/>`;
-      html += `<text class="lane-title" x="${ln.x + 14}" y="33">${ln.title}</text>`;
+      html += `<rect class="lane-bg" x="${ln.x}" y="12" width="${ln.w}" height="496" rx="12"/>`;
+      html += `<text class="lane-title" x="${ln.x + 12}" y="33">${ln.title}</text>`;
     }
 
     for (const e of visibleEdges) {
@@ -561,22 +775,22 @@ tr:hover td{background:#fafcf9}
     el.innerHTML = `
       <div class="row">
         <div>
-          <span class="pill">${esc(n.lane)}</span>
-          ${p ? `<span class="pill ${p.privacy === 'public' ? 'amber' : 'green'}">${esc(p.repo)}</span>` : ''}
+          <span class="pill cobalt">${esc(n.lane)}</span>
+          ${p ? `<span class="pill ${p.privacy === 'public' ? 'amber' : 'teal'}">${esc(p.repo)}</span>` : ''}
           <h3 style="margin:8px 0 4px;font-size:18px">${esc(n.label)}</h3>
         </div>
         ${p && st.part_counts[p.id] ? `<button type="button" id="jumpPartBtn">睇晒呢區 ${st.part_counts[p.id]} 個檔案 →</button>` : ''}
       </div>
-      <p style="margin:4px 0 10px;font-size:14.5px">${esc(n.desc)}</p>
+      <p style="margin:4px 0 10px;font-size:14.2px;color:var(--ink-soft)">${esc(n.desc)}</p>
       <div class="inspector-grid">
         <div>
-          <div style="font-size:13px;font-weight:700;color:var(--blue);margin-bottom:5px">⬅ 上游輸入／呼叫佢：</div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--sky);margin-bottom:5px">← 上游輸入／呼叫佢：</div>
           <div class="tag-list" style="margin-bottom:10px">${relBtns(incoming, 'in')}</div>
-          <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:5px">➡ 下游輸出／佢呼叫：</div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--teal);margin-bottom:5px">→ 下游輸出／佢呼叫：</div>
           <div class="tag-list">${relBtns(outgoing, 'out')}</div>
         </div>
         <div class="concept-box">
-          <strong>順便學一個背後電腦心法</strong>
+          <strong>CONCEPT // 背後電腦心法</strong>
           ${esc(n.concept)}
         </div>
       </div>
@@ -609,18 +823,18 @@ tr:hover td{background:#fafcf9}
       ? '<span class="pill amber">公開</span>'
       : p.privacy === 'local_only'
         ? '<span class="pill red">純本機 · 唔入 Git</span>'
-        : '<span class="pill green">私人</span>';
+        : '<span class="pill teal">私人</span>';
     return `
       <div class="file-card" style="cursor:pointer" data-open-part="${p.id}">
         <div class="file-head">
-          <strong>第 ${p.num} 部份 · ${esc(p.name)}</strong>
+          <strong>0${p.num} · ${esc(p.name)}</strong>
           ${privBadge}
         </div>
-        <div class="mono" style="font-size:12.5px;color:var(--muted)">${esc(p.path)}</div>
+        <div class="mono" style="font-size:12.2px;color:var(--muted)">${esc(p.path)}</div>
         <p class="file-plain">${esc(p.summary)}</p>
         <div class="row" style="margin-top:auto">
           <span class="pill">${esc(p.repo)}</span>
-          ${cnt ? `<span class="pill leaf">${cnt} 個檔案 →</span>` : '<span class="pill">基礎設施層</span>'}
+          ${cnt ? `<span class="pill cobalt">${cnt} 個檔案 →</span>` : '<span class="pill">基礎設施層</span>'}
         </div>
       </div>`;
   }).join('');
@@ -682,7 +896,6 @@ tr:hover td{background:#fafcf9}
       const hay = [f.path, f.name, f.plain, f.io, f.concept, f.repo, ...(f.defs || []), ...(f.calls || []), ...(f.links || [])].join(' ').toLowerCase();
       return hay.includes(q);
     });
-    // Sort curated first, then path
     list.sort((a, b) => ((b.concept ? 1 : 0) - (a.concept ? 1 : 0)) || a.path.localeCompare(b.path));
 
     document.getElementById('fileCount').textContent = `顯示 ${list.length} 個檔案` + (onlyCurated && !q ? '（已篩選最關鍵檔案；搜尋或撳右掣可睇晒全部）' : '');
@@ -695,23 +908,23 @@ tr:hover td{background:#fafcf9}
     grid.innerHTML = list.slice(0, 90).map((f) => {
       const links = [...new Set([...(f.links || []), ...(f.calls || [])])].slice(0, 8);
       const routesHtml = (f.routes && f.routes.length)
-        ? `<div class="tag-list">${f.routes.slice(0, 5).map((r) => `<span class="mini-tag">${esc(r.methods)} ${esc(r.path)}</span>`).join('')}${f.routes.length > 5 ? `<span class="mini-tag">+${f.routes.length - 5} 路由</span>` : ''}</div>`
+        ? `<div class="tag-list">${f.routes.slice(0, 5).map((r) => `<span class="mini-tag mono">${esc(r.methods)} ${esc(r.path)}</span>`).join('')}${f.routes.length > 5 ? `<span class="mini-tag">+${f.routes.length - 5} 路由</span>` : ''}</div>`
         : '';
       const defsHtml = (f.defs && f.defs.length)
-        ? `<div class="subtext" style="margin:0;font-size:12.5px">主要函數：<code>${esc(f.defs.slice(0, 6).join('</code> <code>'))}</code></div>`
+        ? `<div class="subtext" style="margin:0;font-size:12.4px">主要函數：<code>${esc(f.defs.slice(0, 6).join('</code> <code>'))}</code></div>`
         : '';
       const linksHtml = links.length
         ? `<div class="tag-list"><span style="font-size:12px;color:var(--muted);padding-top:3px">相連：</span>${links.map((l) => `<button type="button" class="mini-tag" data-find-file="${esc(l)}">${esc(l.replace(/^~\/(AI\/app|github\/alilai-homepage-clean)\//, ''))}</button>`).join('')}</div>`
         : '';
       const conceptHtml = f.concept
-        ? `<details class="learn-more"><summary>💡 背後電腦心法（撳開睇白話解釋）</summary><p>${esc(f.concept)}</p></details>`
+        ? `<details class="learn-more"><summary>背後電腦心法（撳開睇白話解釋）</summary><p>${esc(f.concept)}</p></details>`
         : '';
 
       return `
         <article class="file-card">
           <div class="file-head">
             <div class="file-path mono">${esc(f.path)}</div>
-            <span class="pill" style="flex:0 0 auto">${f.lines} 行</span>
+            <span class="pill mono" style="flex:0 0 auto">${f.lines}L</span>
           </div>
           <p class="file-plain">${esc(f.plain)}</p>
           ${f.io ? `<div class="file-io"><strong>數據流向：</strong>${esc(f.io)}</div>` : ''}
@@ -739,12 +952,12 @@ tr:hover td{background:#fafcf9}
   searchInput.addEventListener('input', renderFiles);
 
   // ==================== TAB 3: CHANGE IMPACT & BOUNDARIES ====================
-  const statusLabels = { green: '🟢 安全可改（單一真源頭）', yellow: '🟡 改完必重啟／必驗收', red: '🔴 切勿直接手改／紅線' };
+  const statusLabels = { green: '安全可改（單一真源頭）', yellow: '改完必重啟／必驗收', red: '切勿直接手改／紅線' };
   document.getElementById('boundaryList').innerHTML = DATA.edit_boundaries.map((b) => `
     <div class="boundary-card ${b.status}">
       <div class="row" style="margin-bottom:4px">
         <h4>${esc(b.zone)}</h4>
-        <span class="pill ${b.status === 'red' ? 'red' : b.status === 'yellow' ? 'amber' : 'green'}">${statusLabels[b.status] || ''}</span>
+        <span class="pill ${b.status === 'red' ? 'red' : b.status === 'yellow' ? 'amber' : 'teal'}">${statusLabels[b.status] || ''}</span>
       </div>
       <p><strong>規矩：</strong>${esc(b.rule)}</p>
       <p><strong>原因：</strong>${esc(b.why)}</p>
@@ -768,7 +981,7 @@ tr:hover td{background:#fafcf9}
       ${cur.targets.map((t) => `
         <div class="impact-item">
           <div class="f-name mono">${esc(t.file)}</div>
-          <div style="font-size:14px;color:#234039">${esc(t.what)}</div>
+          <div style="font-size:13.8px;color:var(--ink-soft)">${esc(t.what)}</div>
         </div>
       `).join('')}
       <div class="verify-cmd">
@@ -778,7 +991,7 @@ tr:hover td{background:#fafcf9}
     `;
     document.querySelectorAll('.copy-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = '已複製 ✓'; setTimeout(() => btn.textContent = '複製指令', 1400); }
+        try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = '已複製'; setTimeout(() => btn.textContent = '複製指令', 1400); }
         catch { btn.textContent = '請手動複製'; }
       });
     });
@@ -803,7 +1016,7 @@ tr:hover td{background:#fafcf9}
     out.innerHTML = matches.slice(0, 20).map((f) => `
       <div class="impact-item">
         <div class="f-name mono">${esc(f.path)} <span class="pill" style="margin-left:6px">${esc(f.repo)}</span></div>
-        <div style="font-size:13.8px">${esc(f.plain)}</div>
+        <div style="font-size:13.6px">${esc(f.plain)}</div>
       </div>
     `).join('') + `<div class="subtext" style="margin-top:8px">想做全機逐行反查，喺 Terminal 打：<code>map impact ${esc(impactSearchEl.value.trim())}</code></div>`;
   }
@@ -812,8 +1025,8 @@ tr:hover td{background:#fafcf9}
   // ==================== TAB 4: 3-MONTH PICK-UP & SELF-LEARNING ====================
   document.getElementById('commitTimeline').innerHTML = DATA.recent_commits.slice(0, 14).map((c) => `
     <li>
-      <span class="mono" style="color:var(--muted);font-size:12.5px">${esc(c.date)}</span>
-      <span class="pill" style="justify-self:start">${esc(c.repo)}</span>
+      <span class="mono" style="color:var(--muted);font-size:12.4px">${esc(c.date)}</span>
+      <span class="pill cobalt" style="justify-self:start">${esc(c.repo)}</span>
       <span>${esc(c.msg)}</span>
     </li>
   `).join('');
@@ -822,7 +1035,7 @@ tr:hover td{background:#fafcf9}
     <h3 style="margin:14px 0 8px">${esc(grp.title)}</h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>指令</th><th>做啲乜</th><th>影響範圍</th><th>幾時用</th></tr></thead>
+        <thead><tr><th>COMMAND</th><th>功能</th><th>影響範圍</th><th>幾時用</th></tr></thead>
         <tbody>
           ${grp.rows.map((r) => `<tr><td><code>${esc(r.cmd)}</code></td><td>${esc(r.does)}</td><td>${esc(r.touches_github)}</td><td>${esc(r.when)}</td></tr>`).join('')}
         </tbody>
@@ -853,11 +1066,11 @@ tr:hover td{background:#fafcf9}
         <div class="cli-card ${done ? 'known' : ''}">
           <div class="row">
             <span class="cli-cmd mono">${esc(c.cmd)}</span>
-            <button type="button" class="mini-tag" data-toggle-cli="${esc(c.cmd)}">${done ? '✓ 已記熟' : '標記已記熟'}</button>
+            <button type="button" class="mini-tag" data-toggle-cli="${esc(c.cmd)}">${done ? '已記熟' : '標記已記熟'}</button>
           </div>
-          <div style="font-size:14.2px;font-weight:600">${esc(c.meaning)}</div>
-          <div style="font-size:13.5px;color:#175046"><strong>口訣：</strong>${esc(c.mnemonic)}</div>
-          <div style="font-size:13px;color:var(--muted)"><strong>原理：</strong>${esc(c.why)}</div>
+          <div style="font-size:14px;font-weight:600">${esc(c.meaning)}</div>
+          <div style="font-size:13.3px;color:var(--cobalt-dark)"><strong>口訣：</strong>${esc(c.mnemonic)}</div>
+          <div style="font-size:12.8px;color:var(--muted)"><strong>原理：</strong>${esc(c.why)}</div>
         </div>`;
     }).join('');
     wrap.querySelectorAll('[data-toggle-cli]').forEach((b) => {
@@ -880,16 +1093,16 @@ tr:hover td{background:#fafcf9}
       return `
         <article class="quiz-card ${done ? 'mastered' : ''}">
           <div class="row" style="margin-bottom:6px">
-            <span class="pill">${esc(q.tag)} · 第 ${idx + 1} 題</span>
-            <button type="button" class="mini-tag" data-master="${q.id}">${done ? '✓ 已內化' : '標記已內化'}</button>
+            <span class="pill cobalt">${esc(q.tag)} · Q${idx + 1}</span>
+            <button type="button" class="mini-tag" data-master="${q.id}">${done ? '已內化' : '標記已內化'}</button>
           </div>
           <h3 style="margin-bottom:6px">${esc(q.q)}</h3>
           <div class="subtext" style="margin-bottom:8px">提示：${esc(q.hint)}</div>
           <details>
-            <summary style="cursor:pointer;font-weight:650;color:var(--ink)">先自己喺腦入面答，再撳開揭曉答案</summary>
+            <summary style="cursor:pointer;font-weight:650;color:var(--cobalt)">先自己喺腦入面答，再撳開揭曉答案</summary>
             <div class="quiz-answer">
               <p style="margin:0 0 8px"><strong>答案：</strong>${esc(q.a)}</p>
-              <p style="margin:0;color:#1b4d43"><strong>背後電腦心法：</strong>${esc(q.skill)}</p>
+              <p style="margin:0;color:var(--cobalt-dark)"><strong>背後電腦心法：</strong>${esc(q.skill)}</p>
             </div>
           </details>
         </article>`;
@@ -909,10 +1122,10 @@ tr:hover td{background:#fafcf9}
     <tr>
       <td><code>${esc(r.key)}</code></td>
       <td><strong>${esc(r.name)}</strong></td>
-      <td><span class="pill ${r.visibility === '公開' ? 'amber' : 'green'}">${esc(r.visibility)}</span></td>
+      <td><span class="pill ${r.visibility === '公開' ? 'amber' : 'teal'}">${esc(r.visibility)}</span></td>
       <td><code>${esc(r.mode)}</code></td>
-      <td class="mono" style="font-size:12.5px">${esc(r.src)}</td>
-      <td style="font-size:12.8px">${esc(r.last_date || '-')} · ${esc(r.last_msg || '')}</td>
+      <td class="mono" style="font-size:12.3px">${esc(r.src)}</td>
+      <td style="font-size:12.6px">${esc(r.last_date || '-')} · ${esc(r.last_msg || '')}</td>
     </tr>
   `).join('');
 
@@ -920,7 +1133,7 @@ tr:hover td{background:#fafcf9}
     <div class="impact-item">
       <div class="f-name">${esc(d.label)} <span class="mono" style="font-weight:400;color:var(--muted);font-size:12px">${esc(d.path)}</span></div>
       <div class="subtext" style="margin:0 0 6px">${esc(d.desc)}</div>
-      <div class="tag-list">${d.tables.length ? d.tables.map((t) => `<span class="mini-tag">${esc(t.name)}</span>`).join('') : '<span class="mini-tag">尚待首次建立／空表</span>'}</div>
+      <div class="tag-list">${d.tables.length ? d.tables.map((t) => `<span class="mini-tag mono">${esc(t.name)}</span>`).join('') : '<span class="mini-tag">尚待首次建立／空表</span>'}</div>
     </div>
   `).join('');
 
@@ -938,10 +1151,10 @@ tr:hover td{background:#fafcf9}
     const list = DATA.routes.filter((r) => !q || `${r.group} ${r.methods} ${r.path} ${r.file}`.toLowerCase().includes(q));
     document.getElementById('routeTableBody').innerHTML = list.map((r) => `
       <tr>
-        <td><span class="pill">${esc(r.group)}</span></td>
+        <td><span class="pill cobalt">${esc(r.group)}</span></td>
         <td><code>${esc(r.methods)}</code></td>
         <td class="mono" style="font-weight:650">${esc(r.path)}</td>
-        <td class="mono" style="font-size:12.5px;color:var(--muted)">${esc(r.file)}</td>
+        <td class="mono" style="font-size:12.3px;color:var(--muted)">${esc(r.file)}</td>
       </tr>
     `).join('') || '<tr><td colspan="4" class="empty">搵唔到相關路由</td></tr>';
   }
