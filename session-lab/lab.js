@@ -48,9 +48,13 @@
   obsStaticIdx: 0,
   obsSelected: new Set(),
   obsRevealed: false,
+  obsReasons: {},
   obsResult: null,
   // 一句練習
-  liveSub: 'line', // line | full
+  liveSub: 'line', // line | full | swap | group
+  swap: null,
+  swapScripts: null,
+  swapDraft: '',
   prac: { lang: 'yue', set: 'core', all: [], items: [], idx: 0, draft: '', first: '', firstResult: null, second: '', secondResult: null },
   obsTranscript: '',
   obsModality: 'CBT',
@@ -59,6 +63,9 @@
   // History state
   remoteHistory: []
  };
+
+ const FAMILY = ['BOWEN', 'STRUCTURAL', 'SATIR'];
+ const FAMILY_OPTIONS = [['BOWEN', 'Bowen 家庭系統'], ['STRUCTURAL', 'Structural 結構派'], ['SATIR', 'Satir 薩提爾']];
 
  /* ---------- DOM Helpers (safe textContent only) ---------- */
  function el(parent, tag, text, cls) {
@@ -76,7 +83,14 @@
  }
  function flash(text) {
   msgEl.textContent = text || '';
-  if (text) msgEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  clearTimeout(flash.timer);
+  if (text) flash.timer = setTimeout(() => (state.busy ? flash(text) : flash('')), 8000);
+ }
+ // 內容會重畫，但你睇緊嗰個位唔郁
+ function keepScroll(draw) {
+  const y = window.scrollY;
+  draw();
+  window.scrollTo({ top: y, behavior: 'instant' });
  }
  function downloadMd(filename, content, type = 'text/markdown') {
   const blob = new Blob([content], { type: type + ';charset=utf-8' });
@@ -199,9 +213,12 @@
   if (!Array.isArray(telemetry) || !telemetry.length) return;
   const wrap = el(parent, 'div', null, 'telemetry-wrap');
   el(wrap, 'h3', '模擬案主嘅狀態');
-  el(wrap, 'small', '程式用嚟決定案主下一句點答嘅數字，唔係你嘅分數。線向上，唔代表你做得好。');
+  el(wrap, 'small', '三條線係 0 至 100 嘅數字，用固定規則計，講緊個虛構案主嗰刻有幾防備、有幾信你、講到幾深。佢用嚟決定案主下一句點答，冇試過對照真人，所以唔好當成你考到幾多分。');
 
-  const W = 680, H = 220, padL = 42, padR = 22, padT = 18, padB = 34;
+  // 手機按實際闊度畫，字先睇得清
+  const narrow = window.innerWidth < 600;
+  const W = narrow ? 330 : 680, H = 220, padL = narrow ? 30 : 42, padR = 22, padT = 18, padB = 34;
+  const fontSize = narrow ? '14' : '12';
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const ns = 'http://www.w3.org/2000/svg';
@@ -231,19 +248,21 @@
    lbl.setAttribute('x', padL - 8);
    lbl.setAttribute('y', y + 4);
    lbl.setAttribute('text-anchor', 'end');
-   lbl.setAttribute('font-size', '11');
+   lbl.setAttribute('font-size', fontSize);
    lbl.setAttribute('fill', '#4d665e');
-   lbl.textContent = String(gv);
+   lbl.textContent = { 0: '低', 50: '中', 100: '高' }[gv] || '';
    svg.appendChild(lbl);
   }
 
   // X axis turn labels
+  const every = narrow && n > 8 ? 2 : 1;
   telemetry.forEach((pt, i) => {
+   if (i % every) return;
    const lbl = document.createElementNS(ns, 'text');
    lbl.setAttribute('x', xAt(i));
    lbl.setAttribute('y', H - 10);
    lbl.setAttribute('text-anchor', 'middle');
-   lbl.setAttribute('font-size', '11');
+   lbl.setAttribute('font-size', fontSize);
    lbl.setAttribute('fill', '#4d665e');
    lbl.textContent = pt.turn === 0 ? '開場' : 'R' + pt.turn;
    svg.appendChild(lbl);
@@ -507,7 +526,8 @@
    }
   }
 
-  function draw() {
+  const draw = () => keepScroll(drawAll);
+  function drawAll() {
    box.replaceChildren();
    el(box, 'h2', '重講最弱嗰幾句');
    const shown = run.redo.filter(x => x.picked || x.added || x.revised || x.skipped);
@@ -721,7 +741,7 @@
  /* ---------- 一句練習：案主一句，你答，即刻對，再答同一句 ---------- */
  function liveSubTabs() {
   const sub = el(root, 'div', null, 'sub-tabs');
-  for (const [id, label] of [['line', '一句練習'], ['full', '成節對話'], ['group', '小組']]) {
+  for (const [id, label] of [['line', '一句練習'], ['full', '成節對話'], ['swap', '你做案主'], ['group', '小組']]) {
    btn(sub, label, () => {
     state.liveSub = id;
     render();
@@ -883,16 +903,19 @@
    return;
   }
   const hero = el(root, 'section', null, 'hero');
-  el(hero, 'small', 'Tier 1 · 100% 離線靜態練習（GitHub Pages / 手機隨時開）');
-  el(hero, 'h1', '關鍵節點決策樹');
-  el(hero, 'p', '按 COUN200 四大派別（CBT、PCT、SFBT、PD）同 200.pdf 邊界圖設計。練習期間零分數、唔彈評分，完結後先解鎖微技巧檢核與課程對照。');
+  el(hero, 'small', '離線都用到');
+  el(hero, 'h1', '決策樹');
+  el(hero, 'p', '第 1 至 3 級係熱身。第 4 級開始練點樣切入唔想講嘢嘅案主，每題 5 輪，案主會跟住你揀嗰句鬆開或者縮返。第 7 級就係自由對話揀「好防備」。');
 
   const best = {};
   for (const r of loadLocalHistory()) if (r.kind === 'tree') {
    const p = r.steps.filter(x => x.verdict === 'pass').length / r.steps.length;
    best[r.title] = Math.max(best[r.title] || 0, p);
   }
-  const LEVEL_TEXT = { 1: '第 1 級 · 分清明顯失誤', 2: '第 2 級 · 兩個選擇都似啱', 3: '第 3 級 · 冇行為線索提示' };
+  const LEVEL_TEXT = {
+   1: '第 1 級 · 熱身：分清明顯失誤', 2: '第 2 級 · 熱身：兩句都似啱', 3: '第 3 級 · 熱身：冇線索',
+   4: '第 4 級 · 點樣切入：有線索提示', 5: '第 5 級 · 點樣切入：冇線索', 6: '第 6 級 · 先打自己嗰句，再揀'
+  };
   let grid, level = 0;
   for (const drill of [...STATIC.decisionDrills].sort((a, b) => a.level - b.level)) {
    if (drill.level !== level) {
@@ -917,6 +940,13 @@
     render();
    }, 'primary');
   }
+  el(root, 'h2', '第 7 級 · 自由對話，好防備，10 輪');
+  btn(root, '去自由對話揀案主 →', () => {
+   state.tab = 'live';
+   state.liveSub = 'full';
+   Object.assign(state.liveConfig, { level: 3, turnLimit: 10 });
+   render();
+  });
 
   const links = el(root, 'div', null, 'links');
   for (const [name, path] of [
@@ -946,8 +976,9 @@
    el(cb, 'div', st.clientText);
 
    const mb = el(feed, 'div', null, 'bubble bubble-counsellor');
-   el(mb, 'div', '你（輔導員）· 選擇：' + st.choice.intent, 'bubble-head');
+   el(mb, 'div', '你（輔導員）· ' + st.choice.intent, 'bubble-head');
    el(mb, 'div', st.choice.label);
+   if (st.own) el(mb, 'small', '你自己打嗰句：' + st.own, 'own-line');
   }
 
   const cur = el(feed, 'div', null, 'bubble bubble-client');
@@ -955,16 +986,35 @@
   el(cur, 'div', node.client);
 
   if (!node.end) {
-   if (node.cue && drill.level < 3) {
+   if (node.cue && (drill.level < 3 || drill.level === 4)) {
     const cue = el(root, 'div', null, 'cue-strip');
     el(cue, 'span', node.cue);
    }
-   el(root, 'h3', '你會點樣回應？（對話中唔顯示分數）');
+   if (drill.write && run.own === undefined) {
+    el(root, 'h3', '你會點樣回應？先打自己嗰句。');
+    const ta = el(root, 'textarea');
+    ta.value = run.draft || '';
+    ta.setAttribute('aria-label', '你自己嘅回應');
+    ta.oninput = () => { run.draft = ta.value; };
+    const act = el(root, 'div', null, 'composer-actions');
+    btn(act, '睇幾個方向 →', () => {
+     if (!ta.value.trim()) { ta.focus(); return; }
+     run.own = ta.value.trim();
+     render();
+    }, 'primary');
+    btn(act, '諗唔到，直接睇', () => { run.own = ''; render(); });
+    return;
+   }
+   if (run.own) el(el(root, 'div', null, 'cue-strip'), 'span', '你嗰句：' + run.own);
+   el(root, 'h3', run.own ? '邊句做緊嘅嘢最似你嗰句？' : '你會點樣回應？');
    const list = el(root, 'div', null, 'choice-list');
-   for (const ch of node.choices.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1])) {
+   if (run.orderOf !== node) Object.assign(run, { orderOf: node, order: node.choices.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]) });
+   for (const ch of run.order) {
     const b = btn(list, '', () => {
-     run.steps.push({ clientText: node.client, choice: ch });
+     run.steps.push({ clientText: node.client, choice: ch, own: run.own || '', better: node.choices.find(c => c.verdict === 'pass') });
      run.nodeId = ch.next;
+     run.own = undefined;
+     run.draft = '';
      if (drill.nodes[ch.next]?.end) {
       saveLocalRecord({
        id: 'tree-' + Date.now(),
@@ -975,6 +1025,7 @@
        steps: run.steps.map((s, i) => ({
         turn: i + 1,
         text: s.choice.label,
+        own: s.own,
         verdict: s.choice.verdict,
         note: s.choice.note,
         ref: s.choice.ref
@@ -991,8 +1042,9 @@
 
   // Post-drill debrief unlocked!
   const card = el(root, 'section', null, 'card');
-  el(card, 'h3', '練習完結 · 覆盤對照（已解鎖）');
+  el(card, 'h3', '覆盤');
   el(card, 'p', node.summary);
+  if (drill.write) el(card, 'small', '你自己打嗰句程式冇批改，對返住下面嘅講法睇就得。');
   el(card, 'small', '教材依據：' + drill.courseRef);
 
   const cl = el(card, 'div', null, 'check-list');
@@ -1001,10 +1053,16 @@
    const item = el(cl, 'div', null, 'check-item ' + (isPass ? 'pass' : 'flag'));
    const head = el(item, 'div', null, 'check-top');
    el(head, 'div', `第 ${idx + 1} 輪：${st.choice.intent}`, 'check-title');
-   el(head, 'span', isPass ? '合乎框架' : '邊界留意', 'pill ' + (isPass ? 'pill-pass' : 'pill-flag'));
+   el(head, 'span', isPass ? '接得到' : '可以再鬆啲', 'pill ' + (isPass ? 'pill-pass' : 'pill-flag'));
+   el(item, 'p', (st.clientText.includes('\n') ? '' : '案主：') + st.clientText, 'muted client-said');
+   if (st.own) el(item, 'p', '你自己打嗰句：' + st.own);
    el(item, 'span', '「' + st.choice.label + '」', 'quote-chip');
    el(item, 'p', st.choice.note);
-   el(item, 'div', '課程對照：' + st.choice.ref, 'ref-line');
+   if (!isPass && st.better) {
+    el(item, 'p', '呢刻可以咁講：「' + st.better.label + '」');
+    el(item, 'p', st.better.note, 'muted');
+   }
+   if (st.choice.ref !== drill.courseRef) el(item, 'div', '課程對照：' + st.choice.ref, 'ref-line');
   });
 
   const actions = el(card, 'div', null, 'composer-actions');
@@ -1064,6 +1122,7 @@
     return;
    }
    if (state.liveSub === 'group') { renderGroupStart(); return; }
+   if (state.liveSub === 'swap') { renderSwap(); return; }
   }
   // Covers returning to a half-finished session; a finished one has already released its model.
   if (state.liveRun && !state.liveRun.debrief) warmModel(state.liveRun.model);
@@ -1076,7 +1135,7 @@
   const hero = el(root, 'section', null, 'hero');
   el(hero, 'small', 'Tier 2 · 本機 Mac 私有執行 · 隔離資料庫（唔會寫入 StudyOS 或 Reflection）');
   el(hero, 'h1', '自由對話演練（你做輔導員）');
-  el(hero, 'p', '本機模型只扮演虛構案主，配合固定 5–8 輪短節演練、強制發送前意圖標籤（IPR）同 5 秒沉默留白。對話中零分數，完結後先解鎖遙測曲線與二分檢核表。');
+  el(hero, 'p', '本機模型只扮演虛構案主，每節 5 至 12 輪，發送前揀意圖標籤（IPR），亦可以留白 5 秒。對話中唔顯示數字，完咗先見到曲線同檢核表。');
 
   const cfg = el(root, 'section', null, 'card');
   el(cfg, 'h3', '設定今節演練參數');
@@ -1097,10 +1156,10 @@
   }
   sMod.onchange = () => { state.liveConfig.model = sMod.value; render(); };
 
-  const lTurns = el(filters, 'label', '短節回合數（防長對話崩壞）');
+  const lTurns = el(filters, 'label', '回合數');
   const sTurns = el(lTurns, 'select');
-  for (const n of [5, 6, 8]) {
-   const o = el(sTurns, 'option', n + ' 輪（約 ' + (n <= 6 ? '5–6' : '8') + ' 分鐘）'); o.value = String(n);
+  for (const n of [5, 6, 8, 10, 12]) {
+   const o = el(sTurns, 'option', n + ' 輪'); o.value = String(n);
    if (state.liveConfig.turnLimit === n) o.selected = true;
   }
   sTurns.onchange = () => { state.liveConfig.turnLimit = Number(sTurns.value); };
@@ -1110,7 +1169,12 @@
   for (const [v, t] of [[1, '第 1 級 · 願意講'], [2, '第 2 級 · 有保留'], [3, '第 3 級 · 好防備']]) {
    const o = el(sLv, 'option', t); o.value = String(v); if (state.liveConfig.level === v) o.selected = true;
   }
-  sLv.onchange = () => { state.liveConfig.level = Number(sLv.value); };
+  sLv.onchange = () => {
+   state.liveConfig.level = Number(sLv.value);
+   if (state.liveConfig.level === 3 && state.liveConfig.turnLimit < 10) state.liveConfig.turnLimit = 10;
+   render();
+  };
+  if (state.liveConfig.level === 3) el(cfg, 'small', '好防備嘅案主要多啲輪數，所以預設 10 輪。佢鬆唔鬆，睇你有冇接住佢句嘢，淨係問問題佢唔會開。');
 
   const chkLbl = el(cfg, 'label', null, 'inline-check');
   const chk = el(chkLbl, 'input');
@@ -1133,8 +1197,9 @@ warmModel();
 
   const isEn = state.liveConfig.lang === 'en';
   let grid, group;
-  for (const c of [...state.cases].sort((a, b) => (b.modality === 'MICROSKILLS') - (a.modality === 'MICROSKILLS'))) {
-   const g = c.modality === 'MICROSKILLS' ? '微技巧（跟 COUN210 週次）' : '四大派別';
+  const caseGroup = c => (c.modality === 'MICROSKILLS' ? 0 : FAMILY.includes(c.modality) ? 2 : 1);
+  for (const c of [...state.cases].sort((a, b) => caseGroup(a) - caseGroup(b))) {
+   const g = ['微技巧（跟 COUN210 週次）', '四大派別', '家庭治療（Bowen、Structural、Satir）'][caseGroup(c)];
    if (g !== group) {
     group = g;
     el(root, 'h2', g);
@@ -1210,7 +1275,8 @@ warmModel();
    ['PCT', 'PCT 個人中心'],
    ['CBT', 'CBT 認知行為'],
    ['SFBT', 'SFBT 尋解導向'],
-   ['PD', 'PD 心理動力']
+   ['PD', 'PD 心理動力'],
+   ...FAMILY_OPTIONS
   ]) {
    const o = el(mSel, 'option', t); o.value = v;
   }
@@ -1356,6 +1422,152 @@ warmModel();
   } finally {
    state.busy = false;
   }
+ }
+
+ /* ---------- 你做案主：本機模型做輔導員，中間有幾句安排好嘅細微錯 ---------- */
+ const FEELS = [['more', '想講多啲'], ['ok', '普通'], ['close', '想收埋']];
+ const feelText = id => (FEELS.find(f => f[0] === id) || ['', '冇揀'])[1];
+
+ function renderSwap() {
+  if (state.swap) { state.swap.review ? renderSwapReview() : renderSwapChat(); return; }
+  const cfg = state.liveConfig;
+  const hero = el(root, 'section', null, 'hero');
+  el(hero, 'h1', '你做案主');
+  el(hero, 'p', '本機模型做輔導員，6 輪。有幾句會錯得好細微，幾多句同邊幾句完咗先開估。聽完每句，撳返你想講多啲定係想收埋。');
+  const bar = el(root, 'div', null, 'bubble-actions');
+  btn(bar, cfg.lang === 'en' ? '轉廣東話' : '轉 English', () => {
+   cfg.lang = cfg.lang === 'en' ? 'yue' : 'en';
+   state.swapScripts = null;
+   render();
+  }, 'btn-mini');
+  el(root, 'small', '呢度唔會存低任何對話。唔好入真人資料。');
+  if (!state.swapScripts) {
+   el(root, 'p', '攞緊角色…');
+   state.bridge.swapScripts(cfg.lang).then(r => {
+    state.swapScripts = r.scripts || [];
+    if (state.tab === 'live' && state.liveSub === 'swap' && !state.swap) render();
+   }).catch(err => flash('攞唔到角色：' + err.message));
+   return;
+  }
+  warmModel();
+  const grid = el(root, 'div', null, 'modality-grid');
+  for (const c of state.swapScripts) {
+   const card = el(grid, 'article', null, 'case-card');
+   el(card, 'h3', c.title);
+   el(card, 'p', c.card);
+   btn(card, '做呢個角色 →', async () => {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+     const r = await state.bridge.swapStart({ case_id: c.id, lang: cfg.lang });
+     state.swap = { id: r.swap_id, limit: r.limit, turn: 0, title: c.title, card: c.card, lang: cfg.lang, messages: [], feel: '', finished: false, review: null };
+     state.swapDraft = c.opening;
+     flash('');
+    } catch (err) { flash('開唔到：' + err.message); }
+    finally { state.busy = false; render(); }
+   }, 'primary');
+  }
+ }
+
+ function renderSwapChat() {
+  const run = state.swap;
+  const top = el(root, 'div', null, 'row');
+  btn(top, '← 離開', () => { state.swap = null; render(); });
+  el(top, 'span', `第 ${run.turn} / ${run.limit} 輪`, 'pill pill-subtle');
+  el(root, 'h2', '你做：' + run.title);
+  el(root, 'p', run.card, 'muted');
+  const feed = el(root, 'div', null, 'chat-feed');
+  run.messages.forEach((m, i) => {
+   const b = el(feed, 'div', null, 'bubble ' + (m.you ? 'bubble-counsellor' : 'bubble-client'));
+   el(b, 'div', m.you ? '你（案主）' : '輔導員', 'bubble-head');
+   el(b, 'div', m.text);
+   if (!m.you && i < run.messages.length - 1) el(b, 'small', feelText(m.feel));
+  });
+  const last = run.messages.at(-1);
+  if (last && !last.you) {
+   el(root, 'h3', '聽完呢句，你');
+   const row = el(root, 'div', null, 'feel-row');
+   for (const [id, label] of FEELS) {
+    btn(row, label, () => { last.feel = id; render(); }, last.feel === id ? 'selected' : '').setAttribute('aria-pressed', String(last.feel === id));
+   }
+  }
+  if (run.finished) {
+   btn(root, state.busy ? '開緊估…' : '開估 →', async () => {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+     run.review = await state.bridge.swapEnd({ swap_id: run.id, feel: last.feel || '' });
+     releaseModel();
+     flash('');
+    } catch (err) { flash('開唔到估：' + err.message); }
+    finally { state.busy = false; render(); }
+   }, 'primary').disabled = state.busy || !last.feel;
+   return;
+  }
+  if (state.busy) { el(root, 'p', '輔導員諗緊點答…', 'muted'); return; }
+  const ta = el(root, 'textarea');
+  ta.value = state.swapDraft;
+  ta.placeholder = '用第一人稱講，例如「我…」';
+  ta.setAttribute('aria-label', '案主講嘅嘢');
+  ta.oninput = () => { state.swapDraft = ta.value; };
+  const act = el(root, 'div', null, 'composer-actions');
+  const st = el(root, 'small', run.turn ? '' : '開場白已經打好，可以改。');
+  btn(act, '講 →', async () => {
+   const text = ta.value.trim();
+   if (!text || state.busy) return;
+   if (last && !last.feel) { st.textContent = '先撳返上一句令你想講多啲定係想收埋。'; return; }
+   state.busy = true;
+   run.messages.push({ you: true, text });
+   state.swapDraft = '';
+   render();
+   try {
+    const r = await state.bridge.swapTurn({ swap_id: run.id, message: text, feel: last?.feel || '' });
+    run.messages.push({ text: r.reply, feel: '' });
+    Object.assign(run, { turn: r.turn, finished: r.finished });
+    flash('');
+   } catch (err) {
+    run.messages.pop();
+    state.swapDraft = text;
+    flash('送出失敗：' + err.message);
+   } finally {
+    state.busy = false;
+    if (state.swap === run) {
+     render();
+     [...root.querySelectorAll('.bubble-counsellor')].at(-1)?.scrollIntoView({ block: 'start' });
+    }
+   }
+  }, 'primary');
+  recordButton(act, run.lang, st, text => { state.swapDraft = text; if (ta.isConnected) ta.value = text; });
+ }
+
+ function renderSwapReview() {
+  const run = state.swap, rv = run.review;
+  el(root, 'h2', '開估：' + rv.title);
+  el(root, 'p', `安排咗 ${rv.planned} 句有問題，你有 ${rv.caught} 句即刻想收埋。` + (rv.own ? `另外有 ${rv.own} 句冇安排，你都想收埋，嗰啲值得睇返點解。` : ''));
+  el(root, 'small', '你冇反應嘅錯唔代表你睇漏，同一句對唔同案主可以好唔同。輔導員每句都由本機模型寫，冇安排嘅句子都可能寫得唔好。');
+  const list = el(root, 'div', null, 'check-list');
+  const md = [`# 你做案主：${rv.title}`, ''];
+  for (const r of rv.rows) {
+   const card = el(list, 'div', null, 'check-item' + (r.error ? (r.caught ? ' pass' : ' flag') : r.feel === 'close' ? ' maybe' : ''));
+   const head = el(card, 'div', null, 'check-top');
+   el(head, 'div', `第 ${r.turn} 輪` + (r.label ? '：' + r.label : ''), 'check-title');
+   el(head, 'span', feelText(r.feel), 'pill pill-subtle');
+   el(card, 'p', '你：' + r.you, 'muted');
+   el(card, 'p', '輔導員：' + r.line);
+   md.push(`## 第 ${r.turn} 輪${r.label ? '：' + r.label : ''}`, `你：${r.you}`, `輔導員：${r.line}`, `你嘅反應：${feelText(r.feel)}`);
+   if (r.error) {
+    el(card, 'p', r.why);
+    md.push(`問題：${r.why}`);
+    if (r.good) {
+     el(card, 'p', '改之前嗰句：「' + r.good + '」');
+     md.push(`改之前嗰句：${r.good}`);
+    }
+   }
+   md.push('');
+  }
+  const act = el(root, 'div', null, 'composer-actions');
+  btn(act, '再做一次 →', () => { state.swap = null; render(); }, 'primary');
+  btn(act, '下載 Markdown', () => downloadMd('client-' + new Date().toISOString().slice(0, 10) + '.md', md.join('\n\n')));
  }
 
  /* ---------- 小組：四個組員，你帶組 ---------- */
@@ -1518,7 +1730,7 @@ warmModel();
   const iBox = el(root, 'div', null, 'intent-box');
   el(iBox, 'label', '步驟 1 · IPR Intent（必選）');
   const ig = el(iBox, 'div', null, 'intent-grid');
-  for (const tag of state.intentTags.filter(t => t.id !== 'hold_silence' && t.id !== 'silence')) {
+  for (const tag of state.intentTags.filter(t => t.id !== 'hold_silence' && t.id !== 'silence' && (!t.modality || t.modality === run.modality))) {
    const b = btn(ig, tagDisplay(tag), () => {
     state.selectedIntent = tag.id;
     render();
@@ -1721,7 +1933,7 @@ warmModel();
   const hero = el(root, 'section', null, 'hero');
   el(hero, 'small', '觀察者覆盤室 · 對應 AT3 Case Report 與 CILO 5 微技巧批判評估');
   el(hero, 'h1', '觀察者模式');
-  el(hero, 'p', '呢度專注做「抽離觀察與捉錯」：可以用離線靜態個案練捉微技巧盲點，亦可以貼入 Open WebUI／同學 Role-play 逐字稿，或直接上載 8 分鐘錄音交由 Mac Whisper 轉稿同檢核。');
+  el(hero, 'p', '睇人哋點講，搵出邊句有問題同點解。亦可以貼逐字稿，或者上載 role-play 錄音對返自己嗰節。');
 
   const sub = el(root, 'div', null, 'sub-tabs');
   btn(sub, '靜態捉錯練習（離線）', () => { state.obsSub = 'static'; render(); }, state.obsSub === 'static' ? 'active' : '');
@@ -1736,71 +1948,76 @@ warmModel();
 
  function renderObserverStatic() {
   const list = STATIC.observerCases;
-  const pickRow = el(root, 'div', null, 'pill-row');
-  list.forEach((c, i) => {
-   btn(pickRow, `${c.modality} 練習 ${i + 1}`, () => {
-    state.obsStaticIdx = i;
-    state.obsSelected = new Set();
-    state.obsRevealed = false;
-    render();
-   }, 'pill' + (state.obsStaticIdx === i ? ' active' : ''));
-  });
+  const open = i => {
+   Object.assign(state, { obsStaticIdx: i, obsSelected: new Set(), obsReasons: {}, obsRevealed: false });
+   render();
+  };
+  for (const [label, hard] of [['熱身', false], ['進階：標咗要揀原因', true]]) {
+   el(root, 'small', label);
+   const pickRow = el(root, 'div', null, 'pill-row');
+   list.forEach((c, i) => {
+    if (!!c.reasons === hard) btn(pickRow, c.pill || c.modality, () => open(i), 'pill' + (state.obsStaticIdx === i ? ' active' : ''));
+   });
+  }
 
   const cur = list[state.obsStaticIdx] || list[0];
   const card = el(root, 'section', null, 'card');
   el(card, 'h3', cur.title);
   el(card, 'small', cur.courseRef);
   el(card, 'p', cur.instruction);
+  const done = state.obsRevealed;
 
   for (const ln of cur.lines) {
    if (ln.role === 'client') {
     const d = el(card, 'div', null, 'obs-line client');
-    el(d, 'div', '案主', 'obs-speaker');
+    el(d, 'div', ln.name || '案主', 'obs-speaker');
     el(d, 'div', ln.text, 'obs-text');
     continue;
    }
    const picked = state.obsSelected.has(ln.id);
    let cls = 'obs-line';
-   if (!state.obsRevealed && picked) cls += ' selected';
-   if (state.obsRevealed) {
-    if (ln.hasIssue && picked) cls += ' revealed-hit';
-    else if (ln.hasIssue && !picked) cls += ' revealed-miss';
-    else if (!ln.hasIssue && picked) cls += ' revealed-miss';
-    else cls += ' revealed-clean';
-   }
+   if (!done && picked) cls += ' selected';
+   if (done) cls += ln.hasIssue && picked ? ' revealed-hit' : ln.hasIssue || picked ? ' revealed-miss' : ' revealed-clean';
    const b = btn(card, '', () => {
     if (state.obsRevealed) return;
-    if (state.obsSelected.has(ln.id)) state.obsSelected.delete(ln.id);
+    if (picked) { state.obsSelected.delete(ln.id); delete state.obsReasons[ln.id]; }
     else state.obsSelected.add(ln.id);
     render();
    }, cls);
-   el(b, 'div', '輔導員' + (picked ? ' · 已標記為有失誤' : '（點選標記失誤）'), 'obs-speaker');
+   b.setAttribute('aria-pressed', String(picked));
+   el(b, 'div', '輔導員' + (picked ? ' · 已標記' : ''), 'obs-speaker');
    el(b, 'div', ln.text, 'obs-text');
-   if (state.obsRevealed) {
-    const badge = ln.hasIssue
-     ? (picked ? '成功捉到：' : '漏捉失誤：') + ln.tag
-     : (picked ? '誤判（其實冇錯）：' : '正確放行：') + ln.tag;
-    el(b, 'div', badge + ' — ' + ln.explain, 'obs-note');
+   if (cur.reasons && picked && !done) {
+    const why = el(card, 'select', null, 'obs-reason');
+    why.setAttribute('aria-label', '你覺得問題喺邊');
+    for (const [v, t] of [['', '問題喺邊？'], ...cur.reasons.map(r => [r, r])]) {
+     const o = el(why, 'option', t); o.value = v; if ((state.obsReasons[ln.id] || '') === v) o.selected = true;
+    }
+    why.onchange = () => { state.obsReasons[ln.id] = why.value; };
+   }
+   if (done) {
+    const note = el(b, 'div', null, 'obs-note');
+    el(note, 'div', (ln.hasIssue ? (picked ? '捉到：' : '走漏咗：') : (picked ? '呢句其實冇問題：' : '冇問題：')) + ln.tag + '。' + ln.explain);
+    if (cur.reasons && ln.hasIssue && picked) {
+     const mine = state.obsReasons[ln.id];
+     el(note, 'div', !mine ? '你冇揀原因。' : mine === ln.reason ? '原因都啱。' : `你揀咗「${mine}」，較貼嘅係「${ln.reason}」。`);
+    }
+    if (ln.better) el(note, 'div', '可以改做：' + ln.better);
    }
   }
 
   const act = el(card, 'div', null, 'composer-actions');
-  if (!state.obsRevealed) {
-   btn(act, '核對觀察結果 →', () => {
-    state.obsRevealed = true;
-    render();
-   }, 'primary');
-  } else {
-   const issues = cur.lines.filter(l => l.role === 'counsellor' && l.hasIssue);
-   const hits = issues.filter(l => state.obsSelected.has(l.id)).length;
-   const falsePos = cur.lines.filter(l => l.role === 'counsellor' && !l.hasIssue && state.obsSelected.has(l.id)).length;
-   el(card, 'p', `核對摘要：共 ${issues.length} 個失誤，成功捉到 ${hits} 個，誤判良好回應 ${falsePos} 個。`);
-   btn(act, '重做呢題', () => {
-    state.obsSelected = new Set();
-    state.obsRevealed = false;
-    render();
-   });
+  if (!done) {
+   btn(act, '核對 →', () => { state.obsRevealed = true; render(); }, 'primary');
+   return;
   }
+  const said = cur.lines.filter(l => l.role === 'counsellor');
+  const issues = said.filter(l => l.hasIssue);
+  const hits = issues.filter(l => state.obsSelected.has(l.id));
+  const why = cur.reasons ? `，當中 ${hits.filter(l => state.obsReasons[l.id] === l.reason).length} 個原因都啱` : '';
+  el(card, 'p', `有問題嘅係 ${issues.length} 句，你捉到 ${hits.length} 句${why}。冇問題但標咗嘅有 ${said.filter(l => !l.hasIssue && state.obsSelected.has(l.id)).length} 句。`);
+  if (cur.takeaway) el(card, 'p', cur.takeaway);
+  btn(act, '重做呢題', () => open(state.obsStaticIdx));
  }
 
  function renderObserverUpload() {
@@ -1811,7 +2028,7 @@ warmModel();
   const f = el(card, 'div', null, 'filters');
   const lm = el(f, 'label', '對照派別／框架');
   const sm = el(lm, 'select');
-  for (const [v, t] of [['CBT', 'CBT 五格與合作驗證'], ['PCT', 'PCT 同理與非指導'], ['SFBT', 'SFBT 資源與 5→6 尺度'], ['PD', 'PD Year 2 Observation 紅線'], ['MICROSKILLS', '通用 Ivey 微技巧']]) {
+  for (const [v, t] of [['CBT', 'CBT 五格與合作驗證'], ['PCT', 'PCT 同理與非指導'], ['SFBT', 'SFBT 資源與 5→6 尺度'], ['PD', 'PD Year 2 Observation 紅線'], ['MICROSKILLS', '通用 Ivey 微技巧'], ...FAMILY_OPTIONS]) {
    const o = el(sm, 'option', t); o.value = v; if (state.obsModality === v) o.selected = true;
   }
   sm.onchange = () => { state.obsModality = sm.value; };
@@ -2099,14 +2316,24 @@ warmModel();
   }
  }
 
+ let lastView = '';
+ function viewKey() {
+  const live = state.liveRun, sw = state.swap;
+  return [state.tab, state.liveSub, state.obsSub, state.obsStaticIdx, state.treeRun?.drill.id,
+   live && live.sessionId + (live.debrief ? '+' : ''), sw && sw.id + (sw.review ? '+' : '')].join('|');
+ }
+
  function render() {
   closeMic();
+  const key = viewKey(), y = key === lastView ? window.scrollY : 0;
+  lastView = key;
   renderNav();
   root.replaceChildren();
   if (state.tab === 'trees') renderTrees();
   else if (state.tab === 'live') renderLive();
   else if (state.tab === 'observer') renderObserver();
   else renderHistory();
+  window.scrollTo({ top: y, behavior: 'instant' }); // 同一頁重畫就留喺原位，換頁先返頂
  }
 
  // Initial render immediately (never blocks offline Tier 1 on network probe!)
