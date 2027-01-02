@@ -28,7 +28,7 @@
   return (h ? h + ':' : '') + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60);
  }
 
- /* opts: connect() → {base,key}；lang()；onChange(rec)；onError(text)；onAudio(blob)（要回聽先俾）；owner（補送時認返邊一頁） */
+ /* opts: connect() → {base,key}；lang()；model()（'turbo'；唔俾就用大）；onChange(rec)；onError(text)；onAudio(blob)（要回聽先俾）；owner（補送時認返邊一頁） */
  window.createLiveRecorder = function (opts) {
   const rec = { recording: false, paused: false, connecting: false, connected: false, note: '', segs: [], queue: [], session: '' };
   let stream = null, recorder = null, whole = null, mime = '', ext = 'webm', conn = null;
@@ -62,7 +62,7 @@
    r.onstop = async () => {
     const blob = new Blob(parts, { type: type || 'audio/webm' });
     if (blob.size >= 1000) {
-     const item = { id: session + '-' + String(no).padStart(4, '0'), owner, session, offset, no, blob, ext: suffix, lang: opts.lang ? opts.lang() : 'auto', tries: 0 };
+     const item = { id: session + '-' + String(no).padStart(4, '0'), owner, session, offset, no, blob, ext: suffix, lang: opts.lang ? opts.lang() : 'auto', model: opts.model ? opts.model() : '', tries: 0 };
      // 先存後排隊：掉轉做嘅話，可能已經送完先寫入，下次會重複補送
      try { await store('readwrite', s => s.put({ ...item })); } catch { /* 私密模式存唔到，照送 */ }
      rec.queue.push(item);
@@ -104,6 +104,7 @@
     const fd = new FormData();
     fd.append('mode', 'live'); fd.append('lang', item.lang); fd.append('session', item.session);
     fd.append('offset', Math.floor(item.offset / 1000));
+    if (item.model) fd.append('model', item.model);
     if (key) fd.append('key', key);
     fd.append('audio', item.blob, 'live-' + item.no + '.' + item.ext);
     const r = await fetch(base + '/run', { method: 'POST', body: fd }), d = await r.json().catch(() => ({}));

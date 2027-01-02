@@ -37,6 +37,7 @@
   h2.group .code{font-size:12px;color:#b9a3dd;font-weight:600;margin-left:8px;letter-spacing:.08em}
   .pill{display:inline-block;padding:9px 16px;border-radius:999px;margin:3px;cursor:pointer;color:#efe7ff;
     background:rgba(255,255,255,.1);border:1px solid rgba(216,191,255,.35)}
+  button.pill{font:inherit}
   .pill.on{background:linear-gradient(120deg,#c084fc,#8b5cf6);border-color:transparent;color:#fff;font-weight:700;
     box-shadow:0 6px 18px rgba(124,58,237,.55)}
   .drop{display:block;border:2px dashed rgba(196,141,255,.75);border-radius:20px;padding:30px 16px;text-align:center;margin:14px 0;cursor:pointer;
@@ -175,6 +176,11 @@
   <div id="langrow" hidden>
     <span class="pill langpill" data-lang="yue">廣東話</span><span class="pill langpill" data-lang="zh">中文</span><span class="pill langpill" data-lang="en">English</span><span class="pill langpill on" data-lang="auto">自動</span>
   </div>
+  <div id="modelrow" hidden>
+    <p class="fmt">Whisper 模型：</p>
+    <button type="button" class="pill modelpill on" data-model="large" aria-pressed="true">大</button><button type="button" class="pill modelpill" data-model="turbo" aria-pressed="false">Turbo</button>
+    <p class="tts-note">大準啲，Turbo 快啲。條片本身有字幕就直接用字幕，唔使行 Whisper。</p>
+  </div>
   <p class="fmt" id="fmt-fixed" hidden></p>
   <div id="fmtrow" hidden>
     <p class="fmt">匯出格式：</p>
@@ -219,7 +225,7 @@
 <div id="result" hidden></div>
 <div id="batch-results" hidden></div>
 
-<script src="learning/live-recorder.js?v=7"></script>
+<script src="learning/live-recorder.js?v=8"></script>
 <script>
 "use strict";
 // Server address is built in and never shown on the page.
@@ -267,7 +273,7 @@ var TOOLS = {
   cf:  {group:"compress", label:"📑 合併 PDF", code:"cf",     mode:"compress", tool:"cf",
         accept:".pdf,application/pdf", mergeAll:true, drop:"📁 撳呢度揀多個 PDF（跟揀嘅順序合併）"}
 };
-var tool = "", lang = "auto", format = "mp3", files = [], ttsLang = "c";
+var tool = "", lang = "auto", whisper = "large", format = "mp3", files = [], ttsLang = "c";
 var statusEl = document.getElementById("status");
 var resultEl = document.getElementById("result");
 var batchEl = document.getElementById("batch-results");
@@ -365,6 +371,15 @@ document.querySelectorAll(".langpill").forEach(function (p) {
     lang = p.dataset.lang;
   };
 });
+document.querySelectorAll(".modelpill").forEach(function (p) {
+  p.onclick = function () {
+    whisper = p.dataset.model;
+    document.querySelectorAll(".modelpill").forEach(function (x) {
+      x.classList.toggle("on", x === p);
+      x.setAttribute("aria-pressed", x === p);
+    });
+  };
+});
 document.querySelectorAll(".ttspill").forEach(function (p) {
   p.onclick = function () {
     document.querySelectorAll(".ttspill").forEach(function (x) { x.classList.remove("on"); });
@@ -438,7 +453,7 @@ function showTool(name) {
     "← 返回" + GROUP_LABELS[t.group];
   document.getElementById("panel-title").innerHTML = t.label +
     (t.code ? ' <small class="code">' + t.code + '</small>' : "");
-  document.getElementById("langrow").hidden = !t.media;
+  document.getElementById("langrow").hidden = document.getElementById("modelrow").hidden = !t.media;
   var showUrls = (t.media || t.download) && !t.live;
   urlListEl.hidden = !showUrls;
   if (showUrls) resetUrlList();
@@ -548,7 +563,7 @@ async function runOneTask(t, item, prefix) {
   var fd = new FormData();
   fd.append("mode", t.mode);
   fd.append("key", key);
-  if (t.media) fd.append("lang", lang);
+  if (t.media) { fd.append("lang", lang); fd.append("model", whisper); }
   if (t.tool) fd.append("tool", t.tool);
   var itemFmt = format;
   if (t.tool === "ff" && item.file) {
@@ -758,6 +773,7 @@ var liveRec = createLiveRecorder({
   owner: "live",
   connect: async function () { return { base: base, key: key }; },
   lang: function () { return lang; },
+  model: function () { return whisper; },
   onError: function (t) { fail(t); },
   onChange: liveRender
 });
